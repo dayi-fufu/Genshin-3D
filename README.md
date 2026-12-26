@@ -2,9 +2,9 @@
 
 一款中文 3D 密室解谜同人游戏。你将以荧的视角走过坎瑞亚的最后一夜，接受四位执政的试炼，用世界的经纬图与命运的织机开辟新世界。
 
-**[下载离线游戏](https://github.com/dayi-fufu/Genshin-3D/raw/refs/heads/main/四执之庭.html)** · [实机截图](实机截图/王城序章) · [通关攻略（含剧透）](通关攻略.md)
+**[在线游玩](https://dayi-fufu.github.io/Genshin-3D/)** · **[下载离线游戏](https://github.com/dayi-fufu/Genshin-3D/raw/refs/heads/main/四执之庭.html)** · [实机截图](实机截图/王城序章) · [通关攻略（含剧透）](通关攻略.md)
 
-下载后用开启硬件加速的桌面 Chrome 打开 **四执之庭.html**。游戏已内嵌画面、音乐和配音，单个文件即可离线游玩。
+网页版和离线版分别在浏览器本地保存进度，存档不会自动互通。下载后用开启硬件加速的桌面 Chrome 打开 **四执之庭.html**。游戏已内嵌画面、音乐和配音，单个文件即可离线游玩。
 
 ![坎瑞亚万灯初上](实机截图/王城序章/01-万灯初上.jpg)
 
@@ -45,7 +45,7 @@ npm run build
 npm test
 ```
 
-构建会在根目录生成 `四执之庭.html`。仓库内的图片已经由 FFmpeg 压缩为 AVIF，配音为 MP3。构建时会按清单核对 SHA-256，使用压缩资源即可生成游戏。原始画稿、WAV 录音与本地备份未随仓库分发。
+构建会在根目录生成 `四执之庭.html`，同时生成网页版 `docs/index.html` 和 `docs/assets/`。GitHub Pages 从 `main` 分支的 `/docs` 目录发布。更新游戏后，运行 `npm run build` 并连同 `docs/` 一起提交和推送。仓库内的图片已经由 FFmpeg 压缩为 AVIF，配音为 MP3。构建时会按清单核对 SHA-256，使用压缩资源即可生成游戏。原始画稿、WAV 录音与本地备份未随仓库分发。
 
 - npm test 验证机关、提示、创世与场景创建。浏览器测试另需 Chrome 和 playwright-core。NIGHT=1 npm run test:browser 走完整流程，省略 NIGHT 时会使用测试存档缩短开场。node tests/revisit.cjs 检查横屏触控与回访。node tests/kingdom.cjs 检查回看序章时的触控、刷新与存档恢复。测试使用临时浏览器，不改个人存档。
 - 方案中的首通 70–85 分钟是盲测目标。此版以交互和解谜推进，守夜脚本比该预算短，尚未进行真人首通计时。
