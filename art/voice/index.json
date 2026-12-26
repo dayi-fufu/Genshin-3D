@@ -1,0 +1,106 @@
+{
+  "A01": {
+    "file": "1/门还在！.wav",
+    "sha256": "13126786e0f33c2bcb9adc719a7e97b7cf2f2762a7742d0d0e0cdb5f5c96f5df",
+    "mp3Hash": "8bfd0696039c33060a14d8d914abd380146e51f285816dba3a7de9c7e9ac675e",
+    "gainDB": 0.8,
+    "text": "门还在！",
+    "duration": 1.3
+  },
+  "A02": {
+    "file": "1/炉火还亮着。.wav",
+    "sha256": "85f720e97aeca69f65495680e81554caeb1ab58e4c0eb8dc494b78f688c6f1d5",
+    "mp3Hash": "77e502593d53eb6ec977d7f42a714e704bf0752b55e3ecb01cf67a30a1802554",
+    "gainDB": -2.1,
+    "text": "炉火还亮着。",
+    "duration": 2
+  },
+  "A03": {
+    "file": "1/守住，等天亮！.wav",
+    "sha256": "d2a9fc9e2f2d5d0b6a6bd4cacf1d1475de88cbdd8c26f19184e1a71c40ad3bbb",
+    "mp3Hash": "30ccb52aa433a2d8522b23bbb21b71446c102b83f097d7e1ea02c1a39d34c929",
+    "gainDB": -1.8,
+    "text": "守住，等天亮！",
+    "duration": 2.8
+  },
+  "A04": {
+    "file": "1/我们守住了！.wav",
+    "sha256": "67863905df86530cdfc40ff980b2cff8ddf1fcfc5486c96183f045c8e1d7e251",
+    "mp3Hash": "8e45ecca44a46fd9880c4a0802b1829d5296aca7b37494d2a8b53a07247bd23b",
+    "gainDB": -4.5,
+    "text": "我们守住了！",
+    "duration": 0.9
+  },
+  "A05": {
+    "file": "1/炉心已经烧过它的刻度了。.wav",
+    "sha256": "1461c570e2ff23a334ac07db929c7162ab597e8826f12f347b48b711f707a40c",
+    "mp3Hash": "fdf3a2ad2ff2c4b1a8d2a0472c3247d041acae455e5be56849447a2d5130ce5f",
+    "gainDB": -2,
+    "text": "炉心已经烧过它的刻度了。",
+    "duration": 3.4
+  },
+  "A06": {
+    "file": "1/我们永远忠于您，永远。.wav",
+    "sha256": "966227cb285c38ad3a6e57e9a991879b7cbdc0a69f83ab124b86e68507b20902",
+    "mp3Hash": "3eb5326bd5fc2a497231e7bf873bfca8518a9c5b929cddcf87a2cdae796cc4ae",
+    "gainDB": -4.9,
+    "text": "我们永远忠于您，永远。",
+    "duration": 3.16
+  },
+  "A07": {
+    "file": "1/苹果，刚摘的苹果！.wav",
+    "sha256": "c15699261c5cec04fef61d2da14fb2c12baed6e49a0912c9080ca70bacc75aa7",
+    "mp3Hash": "503084959019b1b2e755c40e19036c0ac999a8e56437ac1178acac355fa1e7b7",
+    "gainDB": -4,
+    "text": "苹果，刚摘的苹果！",
+    "duration": 2.24
+  },
+  "B01": {
+    "file": "荧/我把世界的经纬图铺在废墟上。五百年了，命运的织机终于等到了它的第一根线。.wav",
+    "sha256": "dc52ddf4d0b1d9ecb3cbad875c5b6e93d0549a42a45791537e09c043b2c3f057",
+    "mp3Hash": "f1e7d36f5250aaa5fca28bb31781634c7cf41531082c7c73dbf2ec13efef8777",
+    "gainDB": -0.4,
+    "text": "我把世界的经纬图铺在废墟上。五百年了，命运的织机终于等到了它的第一根线。",
+    "duration": 9.46
+  },
+  "B02": {
+    "file": "荧/我叫荧。那一夜之后，坎瑞亚的遗民再也无法死去。.wav",
+    "sha256": "0dcb10ff4d12d20b68bb7aa81e2866bdd2d6fdf57b514106375704b1ce961ee0",
+    "mp3Hash": "a64e3708e4fca9ddb0b8f40537dff9d543c03356ad22c9e36332ad65ef742aae",
+    "gainDB": -0.7,
+    "text": "我叫荧。那一夜之后，坎瑞亚的遗民再也无法死去。",
+    "duration": 5.2
+  },
+  "B03": {
+    "file": "荧/我带来了世界的经纬图和命运的织机。诸神，请借我一次开辟天地的力量。我要给我的子民一个可以回去的故乡。.wav",
+    "sha256": "bc6748d7fae0ef5eaa3669ca43babc904e7383949a83c2edca0e037b85f6f5af",
+    "mp3Hash": "76dd87014ee05ddc839a4a2a55d46edffb3399d26cc40ef393f7ed353ebe57af",
+    "gainDB": -0.4,
+    "text": "我带来了世界的经纬图和命运的织机。诸神，请借我一次开辟天地的力量。我要给我的子民一个可以回去的故乡。",
+    "duration": 13.06
+  },
+  "B08": {
+    "file": "荧/哥哥，等我回来，我们一起回家。.wav",
+    "sha256": "3d24169b7db58a28500882734229ba64cebf07eaa950f11cb8d656028bccf8ee",
+    "mp3Hash": "69258bfbc88a6a5f5758da8c690022c594fb337fe0c6c0abf3cf04ba9e022fc3",
+    "gainDB": -1.5,
+    "text": "哥哥，等我回来，我们一起回家。",
+    "duration": 3
+  },
+  "B19": {
+    "file": "荧/对不起……让你们等了这么久。.wav",
+    "sha256": "4b594dc80c4484fbb7ba8f987db42ec47365bde3b3c95df4aae7149f473f3497",
+    "mp3Hash": "dab29502f72ad8be0507ce0e989c05b3d066a217557cb1cbb3cffacad75df276",
+    "gainDB": -0.4,
+    "text": "对不起……让你们等了这么久。",
+    "duration": 4.9
+  },
+  "B27": {
+    "file": "荧/我也不知道。你想去看看吗？.wav",
+    "sha256": "7675bcfae270d24d90f9f2fc0ef65df86c40732723e13f8fcc6052dfa27ba2b8",
+    "mp3Hash": "ed8154ee4eae8d2ebebadafc2141555c1472cfc9f4ac850aa04de188cfda8e1f",
+    "gainDB": -4.9,
+    "text": "我也不知道。你想去看看吗？",
+    "duration": 2.56
+  }
+}

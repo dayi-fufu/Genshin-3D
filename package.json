@@ -1,0 +1,17 @@
+{
+  "name": "court-of-four",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests/rules.mjs && node tests/flow.mjs && node tests/scenes.mjs",
+    "test:browser": "node tests/play.cjs",
+    "compress": "node compress.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.25.10",
+    "three": "^0.180.0"
+  },
+  "optionalDependencies": {
+    "@ffmpeg-installer/darwin-arm64": "4.1.5"
+  }
+}

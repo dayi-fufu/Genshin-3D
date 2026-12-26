@@ -1,0 +1,660 @@
+import {royal,stroll,arrive,mission,prompt,sceneLine} from './prologue.js'
+import {gamepad} from './pad.js'
+import * as T from 'three'
+import {createView} from './view.js'
+import {configureMaterials} from './model.js'
+import {icon,memories,ids as icons} from './content.js'
+import {colors,names,tiles} from './rules.mjs'
+import {init,fresh,puzzle,suggest,weave,after} from './flow.js'
+import {gods,ids,titles,relic,detail,reply,ask,oracle,echoes,names5,visit,board,questions,steps,pattern,stitches,lines,letter} from './chapters.js'
+import {waves,span} from './night.js'
+import {ding,say,mix,startAudio,stopVoice,voiceMenu} from './sound.js'
+const $=s=>document.querySelector(s),canvas=$('#stage'),ui=$('#ui'),dlg=$('#dialog'),tags=$('#tags'),veil=$('#veil'),toast=$('#toast')
+const key='court.watch.2',read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{}}
+let returnStory
+let s=read(key)||fresh(),prefs={music:46,fx:50,voice:60,scale:100,speed:100,reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:true,sub:true,hd:true,...read(key+'.settings')}
+let renderer,view,tex={},t=0,now=0,saveAt=0,still=0,paused=false,hover=-1,drag,tipEnd=0,history=[],chosen='',lastTime=0,help='',stored=true
+const keys=new Set(),ray=new T.Raycaster()
+const b=(a,txt,cls='dark')=>'<button class="'+cls+'" data-act="'+a+'">'+txt+'</button>'
+const light=(a,txt)=>b(a,txt,'light')
+const circle=(a,txt,i)=>'<button data-act="'+a+'" class="circle" title="'+txt+'" aria-label="'+txt+'">'+icon(i)+'</button>'
+const row=(...x)=>'<div class="row">'+x.join('')+'</div>'
+const orn=x=>'<div class="orn">'+x+'</div>'
+const numeral=['一','二','三','四','五','六','七']
+const save=()=>{try{if(!returnStory)localStorage.setItem(key,JSON.stringify(s));localStorage.setItem(key+'.settings',JSON.stringify(prefs))}catch{stored=false}}
+function msg(txt,time=2.7){
+ toast.textContent=txt;toast.classList.add('on');tipEnd=now+time
+}
+const clips=window.art.voice
+function speech(id){
+ const {text,duration}=clips[id]
+ if(prefs.sub)msg(text,Math.max(2,duration+.35))
+ say(id,prefs)
+}
+function dialog(html,cinema=false){
+ voiceMenu(true,prefs)
+ cancel();keys.clear();dlg.classList.toggle('cinema',cinema)
+ dlg.innerHTML=html+b('close',icon('close'),'exit')
+ dlg.querySelector('.exit').setAttribute('aria-label','关闭')
+ if(!dlg.open)dlg.showModal()
+ dlg.scrollTop=0
+}
+function close(){voiceMenu(false,prefs);dlg.close();dlg.innerHTML='';dlg.classList.remove('cinema');canvas.focus({preventScroll:true})}
+function portrait(i,tag,txt,actions,album=false){
+ dialog('<section class="sceneTalk '+(album?'album':'')+'" style="--c:'+(colors[i]||'#ffe2a4')+'"><div class="portrait"></div><article><div class="chapter">'+icon(icons[i])+'　'+tag+'</div><h2>'+gods[i]+'</h2><div class="station">'+(names[i]||'坎瑞亚的公主')+(i===2?' · 同人设定':'')+'</div><p>'+txt+'</p><div class="responses">'+actions+'</div></article></section>',true)
+ let img=new Image();img.alt=gods[i];img.src=art[ids[i]];$('.portrait').append(img)
+}
+function gallery(i=4){portrait(i,'人物图鉴',oracle[i]||'带着世界的经纬图和命运的织机，我来为故国寻找明天。','<div class="catalogList">'+gods.map((n,j)=>b('pic'+j,n,'catalog '+(i===j?'selected':''))).join('')+'</div>'+b('close','合上图鉴'),true)}
+function journal(){
+ dialog(orn('旅途手记')+'<h2>四执之庭</h2>'+relic.map((r,i)=>'<div class="noteCard"><h3>'+names[i]+'　·　'+(i<s.done?r:'空槽')+'</h3><p>'+titles[i]+(s.visits.includes(i)?'\n'+oracle[i]:'')+(s.log.includes(i)?'\n「'+ask[i]+'」':'')+(i<s.done?'\n'+reply[i]+'\n'+detail[i]:'')+'</p></div>').join('')+'<h3>故国的记忆</h3>'+memories.map(([n,l],i)=>'<p>'+(s.mem.includes(i)?n+'　'+l:titles[i]+'　·　尚未拾起')+'</p>').join('')+(s.k==='shore'||s.k==='sort'||s.k==='send'||s.done===4?'<h3>湖畔证言</h3>'+echoes.filter((_,i)=>s.k!=='shore'||s.d.picked.includes(i)).map(e=>'<p>'+e+'</p>').join(''):'')+'<h3>结局图鉴</h3><p>'+['永恒的坎瑞亚','未织之世'].map((x,i)=>s.ends.includes(i)?x:'未揭晓').join('　·　')+'</p>'+row(b('gallery','角色图鉴'),b('close','合上手记')))
+}
+function settings(){
+ dialog(orn('四执之庭')+'<h2>设置</h2>'+Object.entries({music:'音乐',fx:'音效',voice:'对白',speed:'镜头灵敏度',scale:'文字大小'}).map(([k,n])=>'<label class="list">'+n+'<input type="range" min="'+(k==='scale'?90:k==='speed'?30:0)+'" max="'+(k==='speed'?170:k==='scale'?130:100)+'" value="'+prefs[k]+'" data-opt="'+k+'"></label>').join('')+Object.entries({reduced:'减少动态效果',flash:'白屏闪光',sub:'环境字幕',hd:'高清渲染'}).map(([k,n])=>'<div class="list">'+n+b('set-'+k,prefs[k]?'开启':'关闭')+'</div>').join('')+'<p>拖动环视，双击回正。WASD 行走，按住 F 观察，J 手记，G 图鉴。键盘牵线可用 Tab 选中起点和终点，分别按回车。长按用空格。<br>对白使用内置录音。'+(stored?'进度自动保存。':'当前浏览器未允许存档。')+'</p>'+row(returnStory?b('backStory','返回原进度'):b('preview','回看王城兴亡'))+row(b('full','全屏'),returnStory?'':b('restart','重新开始'),light('close','继续')))
+}
+function go(k,d=init(k)){
+ stopVoice();close();cancel();keys.clear();chosen=help='';hover=-1;history=[];still=0
+ s.k=k;s.d=d;toast.classList.remove('on');veil.style.opacity=0
+ save();view=createView(s,tex);renderer.shadowMap.needsUpdate=true
+ render();mix(prefs,s,false)
+ if(k==='judge')say('B01',prefs)
+ if(k==='freeze'||k==='old')say('A07',prefs)
+ if(k==='oath')say('A06',prefs)
+}
+function hub(){
+ if(steps[s.k]||s.k==='prize')s.resume={k:s.k,d:s.d,c:s.c}
+ s.c=s.done;go('hub')
+}
+function enter(i){
+ if(i===4){s.c=4;go('weave');ding(74,2);return}
+ s.c=i
+ if(s.resume?.c===i){
+  const {k,d}=s.resume;delete s.resume;go(k,d);return
+ }
+ if(!s.visits.includes(i))s.visits.push(i)
+ go(visit[i]);portrait(i,'第'+numeral[i]+'章　·　'+titles[i],oracle[i],light('close','接受试炼'))
+}
+function advance(){
+ let k=s.k,n=after[k],c=s.c
+ if(!n)return
+ if(questions.includes(n)&&!s.log.includes(c))s.log.push(c)
+ go(n)
+ if(questions.includes(n)){
+  s.d.silence=1.5;mix(prefs,s,false)
+ }else if(n==='prize')ding(784,2.2)
+ else if(n==='send')dialog(orn('湖心的倒影')+'<h2>最后一夜</h2><p>钟声，落锁的门，半枚苹果。\n侍女把钥匙塞进骑士手里。夜线钻进砖缝，白光穿透了王城。原来挡住天光的东西，也在城里生了根。</p>'+light('close','让他们回家'))
+ else if(n==='city')msg('又是同一个黄昏。广场的星盘亮了。')
+ else if(n==='layers')msg('两座星门，跨越了两层天空。')
+ else if(n==='vine')msg('花开了。水声正顺着藤蔓向上走。')
+}
+function prize(){
+ const i=s.c
+ if(s.done===i)s.done++
+ delete s.resume;hub()
+ msg(['日晷走动了。金线正伸向断桥。','浮岛相接，桥的那头传来水声。','枯藤开花了。渡口还有人在等你。','四道金线在天门相遇。'][i],4)
+}
+function returnToStory(){
+ if(!returnStory)return
+ s=returnStory;returnStory=null
+ go(s.k,s.d)
+}
+function finish(ending){
+ s.ending=ending
+ if(!s.ends.includes(ending))s.ends.push(ending)
+ s.c=4;s.pilgrim=false;go('end')
+}
+function last(){s.c=4;s.pilgrim=false;go('weave',{...init('weave'),n:6})}
+const info=['王座后的黑日徽记落了下来。','窗里的灯一排排熄灭了。','炉心裸露，整座王城在下沉。','最后一台机械守卫停止了转动。']
+function lose(i){
+ const d=s.d
+ d.lost.push(i);d.lines=d.lines.filter(j=>j!==i);d.last=i;d.shock=1;ding(67,1.5);msg(info[i],2)
+ if(d.lost.length===4){d.mode='hold';d.age=0;d.hold=0;cancel();render()}
+ save()
+}
+function watch(dt){
+ const d=s.d
+ function phase(mode){
+  d.mode=mode;d.age=0;cancel();render();save();mix(prefs,s,false)
+ }
+ d.shock=Math.max(0,d.shock-dt*1.4)
+ if(d.mode==='warn'){
+  if(!d.win&&Math.floor(d.age*1.6)!==d.footstep){d.footstep=Math.floor(d.age*1.6);ding(d.footstep%5===0?1350:86,.17,.052)}
+  d.active=waves[d.wave]
+  const duration=span(d.wave)+(d.mercy||0)
+  d.ratio=Math.max(0,1-d.age/duration)
+  if(d.age>(d.beat||0)){ding(270+305*(1-d.ratio),.32,.058);d.beat=d.age+.23+.99*d.ratio}
+  if(d.age>duration){
+   const win=d.active.every(i=>d.lines.includes(i))
+   d.hit=d.active;d.active=[];d.shock=1;d.beat=0;d.success=win
+   if(win||d.hit.some(i=>d.lines.includes(i)))d.win=true
+   ding(win?622:98,1.35)
+   phase('after')
+   if(win)speech(d.wave===9?'A04':['A01','A02','A03'][d.wave%3])
+   else msg('门檐碎了一角。守卫正在补好它。')
+  }
+ }else if(d.mode==='after'&&d.age>(d.wave===9&&d.success?3.2:2.35)){
+  d.hit=[]
+  if(d.wave===9&&d.success){phase('quiet');speech('A05');return}
+  if(d.wave===9||!d.win&&d.wave===2)d.mercy=(d.mercy||0)+2
+  else {d.wave++;d.mercy=0}
+  d.lines=[];d.ratio=1;phase('warn')
+ }else if(d.mode==='quiet'&&d.age>4.5){phase('pull');msg('夜线在往城里长。',2)}
+ else if(d.mode==='pull'){
+  if(d.age>20+(d.auto||0)){d.auto=(d.auto||0)+1.4;lose(d.lines[0])}
+ }else if(d.mode==='hold'&&d.hold>=.99){
+  d.cut=true;phase('cut')
+ }else if(d.mode==='cut'&&d.age>3.34){
+  phase('white');veil.style.background=prefs.flash?'#fff':'#090d15';veil.style.opacity=1
+ }else if(d.mode==='white'&&d.age>.85){
+  go('fall')
+ }
+}
+function objective(){
+ const {k,c,d}=s
+ if(royal(k))return mission(k,d)
+ if(k==='night')return d.mode==='pull'?['第三更　·　黑日过载','收线']:['hold','cut'].includes(d.mode)?['第四更　·　黑日塔','按住黑日盘，守住最后一座塔']:[d.wave<3?'第一更　·　点灯':'第二更　·　四门俱亮','牵线，护住四门']
+ if(k==='judge')return ['序章　·　诸神的审判','展开世界的经纬图']
+ if(k==='hub')return ['四执之庭',s.pilgrim?'四坛巡礼':s.done===4?'沿金线前往创世天门':'循金线前往「'+titles[s.done]+'」']
+ if(k==='weave')return ['终章　·　'+(d.n<6?'第'+numeral[d.n]+'针　':'')+lines[d.n],stitches[d.n]]
+ if(k==='old')return ['王城　·　黄昏','回到喷泉边，听一听那声叫卖']
+ if(k==='spring')return ['清晨　·　无名原野','走近那个孩子']
+ if(k==='prize')return [gods[c]+'　·　'+names[c]+'的认可',relic[c]]
+ return [titles[c]||'未织之世',steps[k]?.[0]||'']
+}
+const travelTip='WASD 行走　·　拖动环视　·　双击回正'
+function bottom(){
+ let {k,d,c}=s
+ if(royal(k)){
+  const back=returnStory?b('backStory','返回原进度'):s.replay?b('end','结束回看'):''
+  if(k==='fall')return d.age<12?back:(returnStory?'':back)+light('depart',returnStory?'返回原进度':'离开王城')
+  return back+(d.trip||d.step===3?'':'<span class="roam">'+travelTip+'</span>'+light('visit',prompt(d)))
+ }
+ if(k==='night')return (d.mode==='warn'||d.mode==='after'?'从黑日盘按住拖向白环，在门上松开':d.mode==='pull'?'按住城门，缓慢拉回黑日盘':'')+(s.replay?b('end','结束回看'):'')
+ if(k==='hub')return (s.pilgrim?b('end','回到结局')+b('pilgrim','选择神坛'):'')+light('altar'+s.done,s.done===4?'前往天门':'进入'+names[s.done]+'的试炼')
+ if(k==='judge')return b('repeatIntro','重听独白')+light('read','展开经纬图')
+ if(k==='loop')return travelTip
+ if(k==='city')return ['钟响前','灾难时','五百年后'].map((v,i)=>b('era'+i,v,d.era===i?'light':'dark')).join('')+b('cross',['过桥','登楼','读取钟楼'][d.pos])
+ if(k==='cube')return ['X','Y','Z'].map((a,i)=>b(a,['俯转 X','横转 Y','侧转 Z'][i]+'　↻')).join('')
+ if(k==='vine')return d.grown?light('walk','沿藤桥前进'):travelTip
+ if(k==='freeze'||k==='wall'||k==='oath')return '<span class="delay">'+light(k==='freeze'?'unfreeze':k==='wall'?'open':'erase',k==='freeze'?'拔出指针':k==='wall'?'拆开最后一针':'拿起擦笔')+'</span>'
+ if(k==='script')return b('write','金笔　·　写完誓言')+b('rub','擦笔　·　抹去预写的字',d.rub?'light':'dark')
+ if(k==='shore'&&d.picked.length===5)return light('remember','排回最后一夜')
+ if(k==='sort'||k==='send')return b('clues','查看证言')+'<span>'+((k==='sort'?d.order:pattern.slice(0,5-d.sent.length)).map(i=>names5[i]).join(' → ')||'从最早的记忆开始')+'</span>'
+ if(k==='weave')return (d.n||d.bound.length?b('prev','回上一针'):'')+'<span>'+(d.n===6?'按住金线，穿过针孔或停留片刻后松手':d.more?(d.n===2?'牵动日轨，迎接清晨':'把落叶送回泥土'):'按住信物，牵引至落点')+'</span>'
+ if(k==='prize')return light('take','收下'+relic[c]+'，返回中庭')
+ if(k==='old')return '<span class="delay">'+light('oldEnd','再听一次钟声')+'</span>'
+ if(k==='spring')return light('give',d.flower?'读信':'为女孩别上因提瓦特')
+ if(['midnight','border'].includes(k))return '按住发光的信物，拖向你选择的位置'
+ return ''
+}
+function render(){
+ const {k,d,c}=s
+ document.body.dataset.k=k;tags.innerHTML=''
+ const isNight=k==='night',trial=!!steps[k]
+ if(k==='fall'&&d.departed){
+  ui.innerHTML='<section class="black">那一夜，坎瑞亚没有等到天亮。<br>也没有人能够真正死去。<strong>五百年后</strong></section>';return
+ }
+ if(k==='end'){
+  ui.innerHTML='<section class="end">'+orn('四执之庭 · 终')+'<h2>'+['永恒的坎瑞亚','未织之世'][s.ending]+'</h2><p>'+(s.ending?'她没有写下最后一行。<br>从此，每个人都握着自己的笔。':'她终于找回了故乡。<br>也永远留在了昨日。')+'</p>'+row(light('last','回到最后一根线'))+row(b('tour','四坛巡礼'),b('preview','回看王城兴亡'),b('replay','重看黑日守夜'),b('book','手记'),b('credits','制作名单'))+'</section>';return
+ }
+ if(['stars','bless','letter'].includes(k)){
+  ui.innerHTML=k==='letter'?'<article class="letter">'+orn('荧　·　致哥哥')+'<p>'+letter+'</p>'+light('sky','将信收好')+'</article>':'<div class="sky">'+Array.from({length:k==='stars'?2:48},(_,j)=>'<i style="left:'+(k==='stars'?54+8*j:j*31%130)+'%;animation-delay:'+j*.055+'s"></i>').join('')+'</div>'
+  return
+ }
+ let [label,task]=objective()
+ let nav=circle('settings','设置','settings')
+ if(!isNight)nav=circle('gallery','角色图鉴 · G','eye')+circle('book','手记 · J','book')+nav
+ let extra=''
+ if(k in board)extra='<div class="trialShade"></div><div class="left"><h2>'+label+'</h2><p>'+task+'</p><p class="rule">'+steps[k][2]+'</p><div id="cells"></div></div>'
+ if(k==='judge')extra='<div class="judge">'+orn('五百年后')+'<h2>未织之世</h2><p>我把世界的经纬图铺在废墟上。<br>五百年了，命运的织机终于等到了它的第一根线。</p></div>'
+ if(k==='script')extra='<div class="paper '+(d.rub?'rubbing':'')+'"><h2>生命蓝图</h2><small>健康　·　智慧　·　情感</small>'+['终身忠于王座','只爱我指定的人','只信我写下的话'].map((txt,i)=>b('wipe'+i,d.blank.includes(i)?'　　　　　':txt,'ink')).join('')+'</div>'
+ if(k==='prize')extra='<img class="hand"><p class="reward">'+detail[c]+'</p>'
+ if(trial&&s.mem.indexOf(c)===-1)extra+=b('memory','✦　故国的记忆','memory')
+ if(k==='night'&&['cut','white'].includes(d.mode))nav=''
+ ui.innerHTML='<div class="shade"></div>'+extra+'<header><div><small>'+label+'</small><h1>'+task+'</h1></div></header><nav>'+nav+'</nav><div class="foot">'+bottom()+'</div>'+
+ (trial?'<div class="tools">'+circle('hub','回中庭','back')+circle('hint','提示','hint')+circle('undo','撤回 · Z','undo')+circle('reset','重置本节 · R','reset')+'</div>':'')+
+ (view.walk?'<div class="joystick"><i></i></div>':'')+'<div id="caption"></div><div id="progress"></div>'
+ if(k==='prize')$('.hand').src=art.hand
+ if(k in board){
+  $('#cells').innerHTML=d.p.map((_,i)=>k==='beam'&&'XP'.includes(tiles[i])?'':b('cell'+i,k==='clock'?['外环','中环','内环'][i]:String(i+1),'cell')).join('')
+ }
+ for(const p of view.pins){
+  const el=document.createElement('button');el.className='pin '+p.cls;el.dataset.pin=p.id
+  el.innerHTML='<span>'+p.label+'</span>';el.setAttribute('aria-label',p.label)
+  if(p.cls==='label')el.disabled=true
+  tags.append(el);p.el=el
+ }
+ updatePins()
+}
+function updatePins(){
+ let {k,d}=s
+ if(!$('#caption'))return
+ for(const p of view.pins){
+  let {el,id,x,y,rad,visible}=p
+  if(!el)continue
+  let i=+id.slice(-1)
+  el.hidden=!visible||k==='kingdom'&&(!!d.trip||i!==d.step)||d.lost?.includes(i)||d.sent?.includes(i)||k==='weave'&&id.startsWith('item')&&d.bound.includes(i)
+  if(el.hidden)continue
+  if(id==='soil')el.firstChild.textContent=d.more?(d.n===2?'朝阳':'泥土'):['','疆界','中心','新土','落叶','线轴'][d.n]
+  if(id==='arc')el.firstChild.textContent=d.n===2?'日轨':'落叶'
+  el.style.cssText='left:'+x+'px;top:'+y+'px;--r:'+rad+'px'
+  el.classList.toggle('lit',d.active?.includes(i)||id===chosen||id===help||id==='dial'&&d.mode==='hold')
+  el.classList.toggle('marked',d.lines?.includes(i)||d.order?.includes(i)||k==='shore'&&d.picked.includes(i))
+ }
+ const linesByScene={midnight:'伊斯塔露　「'+ask[0]+'」',border:'阿斯莫代　「'+ask[1]+'」',script:'莱茵多特　「'+ask[2]+'」',farewell:'老骑士　「'+ask[3]+'」',freeze:'「苹果，刚摘的苹果！」　孩子又跑过了喷泉。',wall:'「殿下，风怎么停了？」',oath:'「我们永远忠于您，永远。」',old:'「苹果，刚摘的苹果！」',spring:d.flower?'荧　「我也不知道。你想去看看吗？」':'「这里叫什么？山的那边又是什么地方？」',vine:d.crossed?'水从根回到叶，第一朵花落了下来。':''}
+ let cap=!d.silence?linesByScene[k]||'':''
+ if(royal(k)&&prefs.sub)cap=sceneLine(k,d)
+ if(k==='farewell'&&d.wait)cap='荧　「'+clips.B19.text+'」'
+ if(k==='shore'&&d.note!=null)cap=echoes[d.note]
+ if(k==='sort'&&d.order.length)cap=echoes[d.order.at(-1)]
+ if(k==='city')cap=[['桥还完好。','桥塌了。楼梯也断了。','钟楼门开了，桥却早已不在。'],['钟楼门紧闭。','楼梯在钟声中崩断。','通往塔顶的路出现了。'],['门紧闭着。','钟楼在坠落。','门后是一座三层星盘。']][d.pos][d.era]
+ if(k==='prize')cap=['「哥哥，等我回来，我们一起回家。」','风穿过门缝，吹起了地图的一角。','白纸上长出了第一朵花。','荧　「对不起……让你们等了这么久。」'][s.c]
+ if(k==='night'&&d.mode==='hold'&&d.age<2)cap=info[d.last]||''
+ if(k==='script'&&d.wait)cap='空白处，种子正在发芽。'
+ if(k==='weave'&&d.n===6&&d.hold>0)cap=d.hold>=1?'此刻松手，金线将随风散去。':'握紧金线……'
+ if($('#caption').textContent!==cap)$('#caption').textContent=cap
+ let prog=$('#progress');prog.hidden=!d.hold;prog.style.setProperty('--s',d.hold*360+'deg')
+ const delay=$('.delay');if(delay)delay.style.visibility=d.age>=10?'visible':'hidden'
+ document.body.classList.toggle('observe',keys.has('f')||still>90)
+}
+function hint(){
+ let {k,d}=s;d.hints=Math.min(3,d.hints+1);save()
+ if(d.wait)return
+ let target=suggest(k,d);help=d.hints===3?target:''
+ const el=document.querySelector('[data-act="'+help.replace(/(\d)r$/,'$1')+'"]')
+ el?.classList.add('hinted')
+ if(help&&k in board)hover=Number(help.replace(/\D/g,''))
+ dialog(orn('星光指引　·　'+numeral[d.hints-1])+'<h2>'+steps[k][0]+'</h2><p>'+(d.hints===3?'下一步　'+(el?.textContent||view.pins.find(p=>p.id===target)?.label||steps[k][2])+(target.endsWith('r')&&k==='clock'?'　逆转':''):steps[k][d.hints])+'</p>'+row(...(d.hints===3?[b('auto','替我拨这一下'),b('skip','跳过本段机关')]:[b('hint','再给一点提示')]),light('close','自己试试')))
+}
+function story(i){
+ if(i===5){s.c=s.done;go('hub');return}
+ stopVoice()
+ let j=i?i-1:4
+ portrait(j,'序章　·　诸神的审判',i?oracle[j]:'我叫荧。那一夜之后，坎瑞亚的遗民再也无法死去。\n我带来了世界的经纬图和命运的织机。诸神，请借我一次开辟天地的力量。我要给我的子民一个可以回去的故乡。',light('read'+(i+1),i===4?'踏入四执之庭':'聆听神谕')+(i?'':b('repeatPlea','重听')))
+ if(!i)say(['B02','B03'],prefs,true)
+}
+function playMove(a,auto=false){
+ const {k,d}=s
+ if(d.wait||d.silence)return
+ if(k==='script'&&d.blank.includes(+a.slice(-1)))return
+ if(k==='script'&&!d.rub&&!auto){msg('先拿起擦笔。');return}
+ if(k==='vine'&&a==='walk'){d.autoWalk=true;return}
+ if(k==='vine'&&d.grown&&a==='turn')return
+ if(k==='city'&&a==='cross'&&!auto&&(d.pos===0&&d.era===0||d.pos===1&&d.era===2)){
+  d.to=d.pos===0?-3.1:-8.36;return
+ }
+ if(d.to)return
+ let before=structuredClone(d)
+ const result=puzzle(k,d,a)
+ if(result==='wrong'){ding(160);msg(k==='city'?'留意桥和钟楼门的变化。':'倒影散开了。再看看他们交接的东西。',1.1);return}
+ history.push(before);if(history.length>80)history.shift()
+ help='';still=0;ding(k==='send'?460+d.sent.length*72:523,.42)
+ if(k==='shore'&&a.startsWith('soul'))d.note=+a.slice(-1)
+ if(k==='city'&&a==='cross'&&d.pos<3)view.home()
+ if(result){
+  d.wait=questions.includes(k)?2.3:k==='send'||k==='vine'?2.5:1.02
+  if(k==='farewell'){
+   d.liftTime=d.wait=Math.max(d.wait,clips.B19.duration+.4)
+   say('B19',prefs)
+  }
+  if(k==='midnight')msg('钟声终于过去了。',2.2)
+  if(k==='script')msg('白纸上，有什么东西在发芽。',2)
+  if(k==='border')msg('风穿过门缝，吹向了城外。',2)
+  if(k==='clock'){d.wait=clips.B08.duration+.45;msg('「'+clips.B08.text+'」',d.wait);say('B08',prefs)}
+ }
+ save();render()
+}
+function act(a){
+ const {k,d,c}=s
+ if(!a)return
+ if(a==='close'){close();return}
+ if(a==='settings'){settings();return}
+ if(a.startsWith('set-')){let opt=a.slice(4);prefs[opt]=!prefs[opt];save();resize();settings();return}
+ if(a==='full'){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{});return}
+ if(a==='restart'){dialog('<h2>重新开始？</h2><p>会清除本版的故事与巡礼记录。</p>'+row(b('close','取消'),light('confirm','重新开始')));return}
+ if(a==='confirm'){s=fresh();go(s.k,s.d);return}
+ if(a==='preview'&&!returnStory){
+  returnStory=s;s=fresh();go(s.k,s.d);return
+ }
+ if(a==='backStory'){returnToStory();return}
+ if(k==='kingdom'&&(a==='visit'||a==='visit'+d.step)){
+  if(d.trip||d.step===3)return
+  stroll(view.player,d);cancel();save();render();return
+ }
+ if(k==='fall'&&a==='depart'&&!d.departed&&d.age>=12){
+  if(returnStory){returnToStory();return}
+  cancel();d.departed=true;d.age=0;save();render();mix(prefs,s,false);return
+ }
+ if(a==='book'){journal();return}
+ if(a==='gallery'||a.startsWith('pic')){gallery(a==='gallery'?4:+a.slice(-1));return}
+ if(a==='memory'){
+  if(!s.mem.includes(c))s.mem.push(c)
+  save();render();dialog(orn('故国的记忆')+'<h2>'+memories[c][0]+'</h2><p>'+memories[c][1]+'</p>'+light('close','收录至手记'));return
+ }
+ if(a==='repeatIntro'){say('B01',prefs);return}
+ if(a==='repeatPlea'){say(['B02','B03'],prefs,true);return}
+ if(a==='read'||/^read\d/.test(a)){story(+a.slice(4));return}
+ if(a==='hub'){hub();return}
+ if(a.startsWith('altar')&&k==='hub'){enter(+a.slice(-1));return}
+ if(a==='take'){prize();return}
+ if(a==='credits'){dialog('<h2>四执之庭</h2><p>未织之世　·　同人创作\n剧情与关卡原案　委托人提供的第二版方案\n三维场景与程序　Codex / Three.js\n立绘与远景　ImageGen · 据所提供参考图绘制\n音乐　Sound　　图像编码　FFmpeg\n莱茵多特的神职与天钉落城为本作设定。</p>'+b('close','返回'));return}
+ if(a==='end'){delete s.resume;s.replay=false;finish(s.ending);return}
+ if(a==='last'){last();return}
+ if(a==='pilgrim'){dialog(orn('四坛巡礼')+titles.slice(0,4).map((t,i)=>row(b('altar'+i,t+(s.mem.includes(i)?' · 已收录':'')))).join(''));return}
+ if(a==='tour'){s.pilgrim=true;s.c=4;go('hub');return}
+ if(a==='replay'){s.replay=true;go('night');return}
+ if(a==='oldEnd'){finish(0);return}
+ if(a==='give'){
+  if(!d.flower){d.flower=true;view.home();view.player.z=7.39;render();save();say('B27',prefs)}
+  else go('letter');return
+ }
+ if(a==='sky'){go('stars');return}
+ if(a==='prev'){
+  if(d.more||d.bound.length){d.more=false;d.bound=[]}else d.n=Math.max(0,d.n-1)
+  view.home();chosen='';save();render();mix(prefs,s,false);return
+ }
+ if(!steps[k])return
+ if(a==='hint'){if(!d.wait)hint();return}
+ if(a==='clues'){dialog(orn('水面证言')+echoes.map((e,i)=>'<p>'+(i+1)+'　'+e+'</p>').join('')+b('close','回到湖畔'));return}
+ if(a==='reset'||a==='undo'){
+  if(a==='undo'&&!history.length){msg('还没有可撤回的动作。');return}
+  stopVoice();toast.classList.remove('on')
+  const h=d.hints
+  s.d=a==='undo'?history.pop():init(k);s.d.hints=h
+  if(a==='reset')history=[]
+  if(view.walk)view.home()
+  save();render();return
+ }
+ if(a==='skip'&&d.hints===3){close();advance();return}
+ if(a==='auto'&&d.hints===3){close();d.silence=0;playMove(suggest(k,d),true);return}
+ if(d.silence||d.wait||d.to)return
+ if(a==='rub'){d.rub=true;render();save();return}
+ if(a==='write'){go('oath');return}
+ playMove(a)
+}
+function drop(from,to,duration,moved){
+ const {k,d}=s
+ chosen='';still=0
+ if(k==='night'){
+  if(d.mode==='warn'&&from==='dial'&&to.startsWith('door')&&moved){
+   const i=+to.at(-1)
+   if(!d.lines.includes(i)){d.lines.push(i);d.power++;ding(398+i*80);save()}
+  }else if(d.mode==='pull'&&from.startsWith('door')&&to==='dial'&&duration>=1.14&&!d.lost.includes(+from.at(-1)))lose(+from.at(-1))
+  else if(d.mode==='pull')msg('从城门拉回盘心，等圆环合拢再松手。',1.5)
+  return
+ }
+ if(k==='farewell'&&from==='rest'&&duration>=3.9){playMove('release');return}
+ if(!moved)return
+ if(k==='midnight'&&from==='needle'&&duration<.38){msg('按住指针片刻，再把它拨过去。');return}
+ if(k==='midnight'&&from==='needle'){
+  if(to==='dusk')go('freeze')
+  if(to==='dawn')playMove('dawn')
+ }
+ if(k==='border'&&from==='frame'){
+  if(to==='seal')go('wall')
+  if(to==='push')playMove('push')
+ }
+ if(k==='weave'){
+  if(d.n===6&&from==='gold'){
+   if(to==='eye'){s.c=0;go('old')}
+   else if(duration>=1.45){go('bless')}
+   else msg('金线仍在手中。停留片刻再松开，或牵到针孔。')
+   return
+  }
+  if(weave(d,from,to)){
+   ding(350+d.n*65,.99);if(d.n===6){toast.classList.remove('on');ding(58,1.2)}else if(!d.bound.length&&!d.more)msg(['','经纬随风展开。','大地从海中升起。','世界有了第一个明天。','第一朵因提瓦特开了。','叶落归根，四季有序。'][d.n])
+   save();view.home();render();mix(prefs,s,false)
+  }else msg('看一看图上的形状和落点。',1.5)
+ }
+}
+const pen=document.createElement('canvas');pen.id='pen';document.body.append(pen)
+const ctx=pen.getContext('2d')
+const hand=new Image();hand.src=art.hand;hand.id='finger';document.body.append(hand)
+function cancel(){
+ if(drag)s.d.hold=0
+ drag=null;chosen='';ctx.clearRect(0,0,pen.width,pen.height);hand.hidden=true;keys.clear()
+}
+function start(id,x,y,keyboard=false){
+ if(!id||drag||s.d.wait||s.d.silence)return
+ drag={id,x,y,u:x,v:y,start:now,keyboard};chosen=id
+}
+function held(){
+ if(!drag)return
+ const {id,x,y,u,v,start}=drag,{k,d}=s,age=now-start
+ if(id==='stick'||id==='look'||id==='board')return
+ const max=id==='rest'?4:id==='gold'?1.5:k==='night'&&d.mode==='pull'?1.2:k==='night'&&d.mode==='hold'?4:0
+ if(max)d.hold=Math.min(id==='dial'?.99:1,age/max)
+ if(d.hold>=.99&&id==='dial'&&d.mode==='hold')return
+ if(id==='rest'||id==='dial'&&d.mode==='hold')return
+ ctx.clearRect(0,0,pen.width,pen.height)
+ const stroke=(c,w)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo((u+x)/2,(v+y)/2+29,u,v);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
+ stroke('#140e17',8);stroke('#ffe29f',2.5)
+ hand.hidden=false;hand.style.left=u+'px';hand.style.top=v+'px'
+}
+function pinAt(x,y){
+ let hit=view.pins.filter(p=>p.el&&!p.el.hidden&&p.cls!=='label').map(p=>[p.id,Math.hypot(p.x-x,p.y-y),p.rad]).filter(([,l,r])=>l<r+15).sort((a,b)=>a[1]-b[1])
+ return hit[0]?.[0]||document.elementFromPoint(x,y)?.closest('[data-pin]')?.dataset.pin||''
+}
+function boardAt(x,y){
+ if(!(s.k in board))return -1
+ ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},view.cam)
+ let o=ray.intersectObjects(view.base.objects,true)[0]?.object
+ while(o&&o.userData.id===undefined)o=o.parent
+ return o?.userData.id??-1
+}
+function draggable(id){return ['night','midnight','border','weave','farewell'].includes(s.k)&&!!id}
+window.addEventListener('pointerdown',e=>{
+ startAudio();mix(prefs,s,paused)
+ if(!dlg.open&&s.k==='script'&&s.d.rub&&e.target.closest('.ink')){
+  const id=e.target.closest('.ink').dataset.act
+  playMove(id);return
+ }
+ if(dlg.open||!view||drag||e.target.closest('[data-act]'))return
+ let x=e.clientX,y=e.clientY,id=e.target.closest('[data-pin]')?.dataset.pin
+ if(e.target.closest('.joystick'))id='stick'
+ if(!id&&e.target===canvas){id=pinAt(x,y)||((s.k in board&&boardAt(x,y)>=0)?'board':'look')}
+ if(!id)return
+ start(id,x,y)
+ if(!drag)return
+ drag.pointer=e.pointerId;drag.button=e.button;drag.cell=boardAt(x,y)
+ if(id==='board')drag.cell=boardAt(x,y)
+})
+window.addEventListener('pointermove',e=>{
+ if(!view||dlg.open)return
+ if(s.k==='script'&&s.d.rub&&e.buttons===1){
+  const a=document.elementFromPoint(e.clientX,e.clientY)?.closest('.ink')?.dataset.act
+  if(a)playMove(a)
+  return
+ }
+ if(!drag){if(s.k in board)hover=boardAt(e.clientX,e.clientY);return}
+ if(e.pointerId!==drag.pointer)return
+ let x=e.clientX,y=e.clientY
+ if(drag.id==='look')view.tilt((x-drag.u)*prefs.speed*.01,(y-drag.v)*prefs.speed*.01)
+ drag.u=x;drag.v=y
+})
+window.addEventListener('pointerup',e=>{
+ if(!drag||drag.pointer!==e.pointerId)return
+ const {id,cell,x,y,start,button}=drag,duration=now-start,dist=Math.hypot(x-e.clientX,y-e.clientY)
+ const to=pinAt(e.clientX,e.clientY)
+ cancel()
+ if(id==='look'||id==='stick')return
+ if(id==='board'){
+  if(cell>=0)act('cell'+cell+(button===2?'r':''))
+ }else if(draggable(id))drop(id,to,duration,dist>12||id==='gold'&&duration>=1.45)
+ else if(dist<30&&e.target===canvas)act(id)
+})
+window.addEventListener('pointercancel',cancel)
+window.addEventListener('contextmenu',e=>e.preventDefault())
+canvas.ondblclick=()=>view.home()
+function keyboardPin(id){
+ const p=view.pins.find(x=>x.id===id)
+ if(!p||p.el.hidden)return
+ if(!draggable(id)){act(id);return}
+ if(!drag){
+  start(id,p.x,p.y,true)
+  if(id==='gold')msg('选中针孔并回车织入，或按住空格后松开。')
+ }else{
+  let a=drag.id,dur=now-drag.start;cancel();drop(a,id,dur,id!==a||id==='gold')
+ }
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('[data-act]')?.dataset.act
+ if(a)act(a)
+ const p=e.target.closest('[data-pin]')?.dataset.pin
+ if(p&&(!draggable(p)||e.detail===0))keyboardPin(p)
+})
+dlg.oncancel=e=>{e.preventDefault();close()}
+dlg.oninput=e=>{
+ const k=e.target.dataset.opt
+ if(k){prefs[k]=+e.target.value;resize();save();mix(prefs,s,false)}
+}
+window.addEventListener('keydown',e=>{
+ startAudio()
+ if(!view)return
+ mix(prefs,s,paused)
+ if(dlg.open)return
+ const k=e.key.toLowerCase()
+ if(k===' '&&e.target.dataset.pin){e.preventDefault();if(!e.repeat&&!drag)keyboardPin(e.target.dataset.pin);return}
+ if(e.repeat)return
+ if(k==='escape'){if(drag)cancel();else settings();return}
+ if(k==='g'&&s.k!=='night')gallery()
+ if(k==='j'&&s.k!=='night')journal()
+ if(k==='h')view.home()
+ if(k==='z')act('undo')
+ if(k==='r')act('reset')
+ if(k==='e'&&royal(s.k))act(s.k==='fall'?'depart':'visit')
+ if(k==='e'&&s.k==='hub')enter(s.done)
+ if(k==='f'||'wasd'.includes(k)||k.startsWith('arrow'))keys.add(k)
+ if(s.k==='cube'&&'xy'.includes(k))act(k.toUpperCase())
+ if(s.k in board&&/^[1-9]$/.test(k)&&+k<=s.d.p.length)act('cell'+(+k-1)+(e.shiftKey?'r':''))
+ if(s.k==='night'&&['warn','pull'].includes(s.d.mode)&&/^[1-4]$/.test(k)){
+  if(s.d.mode==='warn'&&drag?.id==='dial')keyboardPin('door'+(+k-1))
+  else if(s.d.mode==='pull'&&!drag)keyboardPin('door'+(+k-1))
+ }
+ if(k===' '&&e.target===canvas&&!drag){e.preventDefault();if(s.k==='night')keyboardPin('dial');if(s.k==='farewell')keyboardPin('rest');if(s.k==='weave'&&s.d.n===6)keyboardPin('gold')}
+})
+window.addEventListener('keyup',e=>{
+ keys.delete(e.key.toLowerCase())
+ if(e.key===' '&&drag?.keyboard){
+  const {id,start}=drag,duration=now-start
+  if(['rest','gold'].includes(id)||s.d.mode==='pull'){cancel();drop(id,'dial',duration,true)}
+  else if(s.d.mode==='hold')cancel()
+ }
+})
+document.addEventListener('visibilitychange',()=>{
+ paused=document.hidden;cancel();mix(prefs,s,paused);lastTime=performance.now();save()
+})
+window.addEventListener('pagehide',save)
+function resize(){
+ document.documentElement.style.setProperty('--unit','clamp('+14*prefs.scale/100+'px,'+1.14*prefs.scale/100+'vw,'+20*prefs.scale/100+'px)')
+ document.body.classList.toggle('reduce',prefs.reduced)
+ renderer.setPixelRatio(Math.min(prefs.hd?1.65:1,devicePixelRatio));renderer.setSize(innerWidth,innerHeight,false)
+ pen.width=innerWidth;pen.height=innerHeight;view.resize()
+}
+function update(dt){
+ const {k,d}=s
+ d.age+=dt;now+=dt;still+=dt;s.sec+=dt;t+=dt*(prefs.reduced?.33:1)
+ if(now>tipEnd)toast.classList.remove('on')
+ if(now>saveAt){save();saveAt=now+1}
+ if(d.silence){d.silence=Math.max(0,d.silence-dt);if(!d.silence)mix(prefs,s,false)}
+ if(d.wait){d.wait-=dt;if(d.wait<=0)advance();return}
+ held()
+ if(k==='night'){watch(dt);return}
+ if(royal(k)){
+  if(k==='kingdom'&&d.trip){
+   if(arrive(view.player,d,dt)){
+    if(d.step===1)say('A07',prefs)
+    if(d.step===2)ding(120,2.34,.23)
+    if(d.step===3)ding(328,3.3,.172)
+    save();render()
+   }
+   return
+  }
+  if(k==='kingdom'&&d.step===3){
+   if(d.age>=2.18&&!d.alarm){d.alarm=true;mix(prefs,s,false);save()}
+   if(d.alarm&&d.age>(d.nextBell||0)){ding(158,1.56,.21);d.nextBell=d.age+1.12}
+   if(d.age>=8.64)go(returnStory?'fall':'night')
+   return
+  }
+  if(k==='fall'){
+   if(d.departed){
+    if(d.age>=5.2){
+     if(s.replay){s.replay=false;finish(s.ending)}
+     else{s.c=4;go('judge')}
+    }
+    return
+   }
+   if(d.age<12){
+    const hits=[1.85,3.12,4.45,5.41,6.59,7.67]
+    const n=d.hits||0
+    if(d.age>=hits[n]){ding(44+n*3,1.85,.29);d.hits=n+1}
+    return
+   }
+   if(!d.rest){if(!prefs.reduced)view.player.pitch=-.189;d.rest=true;save();render()}
+  }
+ }
+ if(k==='stars')view.cam.position.y+=dt*.42
+ if(k==='bless'){
+  let j=Math.floor((d.age-2.1)/2.15)
+  if(j>=4){s.c=2;go('spring');return}
+  if(j>=0&&j!==d.blessed){
+   d.blessed=j;let img=new Image();img.src=art[ids[j]];img.className='bow'
+   ui.querySelector('.bow')?.remove();ui.append(img);msg(gods[j]+'　·　'+['愿你有明天。','愿远方有路。','愿每一颗种子自由生长。','愿每个人都有安宁的归处。'][j],2)
+  }
+ }
+ if(k==='stars'&&d.age>5.1){finish(1);return}
+ if(k==='loop'&&d.age>=30){
+  d.era=1
+  if(!d.bell){ding(162,3);d.bell=true;msg('钟响了。')}
+  if(d.age>32){advance();return}
+ }
+ if(k==='prize'&&d.age<1.55){const el=$('[data-act="take"]');if(el)el.disabled=true}
+ else if(k==='prize'){const el=$('[data-act="take"]');if(el)el.disabled=false}
+ if(k==='old'&&Math.floor(d.age/6)> (d.call||0)){d.call=Math.floor(d.age/6);say('A07',prefs)}
+ if(k==='prize'&&s.c===3&&d.age>1.44&&!d.said){d.said=true;msg('若娜瓦　「你终于愿意让他们离去了。记住，永恒也可以是一种诅咒。」',6)}
+ if(view.walk){
+  const n=a=>keys.has(a)?1:0
+  view.tilt((n('arrowright')-n('arrowleft'))*dt*380,0)
+  let dx=n('d')-n('a'),dz=n('s')-n('w')+n('arrowdown')-n('arrowup')
+  if(drag?.id==='stick'){dx=(drag.u-drag.x)/36;dz=(drag.v-drag.y)/36}
+  if(d.autoWalk){view.player.yaw=0;view.player.pitch=.07;dz=-.66;dx=0}
+  const speed=dt*3.72/Math.max(1,Math.hypot(dx,dz))
+  if(d.to){
+   let p=view.player
+   p.yaw=0;p.pitch=.06;p.x*=.87;p.z=Math.max(d.to,p.z-dt*2.67)
+   p.y=1.74+Math.max(0,(-p.z-5.7)*.44)
+   if(p.z<=d.to){delete d.to;playMove('cross',true)}
+  }else view.move(dx*speed,dz*speed,d)
+  if(k==='vine'&&d.grown){
+   d.growth=Math.min(1,d.growth+dt*.6)
+   if(view.player.z<=-2.38&&!d.crossed){d.crossed=true;d.wait=3;save()}
+  }
+ }
+}
+const pollPad=gamepad()
+function frame(time){
+ const dt=Math.min(.25,(time-lastTime)*.001||.016);lastTime=time
+ if(!paused)pollPad(dt)
+ if(!paused&&!dlg.open)update(dt)
+ view.reduced=prefs.reduced
+ view.tick(t,s.d,prefs.reduced?1:dt,hover)
+ if(view.walk){
+  const state=s.k==='fall'?Math.min(12,Math.floor(s.d.age)):(s.d.era||0)+(s.d.grown?4:0)+(s.d.growth>=1?8:0)
+  if(view.shadowState!==state){renderer.shadowMap.needsUpdate=true;view.shadowState=state}
+ }
+ renderer.render(view.scene,view.cam)
+ updatePins();requestAnimationFrame(frame)
+}
+async function boot(){
+ renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+ renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap
+ const loader=new T.TextureLoader()
+ await Promise.all(['citizens','pavers','vault','ivy','dawn','girl','capital','sanctum','fold','grove','moon','horizon','limestone','bronze'].map(async k=>{
+  const tx=await loader.loadAsync(art[k]);tx.colorSpace=T.SRGBColorSpace;tex[k]=tx
+ }))
+ configureMaterials(renderer,tex.horizon,tex.limestone,tex.bronze)
+ s.d.hold=0
+ if(s.k==='night'&&['white','black','cut'].includes(s.d.mode)){s.d.mode='cut';s.d.age=0}
+ go(s.k,s.d);resize();window.addEventListener('resize',resize)
+ $('#load').remove();lastTime=performance.now();requestAnimationFrame(frame)
+}
+boot().catch(e=>{console.error(String(e).slice(0,180));$('#load p').textContent='无法加载，请使用支持 WebGL 2 和 AVIF 的桌面 Chrome。'})
