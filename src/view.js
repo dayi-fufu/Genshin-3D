@@ -1,3 +1,4 @@
+import {moveCity,district,warp,recallCity} from './city-map.js'
 import {kingdom} from './kingdom.js'
 import {royal,focusStreet,streetHeight} from './prologue.js'
 import * as T from 'three'
@@ -127,7 +128,9 @@ export function createView(s,tex){
  }
  let yaw=0,pitch=0
  const player={x:0,z:0,y:2,yaw:0,pitch:0}
+ let initialised=false
  function home(){
+  if(k==='kingdom'&&initialised&&!s.d.trip&&s.d.step<3){warp(player,district(player.x,player.z));return}
   yaw=pitch=0
   Object.assign(player,{x:0,z:k==='hub'?11.45:k==='vine'?8.91:k==='spring'?8.3:8.6,y:2,yaw:0,pitch:k==='hub'?.05:k==='vine'?.086:-.04})
   if(royal(k))focusStreet(player,k,s.d)
@@ -136,6 +139,8 @@ export function createView(s,tex){
   base?.center?.()
  }
  home()
+ initialised=true
+ if(k==='kingdom')recallCity(player,s.d)
  function resize(){
   let w=innerWidth,h=innerHeight,a=w/h
   if(base?.resize){base.resize(w,h);return}
@@ -158,7 +163,8 @@ export function createView(s,tex){
   const p=player
   let u=p.x+dx*cos(p.yaw)+dz*sin(p.yaw),z=p.z+dz*cos(p.yaw)-dx*sin(p.yaw)
   const limit=T.MathUtils.clamp
-  if(royal(k)){
+  if(k==='kingdom')moveCity(p,u,z)
+  else if(k==='fall'){
    p.z=limit(z,-3.93,15.45);p.x=limit(u,-2.78,2.78);p.y=streetHeight(p.z)
   }else if(k==='hub'){
    if(spots.slice(0,4).every(([a,b])=>Math.hypot(u-a,z-b)>1.1)&&!(Math.abs(u)>3.4&&z>5&&z<8.7)){p.x=limit(u,-8,8);p.z=limit(z,-6.34,11.56)}

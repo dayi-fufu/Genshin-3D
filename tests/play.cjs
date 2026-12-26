@@ -36,6 +36,7 @@ await page.goto(url)
 await wait('kingdom');await shot('kingdom')
 for(let j=0;j<3;j++){
  await click('visit')
+ if(j===2)await click('ringBell')
  await page.waitForFunction(n=>JSON.parse(localStorage['court.watch.2']).d.step===n,j+1,{timeout:45000})
 }
 await wait('night');await shot('night')

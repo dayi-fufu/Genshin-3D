@@ -1,3 +1,5 @@
+import {neighbourhoods} from './districts.js'
+import {residents} from './residents.js'
 import * as T from 'three'
 import {group,mesh,mat,box,sphere,cyl,ring,rod,disc,star,diamond,line,metal,gold,stone,dark,blue,enamel,bake,glow,shadow,pi,sin,cos,tau} from './model.js'
 import {trailing,windowBay,spire,surface,filigree} from './detail.js'
@@ -30,8 +32,13 @@ function palace(v,c){
  const {root}=v,main=group(root,0,0,-24),b=group(main)
  box(b,blue,0,-2,0,18,5,9)
  for(let k=0;k<9;k++)box(b,k%2?c.wall:stone,0,k*.14,-.22+5.26-k*.258,8.1-k*.22,.22,.34)
- box(b,c.wall,0,4.86,-.2,8.7,9.87,5.54)
- for(let j=-2;j<=2;j++)windowBay(b,j*1.56,5.01,2.59,1.48,8.76)
+ box(b,c.wall,0,7.62,-.2,8.7,4.36,5.54)
+ for(let j=-2;j<=2;j++)windowBay(b,j*1.56,7.65,2.59,1.48,3.92)
+ for(let s of [-1,1]){
+  box(b,c.wall,s*3.16,2.68,-.2,2.38,5.51,5.54)
+  windowBay(b,s*3.12,3.12,2.599,2.14,4.44)
+ }
+ if(c.fall)windowBay(b,0,3.25,2.592,3.9,4.44)
  for(let i=0;i<4;i++){
   const r=2.02+i*.19,m=i%2?metal:blue
   ring(b,m,0,4.56,2.85,r,.118,48,pi)
@@ -56,13 +63,14 @@ function palace(v,c){
  for(let i=-3;i<=3;i++){
   const j=Math.abs(i),x=j?[0,4.68,7.26,10.04][j]*Math.sign(i):0
   const a=group(main,x,0,j===1?1.63:-3),h=[16.67,12.82,9.3,11.2][j],r=j===0?2.3:1.23
-  box(a,c.wall,0,h/2-1,0,r*2,h+2,2*r)
+  const low=j?-2:9.46
+  box(a,c.wall,0,(h+low)/2,0,r*2,h-low,2*r)
   for(let s of [-1,1]){
-   cyl(a,blue,r*s,h/2,r,.19,h,.226,8)
+   cyl(a,blue,r*s,(h+low)/2,r,.19,h-low,.226,8)
    spire(a,r*s,h,r,2.41,.411,blue)
-   for(let k=0;k<3;k++)windowBay(a,r*s*.47,h*(k+.5)/3,r+.03,r*.77,h*.279)
+   for(let k=j?0:2;k<3;k++)windowBay(a,r*s*.47,h*(k+.5)/3,r+.03,r*.77,h*.279)
   }
-  for(const y of [h*.33,h*.66,h-.53,h])box(a,metal,0,y,0,r*2.35,.196,r*2.35)
+  for(const y of [h*.33,h*.66,h-.53,h])if(y>low)box(a,metal,0,y,0,r*2.35,.196,r*2.35)
   spire(a,0,h+.09,0,4.86+r,r*1.27,dark)
   for(let k=0;k<4;k++)diamond(a,c.lamp,r*.88*sin(k*pi/2),h+.56,r*.88*cos(k*pi/2),.092,.31,.092)
   if(j>=2)ring(a,blue,-Math.sign(i)*1.57,5.46,0,1.65,.28,22,pi)
@@ -80,14 +88,16 @@ function highStreet(v,c){
    let z=15.64-j*3.64,x=s*7.96
    const a=group(city,x,0,z);a.rotation.y=-s*pi/2
    const h=7.62+2.12*sin(j*7+s)+j*.43
-   box(a,c.wall,0,h*.5-2,-1.21,3.58,h+4,3.08)
+   const opening=!c.fall&&(j===3||j===0)
+   const bottom=opening?4.24:-4
+   box(a,c.wall,0,(h+bottom)/2,-1.21,3.58,h-bottom,3.08)
    cyl(a,dark,0,h+1.53,-1.21,.14,3.22,2.56,4).rotation.y=pi/4
    diamond(a,metal,0,h+3.43,-1.21,.095,.74,.095)
-   for(let k=0;k<2;k++){
+   for(let k=opening?1:0;k<2;k++){
     const y=k===0?2.19:4.42+(h-4.51)/2
     windowBay(a,0,y,.345,2.91,k===0?4.19:h-4.46)
    }
-   for(let y of [.38,4.36,4.67,h])box(a,y===4.36?blue:metal,0,y,.47,3.69,.149,1.17)
+   for(let y of (opening?[4.36,4.67,h]:[.38,4.36,4.67,h]))box(a,y===4.36?blue:metal,0,y,.47,3.69,.149,1.17)
    for(let i of [-1,1]){
     cyl(a,c.trim,i*1.56,2.17,1.02,.134,4.38,.198,10)
     for(let y of [.22,3.21,4.17])cyl(a,metal,i*1.56,y,1.02,.236,.119,.271,10)
@@ -96,7 +106,7 @@ function highStreet(v,c){
    ring(a,metal,0,2.79,1.09,1.324,.031,30,pi)
    if(j%2===0)trailing(a,.5,4.78,1.18,2.86,1.96,-.1,true)
    if(j%2===1)pennant(a,0,h-.09,1.13,1.44,h-4.39,c.cloth)
-   if(j<6){
+   if(j<6&&!opening){
     const post=group(lights,s*5.77,0,z)
     cyl(post,blue,0,1.5,0,.059,3.17,.109,10)
     lantern(post,0,3.31,0,c.lamp,.174)
@@ -166,7 +176,7 @@ function bazaar(v,c){
  const {root}=v
  for(let i=0;i<5;i++){
   const s=i===0||i===2||i===4?-1:1
-  const x=s*4.86,z=[7.48,8.44,2.91,-3.33,13.06][i]
+  const x=s*4.86,z=[7.48,8.44,-2.14,-3.33,11.79][i]
   const stall=group(root,x,0,z),g=group(stall)
   g.rotation.y=-s*.87
   const fabric=i%2===0?c.cloth:c.teal
@@ -205,12 +215,13 @@ function bazaar(v,c){
   c.breaks.push([stall,6.32+.38*i,1.29,.74,s*1.12,-s*.61])
  }
  const child=group(root,-2.98,0,7.42)
+ v.girl=child
  mesh(child,new T.PlaneGeometry(.977,1.47),new T.MeshBasicMaterial({map:v.tex.girl,side:T.DoubleSide,alphaTest:.25,transparent:true,toneMapped:false}),0,.739,0)
  const shade=shadow(child,0,.011,0,1.06)
  v.animate((t,d)=>{
   const u=d.step===3?Math.max(0,d.age-2.6):0
   child.visible=!c.fall&&u<5.9&&Math.hypot(v.cam.position.x-child.position.x,v.cam.position.z-child.position.z)>.82
-  child.position.set(-2.97+.31*u,.015+.031*sin(t*2+u*12),7.44-2.08*u)
+  child.position.set(-2.47+.31*u,.015+.031*sin(t*2+u*12),7.03-2.08*u)
   child.rotation.y=Math.atan2(v.cam.position.x-child.position.x,v.cam.position.z-child.position.z)
   shade.position.y=.013-child.position.y
  })
@@ -250,95 +261,14 @@ function engine(v,c){
   pipes.forEach((p,i)=>p.visible=on&&(c.fall?d.age<5.31-i*.104:d.step>2||d.age>i*.155))
  })
 }
-// Articulated pedestrians. When the alarm sounds they leave their routes and head for shelter.
-function citizens(v,c){
- const walkers=[]
- for(let i=12;i<18;i++){
-  const o=group(v.root),body=group(o),coat=[c.teal,c.cloth,c.wall,c.linen,blue][i%5],guard=i%6===3
-  const hair=guard?metal:[c.wood,dark,c.trim][i%3]
-  o.scale.setScalar(.87+.064*(i%4))
-  cyl(body,coat,0,1,0,.182,.58,.146,12)
-  cyl(body,coat,0,.674,0,.155,.452,.246,12)
-  cyl(body,metal,0,.816,0,.167,.06,.168,12)
-  cyl(body,hair,0,1.292,0,.138,.077,.264,12)
-  sphere(body,0xc78f68,0,1.492,.008,.134,.181,.139)
-  sphere(body,hair,0,1.552,-.034,.156,.164,.154)
-  cyl(body,hair,0,1.582,0,.107,.07,guard?.196:.164,12)
-  if(i%3===0)sphere(body,hair,0,1.52,-.161,.078,.12,.077)
-  if(guard){
-   box(body,blue,0,1.453,.142,.215,.128,.041)
-   diamond(body,gold,0,1.661,0,.038,.141,.059)
-   rod(body,metal,[.34,.01,.08],[.34,1.963,.08],.019)
-   diamond(body,gold,.34,2.034,.08,.049,.156,.031)
-  }
-  for(let b of [-1,1]){
-   sphere(body,0x321e21,.054*b,1.502,.137,.015,.013,.011)
-   sphere(body,hair,b*.113,1.53,.066,.042,.096,.063)
-   box(body,metal,b*.106,1.09,.136,.018,.389,.034).rotation.z=-b*.21
-  }
-  diamond(body,gold,0,1.223,.192,.042,.073,.036)
-  bake(body)
-  let limbs=[]
-  for(const s of [-1,1]){
-   const leg=group(o,s*.094,.592,0),arm=group(o,s*.208,1.22,0)
-   cyl(leg,dark,0,-.261,0,.077,.55,.051,8)
-   box(leg,c.wood,0,-.539,.037,.126,.105,.224)
-   cyl(arm,coat,0,-.232,0,.074,.448,.067,8)
-   cyl(arm,metal,0,-.425,0,.071,.046,.073,8)
-   sphere(arm,0xc78f68,0,-.5,0,.055,.084,.052)
-   bake(leg);bake(arm);limbs.push([s,leg,arm])
-  }
-  shadow(o,0,.014,0,1.29)
-  walkers.push((t,d)=>{
-   const alarm=d.step===3?Math.max(0,d.age-2.25-.11*(i%5)):0
-   const u=t-alarm,phase=1.17*i+u*(.34+.026*(i%3))
-   const x=2.19*sin(phase),z=-8.6-(i-12)*1.62
-   const pace=(guard?0:sin(u*5+i)*cos(phase))+.78*sin(13*alarm)
-   o.rotation.y=alarm?pi:Math.sign(cos(phase))*pi/2
-   o.position.set(x,.014+.028*pace*pace,z-alarm*2.1)
-   o.visible=o.position.z>-19.8
-   for(const [s,l,a] of limbs){l.rotation.x=.48*s*pace;a.rotation.x=-.34*s*pace-.13}
-  })
- }
- // Near the stalls, use the same painted style as the apple girl.
- const roles=[
-  [0,-4.96,7.34,1.82],[1,3.27,1.91,1.91],[2,2.51,7.4,1.87],
-  [3,-2.43,-4.88,1.96],[3,2.43,-4.88,1.96],
-  [2,-3.18,1.22,1.81],[0,4.9,-3.49,1.78],[1,-3.96,11.93,1.87],
-  [3,3.39,13.47,1.94],[2,-1.96,-.93,1.8],[1,2.87,-2.76,1.77]
- ]
- const borders=[0,425,841,1347,1774]
- for(const [role,x,z,h] of roles){
-  const group1=group(v.root,x,0,z)
-  const lo=borders[role]/1774,hi=borders[role+1]/1774
-  const geo=new T.PlaneGeometry((hi-lo)*2*h,h)
-  const uv=geo.attributes.uv
-  for(let i=0;i<uv.count;i++){
-   const u=uv.getX(i)
-   uv.setX(i,lo+(x<0?u:1-u)*(hi-lo))
-  }
-  const m=new T.MeshBasicMaterial({map:v.tex.citizens,alphaTest:.42,side:T.DoubleSide,toneMapped:false,transparent:true})
-  const person=mesh(group1,geo,m,0,h*.5,0)
-  shadow(group1,0,.015,0,1.38)
-  walkers.push((t,d)=>{
-   const u=d.step===3?Math.max(0,d.age-2.24-role*.464):0
-   const dist=Math.hypot(v.cam.position.x-x,v.cam.position.z-z)
-   m.opacity=ease((dist-.87)/.93)*(1-ease((u-1)*.82))
-   person.position.y=h*.5+.006*sin(x*11+t*2)
-   group1.visible=m.opacity>.014
-   group1.rotation.y=Math.atan2(v.cam.position.x-x,v.cam.position.z-z)
-   group1.position.z=z-u*.84
-  })
- }
- v.animate((t,d)=>walkers.forEach(fn=>fn(t,d)))
-}
 export function kingdom(v,fall){
  const dye=(color,roughness=.74)=>enamel(color,.096,roughness)
  const cloth=color=>{const m=dye(color);m.side=T.DoubleSide;return m}
  const c={fall,breaks:[],wall:dye(0x4a4140),trim:dye(0xb49770),wood:dye(0x67422b),linen:dye(0xffdfa4),cloth:cloth(0x922134),teal:cloth(0x155368),red:dye(0xb92110,.31),pear:dye(0xf9bb23),lamp:new T.MeshBasicMaterial({color:0xffdd8b}),flux:new T.MeshBasicMaterial({color:0x91ffff})}
  palace(v,c);highStreet(v,c);bazaar(v,c);engine(v,c)
  if(!fall){
-  citizens(v,c)
+  neighbourhoods(v,c)
+  residents(v,c)
   for(const [i,[x,y,z,name]] of [[-3.74,1.29,8.22,'苹果摊'],[4.63,2.06,1.23,'工坊炉心'],[0,2.34,-6.4,'王桥']].entries())v.pin('visit'+i,group(v.root,x,y,z),name,'place',.58)
  }
  disaster(v,c)

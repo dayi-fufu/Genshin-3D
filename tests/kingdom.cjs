@@ -31,7 +31,7 @@ const url=pathToFileURL(path.resolve(__dirname,'../四执之庭.html')).href
    await btn('visit').waitFor()
    await ensureOld();await tap('visit')
   }
-  await wait('fall');await ensureOld()
+  await tap('ringBell');await wait('fall');await ensureOld()
   await btn('depart').waitFor()
   if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'kingdom-touch.png')})
   await tap('depart');await wait('water');await ensureOld()

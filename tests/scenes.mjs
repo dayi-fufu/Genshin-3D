@@ -2,12 +2,12 @@ import {build} from 'esbuild'
 import {writeFileSync,unlinkSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const tmp=new URL('./.test-scenes.mjs',import.meta.url)
-const result=await build({stdin:{contents:"export * from './src/view.js';export * from './src/flow.js';export * from './src/chapters.js';export {stone} from './src/model.js';export {Texture,Raycaster,Vector3} from 'three'",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm'})
+const result=await build({stdin:{contents:"export * from './src/view.js';export * from './src/city-map.js';export {conversation} from './src/residents.js';export * from './src/flow.js';export * from './src/chapters.js';export {stone} from './src/model.js';export {Texture,Raycaster,Vector3} from 'three'",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm'})
 writeFileSync(tmp,result.outputFiles[0].contents)
 const ctx=new Proxy({},{get:()=>()=>ctx})
 global.document={createElement:()=>({getContext:()=>ctx})}
 global.innerWidth=1280;global.innerHeight=800
-const {steps,init,createView,Texture,Raycaster,Vector3,stone}=await import(tmp)
+const {walkable,destinations,conversation,district,steps,init,createView,Texture,Raycaster,Vector3,stone}=await import(tmp)
 unlinkSync(tmp)
 const tx=new Texture({width:1600,height:900});stone.map=tx
 for(let k of ['kingdom','fall','night','judge','hub',...Object.keys(steps),'prize','weave','spring','old','end']){
@@ -17,9 +17,43 @@ for(let k of ['kingdom','fall','night','judge','hub',...Object.keys(steps),'priz
  v.tick(1,d,.04,-1)
  for(const p of v.pins)assert(Number.isFinite(p.x+p.y),p.id)
  if(k==='kingdom'){
-  assert.equal(v.pins.length,3)
-  assert(v.pins[0].visible)
-  v.move(0,-50,d);assert.equal(v.player.z,-3.93)
+  assert.equal(v.pins.filter(p=>p.id.startsWith('visit')).length,3)
+  assert(v.pins.find(p=>p.id==='visit0').visible)
+  assert(v.pins.filter(p=>p.local).length>=14)
+  const person=v.pins.find(p=>p.id==='local-miner').local.g
+  const prev=person.position.clone()
+  v.tick(1.22,d,.22,-1);assert(prev.distanceTo(person.position)>.1)
+  for(const [id,[,x,z]] of Object.entries(destinations)){
+   assert(walkable(x,z),id);assert.equal(district(x,z),id)
+  }
+  const walls=[]
+  v.root.traverse(o=>{if(o.isMesh&&o.castShadow)walls.push(o)})
+  for(const [ax,az,bx,bz,h] of [[0,-17,0,-34,2.52],[-18.5,4.72,-18.5,-6.4,1.6],[18.5,4.72,18.5,-4.8,1.6],[-22,8.7,-31,8.7,1.6],[-23,4.72,23,4.72,1.6],[-23,15.6,23,15.6,1.6]]){
+   const origin=new Vector3(ax,h,az),direction=new Vector3(bx-ax,0,bz-az)
+   const length=direction.length()
+   const ray=new Raycaster(origin,direction.normalize(),0,length)
+   const hits=ray.intersectObjects(walls,false)
+   assert(!hits.length,'wall on walk route '+hits[0]?.point.toArray())
+  }
+  const route=(x,z)=>{
+   v.move(x-v.player.x,z-v.player.z,d)
+   assert(Math.hypot(v.player.x-x,v.player.z-z)<.01,'blocked at '+[x,z]+' from '+[v.player.x,v.player.z])
+  }
+  // No fast travel: walk directly through the bridge, gates and each doorway.
+  route(0,-34);assert.equal(v.player.y,2.98)
+  v.move(0,-20,d);assert(v.player.z>=-35.14)
+  route(0,4.72);route(-18.5,4.72);route(-18.5,-6.4)
+  route(-18.5,4.72);route(-23,4.72);route(-23,8.7);route(-31,8.7)
+  route(-23,8.7);route(-23,15.64);route(14,15.64);route(14,4.72)
+  route(18.5,4.72);route(18.5,-4.85);route(18.5,4.72);route(0,4.72)
+  assert(!conversation('drive',d).action)
+  const errands={}
+  for(const id of ['girl','mother','cart','drive','seal','book','warden','knight']){
+   const [item]=conversation(id,{errands}).action;errands[item]=true
+   assert(!conversation(id,{errands}).action)
+  }
+  assert.equal(Object.keys(errands).length,8)
+  console.log('PASS connected streets, walkable doorways, NPC motion and five errands')
   for(let step=1;step<=3;step++){
    d.step=step;v.home();v.tick(2,d,.04,-1)
    assert(Number.isFinite(v.cam.position.x+v.cam.rotation.y))

@@ -1,3 +1,6 @@
+import {destinations,district,rememberCity,warp} from './city-map.js'
+import {atlas,cityDialog} from './atlas.js'
+import {cast,conversation} from './residents.js'
 import {royal,stroll,arrive,mission,prompt,sceneLine} from './prologue.js'
 import {gamepad} from './pad.js'
 import * as T from 'three'
@@ -166,7 +169,7 @@ function bottom(){
  if(royal(k)){
   const back=returnStory?b('backStory','返回原进度'):s.replay?b('end','结束回看'):''
   if(k==='fall')return d.age<12?back:(returnStory?'':back)+light('depart',returnStory?'返回原进度':'离开王城')
-  return back+(d.trip||d.step===3?'':'<span class="roam">'+travelTip+'</span>'+light('visit',prompt(d)))
+  return back+(d.trip||d.step===3?'':'<span class="roam">WASD 行走　·　拖动环视</span>'+b('atlas','王城地图 · M')+'<button class="light" id="greet" data-act="greet" hidden></button>'+b('visit',prompt(d)))
  }
  if(k==='night')return (d.mode==='warn'||d.mode==='after'?'从黑日盘按住拖向白环，在门上松开':d.mode==='pull'?'按住城门，缓慢拉回黑日盘':'')+(s.replay?b('end','结束回看'):'')
  if(k==='hub')return (s.pilgrim?b('end','回到结局')+b('pilgrim','选择神坛'):'')+light('altar'+s.done,s.done===4?'前往天门':'进入'+names[s.done]+'的试炼')
@@ -204,6 +207,7 @@ function render(){
  let nav=circle('settings','设置','settings')
  if(!isNight)nav=circle('gallery','角色图鉴 · G','eye')+circle('book','手记 · J','book')+nav
  let extra=''
+ if(k==='kingdom'&&!d.trip&&d.step<3)extra='<aside class="quarter"><span id="borough"></span><span id="streetTip"></span></aside>'
  if(k in board)extra='<div class="trialShade"></div><div class="left"><h2>'+label+'</h2><p>'+task+'</p><p class="rule">'+steps[k][2]+'</p><div id="cells"></div></div>'
  if(k==='judge')extra='<div class="judge">'+orn('五百年后')+'<h2>未织之世</h2><p>我把世界的经纬图铺在废墟上。<br>五百年了，命运的织机终于等到了它的第一根线。</p></div>'
  if(k==='script')extra='<div class="paper '+(d.rub?'rubbing':'')+'"><h2>生命蓝图</h2><small>健康　·　智慧　·　情感</small>'+['终身忠于王座','只爱我指定的人','只信我写下的话'].map((txt,i)=>b('wipe'+i,d.blank.includes(i)?'　　　　　':txt,'ink')).join('')+'</div>'
@@ -232,13 +236,39 @@ function updatePins(){
   let {el,id,x,y,rad,visible}=p
   if(!el)continue
   let i=+id.slice(-1)
-  el.hidden=!visible||k==='kingdom'&&(!!d.trip||i!==d.step)||d.lost?.includes(i)||d.sent?.includes(i)||k==='weave'&&id.startsWith('item')&&d.bound.includes(i)
+  const guided=k==='kingdom'&&!p.local
+  el.hidden=!visible||(p.local&&p.local!==view.focus)||guided&&(!!d.trip||i!==d.step||d.step===3||!!view.focus&&(d.step>0||view.focus.id==="girl"||view.focus.id==="vendor")||!['market','bridge'].includes(district(view.player.x,view.player.z)))||d.lost?.includes(i)||d.sent?.includes(i)||k==='weave'&&id.startsWith('item')&&d.bound.includes(i)
   if(el.hidden)continue
   if(id==='soil')el.firstChild.textContent=d.more?(d.n===2?'朝阳':'泥土'):['','疆界','中心','新土','落叶','线轴'][d.n]
   if(id==='arc')el.firstChild.textContent=d.n===2?'日轨':'落叶'
   el.style.cssText='left:'+x+'px;top:'+y+'px;--r:'+rad+'px'
   el.classList.toggle('lit',d.active?.includes(i)||id===chosen||id===help||id==='dial'&&d.mode==='hold')
   el.classList.toggle('marked',d.lines?.includes(i)||d.order?.includes(i)||k==='shore'&&d.picked.includes(i))
+ }
+ if(k==='kingdom'&&$('#borough')){
+  const area=district(view.player.x,view.player.z)
+  const name=destinations[area][0]
+  const label=$('#borough')
+  if(label.textContent!==name){
+   const main=area==='market'||area==='bridge'
+   const tasks={west:'寻找泉庭里的灯匠家',east:'去矿车旁看看',palace:'走近王座，触摸星盘',house:'拜访壁炉边的灯匠',forge:'与铸造师交谈，查看调速器',library:'寻找绘图员的海图'}
+   const [heading,task]=mission(k,d)
+   const q=d.errands||{}
+   const finished={house:q.delivered,library:q.map,forge:q.drive,east:q.cog,palace:q.seal}
+   $('header h1').textContent=main?task:finished[area]?name:tasks[area]
+   $('header small').textContent=main?heading:'坎瑞亚　·　自由探索'
+   const go=document.querySelector('.foot [data-act="visit"]')
+   go.textContent=main?prompt(d):'返回集市'
+
+   label.textContent=name
+   $('#streetTip').textContent={market:'西侧居民区　·　东侧工坊　·　过桥进王宫',bridge:'向北上台阶进入王宫',west:'北面灯匠家　·　西侧书屋',east:'北面熔铸厅　·　广场上的矿车可以查看',house:'灯匠正在壁炉前等你',library:'书桌上有一卷未画完的海图',forge:'前方的蓝色晶石是调速器',palace:'穿过长廊，走近王座星盘'}[area]
+  }
+  const talk=$('#greet'),target=view.focus
+  talk.hidden=!target
+  if(target){
+   const caption=target.kind==='talk'?'交谈 · E':'查看 · E'
+   if(talk.textContent!==caption)talk.textContent=caption
+  }
  }
  const linesByScene={midnight:'伊斯塔露　「'+ask[0]+'」',border:'阿斯莫代　「'+ask[1]+'」',script:'莱茵多特　「'+ask[2]+'」',farewell:'老骑士　「'+ask[3]+'」',freeze:'「苹果，刚摘的苹果！」　孩子又跑过了喷泉。',wall:'「殿下，风怎么停了？」',oath:'「我们永远忠于您，永远。」',old:'「苹果，刚摘的苹果！」',spring:d.flower?'荧　「我也不知道。你想去看看吗？」':'「这里叫什么？山的那边又是什么地方？」',vine:d.crossed?'水从根回到叶，第一朵花落了下来。':''}
  let cap=!d.silence?linesByScene[k]||'':''
@@ -316,9 +346,46 @@ function act(a){
   returnStory=s;s=fresh();go(s.k,s.d);return
  }
  if(a==='backStory'){returnToStory();return}
- if(k==='kingdom'&&(a==='visit'||a==='visit'+d.step)){
+ if(k==='kingdom'&&d.step<3&&!d.trip){
+  if(a==='atlas'){dialog(atlas(view.player,d));return}
+  if(a.startsWith('warp-')){
+   const id=a.slice(5)
+   if(!destinations[id])return
+   close();cancel();warp(view.player,id);rememberCity(view.player,d);view.focus=null
+   save();render();ding(530,.35);return
+  }
+  if(a==='greet'||a.startsWith('local-')){
+   const id=a==='greet'?view.focus?.id:a.slice(6)
+   if(!id||id!==view.focus?.id)return
+   dialog(cityDialog(id,d))
+   const picture=$('.citizenPortrait')
+   if(picture)picture.style.backgroundImage='url("'+art.citizens+'")'
+   if(id==='girl')say('A07',prefs,true)
+   return
+  }
+  if(a.startsWith('accept-')){
+   let id=a.slice(7)
+   if(!cast[id]||id!==view.focus?.id||!dlg.open)return
+   const answer=conversation(id,d).action
+   if(!answer)return
+   if(answer[0]==='atlas'){dialog(atlas(view.player,d));return}
+   d.errands??={}
+   d.errands[answer[0]]=true
+   close();$('#borough').textContent='';save();ding(439,.7);msg(answer[2],4.7);return
+  }
+  if(a==='visit'&&!['market','bridge'].includes(district(view.player.x,view.player.z))){act('warp-market');return}
+  if((a==='visit'||a==='visit2')&&d.step===2){
+   dialog(orn('王桥 · 晚钟')+'<h2>结束王城探索？</h2><p>晚钟响过，守军将封闭街道。可以先留下，拜访居民、工坊和王宫。</p>'+row(b('close','继续探索'),light('ringBell','敲响晚钟')));return
+  }
+ }
+ if(k==='kingdom'&&(a==='visit'||a==='visit'+d.step||a==='ringBell'&&d.step===2)){
   if(d.trip||d.step===3)return
-  stroll(view.player,d);cancel();save();render();return
+  close()
+  const p=view.player
+  if(district(p.x,p.z)!=='market'||Math.abs(p.x)>2.72){
+   warp(p,'market');p.z=d.step===0?14.25:d.step===1?9.53:4.92
+  }
+  stroll(p,d);cancel();save();render();return
  }
  if(k==='fall'&&a==='depart'&&!d.departed&&d.age>=12){
   if(returnStory){returnToStory();return}
@@ -521,7 +588,13 @@ window.addEventListener('keydown',e=>{
  if(k==='h')view.home()
  if(k==='z')act('undo')
  if(k==='r')act('reset')
- if(k==='e'&&royal(s.k))act(s.k==='fall'?'depart':'visit')
+ if(k==='m'&&s.k==='kingdom')act('atlas')
+ if(k==='e'&&s.k==='kingdom'){
+  if(view.focus)act('greet')
+  else if(district(view.player.x,view.player.z)==='market')act('visit')
+  else msg('靠近居民或发光的物件，面对目标按 E 互动。')
+ }
+ if(k==='e'&&s.k==='fall')act('depart')
  if(k==='e'&&s.k==='hub')enter(s.done)
  if(k==='f'||'wasd'.includes(k)||k.startsWith('arrow'))keys.add(k)
  if(s.k==='cube'&&'xy'.includes(k))act(k.toUpperCase())
@@ -562,6 +635,7 @@ function update(dt){
  if(royal(k)){
   if(k==='kingdom'&&d.trip){
    if(arrive(view.player,d,dt)){
+    rememberCity(view.player,d)
     if(d.step===1)say('A07',prefs)
     if(d.step===2)ding(120,2.34,.23)
     if(d.step===3)ding(328,3.3,.172)
@@ -624,6 +698,7 @@ function update(dt){
    p.y=1.74+Math.max(0,(-p.z-5.7)*.44)
    if(p.z<=d.to){delete d.to;playMove('cross',true)}
   }else view.move(dx*speed,dz*speed,d)
+  if(k==='kingdom')rememberCity(view.player,d)
   if(k==='vine'&&d.grown){
    d.growth=Math.min(1,d.growth+dt*.6)
    if(view.player.z<=-2.38&&!d.crossed){d.crossed=true;d.wait=3;save()}
