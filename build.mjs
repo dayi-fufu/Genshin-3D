@@ -44,4 +44,4 @@ for(const [key,value] of Object.entries(media)){
  }else online[key]=publish(key+(key==='garden'?'.mp3':'.avif'),value)
 }
 write('docs/.nojekyll','')
-write('docs/index.html',game(online).replace('<title>', '<link rel="icon" href="data:,">\n<meta name="description" content="走过坎瑞亚的最后一夜，解开四位执政的试炼，用命运的织机开辟一个新世界。中文 3D 密室解谜同人游戏。">\n<title>'))
+write('docs/index.html',game(online).replace('<title>', '<link rel="preload" as="image" crossorigin="anonymous" href="'+online.capital+'">\n<link rel="icon" href="data:,">\n<meta name="description" content="走过坎瑞亚的最后一夜，解开四位执政的试炼，用命运的织机开辟一个新世界。中文 3D 密室解谜同人游戏。">\n<title>'))

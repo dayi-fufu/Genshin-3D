@@ -666,7 +666,7 @@ dlg.oninput=e=>{
 }
 window.addEventListener('keydown',e=>{
  startAudio()
- if(!view)return
+ if(!view||$('#load'))return
  mix(prefs,s,paused)
  if(dlg.open)return
  const k=e.key.toLowerCase()
@@ -806,6 +806,10 @@ function frame(time){
  const dt=Math.min(.25,(time-lastTime)*.001||.016);lastTime=time
  if(!paused)pollPad(dt)
  if(!paused&&!dlg.open)update(dt)
+ draw(dt)
+ requestAnimationFrame(frame)
+}
+function draw(dt){
  view.reduced=prefs.reduced
  view.tick(t,s.d,prefs.reduced?1:dt,hover)
  if(view.walk){
@@ -813,16 +817,37 @@ function frame(time){
   if(view.shadowState!==state){renderer.shadowMap.needsUpdate=true;view.shadowState=state}
  }
  renderer.render(view.scene,view.cam)
- updatePins();requestAnimationFrame(frame)
+ updatePins()
 }
+// Let the browser paint each milestone before the next synchronous WebGL task.
+const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
 async function boot(){
+ const screen=$('#load'),track=$('.loadTrack'),label=$('.loadInfo p'),percent=$('.loadInfo span')
+ const textures=['capital','citizens','pavers','vault','ivy','dawn','girl','sanctum','fold','grove','moon','horizon','limestone','bronze']
+ // One step per texture, plus renderer, materials, scene and first frame.
+ let completed=0
+ function advanceLoad(next){
+  if(screen.classList.contains('failed'))return
+  const value=Math.round(100*++completed/(textures.length+4))
+  track.setAttribute('aria-valuenow',value)
+  track.firstElementChild.style.width=percent.textContent=value+'%'
+  if(next)label.textContent=next
+ }
+ await paint()
  renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.type=T.PCFSoftShadowMap
+ advanceLoad('正在加载场景贴图')
  const loader=new T.TextureLoader()
- await Promise.all(['citizens','pavers','vault','ivy','dawn','girl','capital','sanctum','fold','grove','moon','horizon','limestone','bronze'].map(async k=>{
+ await Promise.all(textures.map(async k=>{
   const tx=await loader.loadAsync(art[k]);tx.colorSpace=T.SRGBColorSpace;tex[k]=tx
+  if(k==='capital'){tx.image.alt='';screen.prepend(tx.image)}
+  advanceLoad()
  }))
+ label.textContent='正在准备光影与材质'
+ await paint()
  configureMaterials(renderer,tex.horizon,tex.limestone,tex.bronze)
+ advanceLoad('正在构建三维场景')
+ await paint()
  if(s.pilgrim&&(steps[s.k]||s.k==='prize')){s.k='hub';s.d=init('hub');s.c=4;delete s.resume}
  if(!s.pilgrim&&(s.k==='hub'||steps[s.k]||s.k==='prize'||s.k==='sanctuary'&&!valid(s.d))){
   if(s.k==='prize')s.done=Math.max(s.done,s.c+1)
@@ -833,6 +858,18 @@ async function boot(){
  s.d.hold=0
  if(s.k==='night'&&['white','black','cut'].includes(s.d.mode)){s.d.mode='cut';s.d.age=0}
  go(s.k,s.d);resize();window.addEventListener('resize',resize)
- $('#load').remove();lastTime=performance.now();requestAnimationFrame(frame)
+ advanceLoad('正在绘制首帧')
+ await paint()
+ draw(0)
+ advanceLoad('加载完成')
+ await paint()
+ if(!prefs.reduced)await screen.animate([{opacity:1},{opacity:0}],{duration:260,easing:'ease-in'}).finished
+ screen.remove();lastTime=performance.now();requestAnimationFrame(frame)
 }
-boot().catch(e=>{console.error(String(e).slice(0,180));$('#load p').textContent='无法加载，请使用支持 WebGL 2 和 AVIF 的桌面 Chrome。'})
+boot().catch(e=>{
+ console.error(String(e).slice(0,180))
+ $('#load').classList.add('failed')
+ $('#load p').textContent=renderer?'场景加载失败，请重试或检查浏览器是否支持 AVIF。':'无法启动三维场景，请使用支持 WebGL 2 的浏览器。'
+ const retry=$('#load button')
+ retry.hidden=false;retry.onclick=()=>location.reload()
+})

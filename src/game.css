@@ -6,8 +6,24 @@ button:active{transform:scale(.95)}button:focus-visible{outline:3px solid #fff2a
 svg{width:1.36em;height:1.36em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex-shrink:0}
 #stage,#ui,#tags,#load,#veil{display:block;position:fixed;inset:0;touch-action:none;outline:none}
 #stage{width:100%;height:100%}#ui,#tags,#veil{pointer-events:none}#ui button,#tags button{pointer-events:auto}
-#load,#veil{background:#14284b;z-index:5}#load{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ivory);font-family:var(--serif);background:radial-gradient(ellipse at 50% 60%,#164467,#152948 57%,#0f1c37)}
-#load strong{font-size:2.1em;letter-spacing:.32em;text-indent:.32em}#load p{letter-spacing:.12em}#load i{font-size:3em;color:var(--sand);animation:float 2s infinite}#veil{opacity:0;transition:opacity .38s}
+#veil{background:#14284b;z-index:5;opacity:0;transition:opacity .38s}
+#load{z-index:6;isolation:isolate;overflow:hidden;color:var(--ivory);text-align:center;background:radial-gradient(ellipse at 50% 29%,#534939,#192433 48%,#080e1a)}
+#load img,#load::before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#load::before{content:"";z-index:-1;background:linear-gradient(180deg,transparent 23%,#090d1680 55%,#080d18ed 89%,#060b15),radial-gradient(ellipse at 50% 32%,transparent 27%,#030713a1)}
+.loadTitle,.loadMeter{position:absolute;left:50%;transform:translateX(-50%)}
+.loadTitle{bottom:30%;font-family:var(--serif);text-shadow:0 2px 16px #000,0 0 32px #ffbf6638;white-space:nowrap}
+.loadTitle strong{display:block;font-size:clamp(32px,min(10vw,7.6vh),84px);letter-spacing:.28em;text-indent:.28em;line-height:1.4}
+.loadTitle span{display:flex;align-items:center;justify-content:center;gap:1em;color:var(--sand);font-size:clamp(13px,2vh,23px);letter-spacing:.54em;text-indent:.54em;margin-top:.35em}
+.loadTitle span::before,.loadTitle span::after{content:"";width:4em;height:1px;background:linear-gradient(90deg,transparent,var(--sand))}
+.loadTitle span::after{transform:rotate(180deg)}
+.loadMeter{width:min(76vw,620px);bottom:max(8vh,env(safe-area-inset-bottom))}
+.loadTrack{height:5px;background:#fff2cc24;border-block:1px solid #f8d59461;box-shadow:0 1px 9px #000}
+.loadTrack i{display:block;position:relative;height:100%;width:0;background:linear-gradient(90deg,#c29153,#ffe6ab 86%,#fff9e9);box-shadow:0 0 10px #f6c47499}
+.loadTrack i::after{content:"✦";position:absolute;top:50%;right:0;transform:translate(50%,-50%);color:#fff8dc;font:normal 25px/1 Georgia,serif;text-shadow:0 0 6px #ffdc8f,0 0 17px #f7b546}
+.loadInfo{display:flex;align-items:center;justify-content:space-between;margin-top:1.1em;font:clamp(13px,1.75vh,19px)/1.6 var(--serif);letter-spacing:.15em}
+.loadInfo span{font:1.14em Georgia,serif;letter-spacing:.06em;color:var(--sand);font-variant-numeric:tabular-nums}
+#load [hidden],#load.failed .loadTrack,#load.failed .loadInfo span{display:none}
+#load.failed .loadInfo{justify-content:center;margin:0 0 .85em}
 .shade{position:absolute;inset:0;background:linear-gradient(180deg,#07173965,transparent 16%,transparent 81%,#0719389e),radial-gradient(ellipse at top left,#00163483,transparent 28%)}
 header{position:absolute;left:2.75vw;top:3.6vh;display:flex;align-items:center;gap:1em;text-shadow:0 2px 5px #001634a6}
 .emblem{position:relative;width:3.68em;height:3.68em;border-radius:50%;color:#fff4cd;display:grid;place-items:center;filter:drop-shadow(0 2px 4px #0c2549)}
@@ -83,7 +99,6 @@ input{accent-color:#efca7f}
 .end p{letter-spacing:.09em;line-height:2}.end .stats{margin:1.4em 0;color:var(--ivory);letter-spacing:.16em}.end .light{text-shadow:none}
 .joystick,.touch{display:none}
 @keyframes appear{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
-@keyframes float{50%{transform:translateY(-8px) rotate(90deg)}}
 @media (pointer:coarse){
  .joystick{display:grid;place-items:center;left:5vw;bottom:5vh;width:6.2em;height:6.2em;border-radius:50%;border:1px solid #fff9;background:#16315063;pointer-events:auto;touch-action:none}
  .joystick i{width:2.5em;height:2.5em;border-radius:50%;background:#fffa}
