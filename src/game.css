@@ -296,3 +296,40 @@ body[data-k=kingdom] .pin.talk,body[data-k=kingdom] .pin.inspect{height:calc(3 *
  .mapPaper .mapNode{font-size:.85em;padding:.42em .55em}
  .chores{font-size:.8em}.conversation{gap:.9em}
 }
+
+/* 湖心回廊 */
+body[data-k=sanctuary] .shade{background:linear-gradient(150deg,#060d17d9,transparent 36%),linear-gradient(0deg,#050915cc,transparent 24%,transparent 83%,#070c1755)}
+body[data-k=sanctuary] header small{color:var(--aura);font-size:.97em;margin-bottom:.18em}
+body[data-k=sanctuary] h1{font-size:2.14em}
+.ringBrief{position:absolute;left:2.75vw;top:calc(3.6vh + 5em);width:min(22em,36vw);font-size:.99em;color:#f6eddc;text-shadow:0 1px 3px #000,0 1px 9px #050915;line-height:1.8}
+.ringBrief p{margin:0 0 .66em;letter-spacing:.06em}
+.charm{font:1em var(--serif);color:var(--aura);background:#0e131ba3;padding:.6em .84em;border:1px solid #eec78555;margin-right:.6em}
+.charm:hover{background:#182231}
+.pin.mechanic span{border:1px solid #ffedba6b;border-radius:.22em;padding:.35em .87em;background:#0b1221dc;top:112%;letter-spacing:.08em;font:1em var(--serif);box-shadow:0 4px 14px #01051559}
+.pin.mechanic span:before{content:'◆';font-size:.64em;vertical-align:.18em;color:var(--aura);margin-right:.53em}
+.pin.mechanic:hover span,.pin.mechanic:focus-visible span{border-color:var(--aura);color:var(--aura)}
+body[data-k=sanctuary] .foot{display:block;bottom:3.6%}
+.ringStatus{font:1.13em var(--serif);color:#fff2d4;padding:.5em 2em;background:linear-gradient(90deg,transparent,#060f19d9 16% 84%,transparent);margin-bottom:.49em}
+body[data-k=sanctuary] .foot .row{margin:0}
+body[data-k=sanctuary] #toast{top:21%;max-width:50vw}
+@media(max-width:800px),(max-height:550px){
+ body[data-k=sanctuary] .tools{left:auto;right:2vw;bottom:4vh;flex-direction:column}
+ body[data-k=sanctuary] h1{font-size:1.36em}
+ body[data-k=sanctuary] header{left:3vw;top:2vh}
+ body[data-k=sanctuary] header small{font-size:.76em}
+ .ringBrief{left:3vw;top:calc(2vh + 3.8em);font-size:.82em;line-height:1.45;width:47vw}
+ .ringBrief p{margin-bottom:.4em}
+ .charm{padding:.3em .5em}
+ .ringStatus{font-size:1em;padding:.3em .5em}
+ .pin.mechanic span{font-size:.83em;letter-spacing:0;padding:.34em .47em}
+ .pin.mechanic span:before{display:none}
+ body[data-k=sanctuary] .foot{bottom:2%;max-width:65vw}
+ body[data-k=sanctuary] #toast{top:26%;max-width:87vw;font-size:.85em;padding:.45em 1em}
+}
+@media(max-aspect-ratio:3/4){
+ .ringBrief{width:87vw}
+ body[data-k=sanctuary] .foot{bottom:15%;max-width:94vw}
+ body[data-k=sanctuary] #toast{top:30%}
+}
+body[data-k=sanctuary] .surveying :is(.tools,.foot,.joystick,.ringBrief p){display:none}
+body[data-k=sanctuary] .surveying [data-act=survey]{background:#eed5a8;color:#191522}

@@ -18,12 +18,12 @@ const url=pathToFileURL(path.resolve(__dirname,'../四执之庭.html')).href
   const read=()=>page.evaluate(()=>JSON.parse(localStorage['court.watch.2']))
   async function ensureOld(){
    const save=await read()
-   assert.equal(save.k,'water');assert.equal(save.done,2)
-   assert.deepEqual(save.d.turn,[2,3]);assert.deepEqual(save.mem,[0])
+   assert.equal(save.k,'sanctuary');assert.equal(save.done,2)
+   assert.equal(save.d.stage,6);assert.deepEqual(save.d.p.water,[8,0,0]);assert.deepEqual(save.mem,[0])
   }
-  await page.goto(url);await wait('water')
+  await page.goto(url);await wait('sanctuary')
   await tap('settings');await tap('preview');await wait('kingdom')
-  await ensureOld();await page.reload();await wait('water');await ensureOld()
+  await ensureOld();await page.reload();await wait('sanctuary');await ensureOld()
   console.log('PASS reload during side story')
   await tap('settings');await tap('preview');await wait('kingdom')
   await page.locator('[data-pin=visit0]').tap()
@@ -34,7 +34,7 @@ const url=pathToFileURL(path.resolve(__dirname,'../四执之庭.html')).href
   await tap('ringBell');await wait('fall');await ensureOld()
   await btn('depart').waitFor()
   if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'kingdom-touch.png')})
-  await tap('depart');await wait('water');await ensureOld()
+  await tap('depart');await wait('sanctuary');await ensureOld()
   assert.deepEqual(errors,[])
   console.log('PASS touchscreen walking tour, destruction, return to saved puzzle')
  }finally{await browser.close()}

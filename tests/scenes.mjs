@@ -95,3 +95,35 @@ for(let k of ['kingdom','fall','night','judge','hub',...Object.keys(steps),'priz
  }
  console.log(k,v.pins.filter(p=>p.visible).map(p=>p.id+'('+Math.round(p.x)+','+Math.round(p.y)+')').join(' '))
 }
+
+// Keep the same renderer inputs while every shore unlocks and the loom opens.
+const {trial,operate,collect}=await import('../src/chain.mjs')
+const {default:actions}=await import('./sequence.cjs')
+const s={k:'sanctuary',c:0,d:trial(),done:0}
+const view=createView(s,new Proxy({},{get:()=>tx}))
+const {scene,cam}=view
+view.reduced=true
+for(const [i,moves] of actions.entries()){
+ view.home()
+ view.tick(i,s.d,1,-1)
+ assert.ok(view.near())
+ assert.equal(view.scene,scene)
+ assert.equal(view.cam,cam)
+ assert.ok(!view.pins.some(p=>p.visible&&(!p.id.startsWith('m'+i+'-')||p.id.endsWith('take'))))
+ for(const id of moves){
+  if(id==='left'||id==='right')view.sidestep(id==='left'?-1:1)
+  else{
+   if(typeof id==='number')assert(view.pins.some(p=>p.visible&&p.id==='m'+i+'-'+id),'socket '+i+' '+id)
+   assert.ok(!operate(s.d,String(id),view.align(),3)?.error)
+  }
+  view.tick(i,s.d,1,-1)
+ }
+ assert.deepEqual(view.pins.filter(p=>p.visible).map(p=>p.id),['m'+i+'-take'])
+ assert(collect(s.d))
+}
+s.k='weave';s.d={...init('weave'),past:s.d.past}
+view.startLoom();view.tick(20,s.d,.05,-1)
+assert.equal(view.scene,scene)
+assert.equal(view.cam,cam)
+assert.equal(view.pins.filter(p=>p.visible&&p.id.startsWith('item')).length,4)
+console.log('PASS one continuous scene, twelve gated stations, sightlines and four relics')

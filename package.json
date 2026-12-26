@@ -1,9 +1,10 @@
 {
   "name": "court-of-four",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node tests/rules.mjs && node tests/flow.mjs && node tests/scenes.mjs",
+    "test": "node tests/chain.mjs && node tests/rules.mjs && node tests/flow.mjs && node tests/scenes.mjs",
     "test:browser": "node tests/play.cjs",
     "compress": "node compress.mjs"
   },

@@ -21,13 +21,11 @@ const drag=async(a,b,d=0)=>{
  await page.mouse.move(q.x+q.width/2,q.y+q.height/2,{steps:3})
  await page.waitForTimeout(d);await page.mouse.up()
 }
-const start=async i=>{await click('altar'+i);await click('close')}
-const take=async i=>{await wait('prize');await page.waitForTimeout(1530);await shot('prize'+i);await click('take');await wait('hub')}
 const fast=process.env.PART
 if(fast){
  await page.addInitScript(fast=>{
-  const k=['layers','vine','shore','weave'][fast-1], extra=[{turn:[3,0]},{angle:2,growth:0},{picked:[],sent:[],order:[]},{n:0,bound:[],more:false}][fast-1]
-  localStorage['court.watch.2']=JSON.stringify({k,c:+fast,d:{age:0,hold:0,hints:0,...extra},mem:[],log:[],ends:[],done:+fast,visits:[],sec:0})
+  const done=Number(fast)
+  if(!localStorage['court.watch.2'])localStorage['court.watch.2']=JSON.stringify({k:'hub',c:done,d:{age:0,hold:0,hints:0},mem:[],log:[],ends:[],done,visits:[],sec:0})
  },fast)
  await page.goto(url)
 }
@@ -62,44 +60,8 @@ await page.locator('[data-act=depart]').waitFor({timeout:60000})
 await shot('fall');await click('depart')
 await wait('judge');await click('read');await shot('intro')
 for(let i=1;i<=5;i++)await click('read'+i)
-await wait('hub');await shot('hub')
-await start(0);await shot('city')
-if(!process.env.NIGHT){for(let i=0;i<3;i++)await click('hint');await click('skip')}
-await wait('city');await click('era0');await click('cross');await page.getByText('登楼',{exact:true}).waitFor();await click('era2');await click('cross');await page.getByText('读取钟楼',{exact:true}).waitFor();await click('cross')
-await wait('clock');await click('cell0');await click('undo');await click('cell0');await page.reload();await wait('clock');assert.deepEqual((await read()).d.p,[6,0,5]);await click('reset')
-for(let a of [0,0,0,1,1,1,1,1,1,2])await click('cell'+a)
-await wait('midnight');await page.waitForTimeout(1700);await drag('needle','dawn',590)
-await take(0);await start(1);await shot('cube')
-for(let i=0;i<9&&(await read()).k==='cube';i++){
- if((await read()).d.wait){await page.waitForTimeout(1300);break}
- do{await click('hint')}while((await read()).d.hints<3)
- await click('auto')
 }
-await wait('beam')
-for(let [i,n] of [[12,2],[13,1],[9,2],[2,3],[6,3],[7,1]])for(let j=0;j<n;j++)await click('cell'+i)
-}
-if(!fast||fast<=1){
-await wait('layers');await shot('layers');for(let i of [0,0,1,1,1])await pin('bend'+i).click()
-await wait('chart');for(let i of [0,0,1,1,1,2,2,2])await pin('tower'+i).click()
-await wait('border');await page.waitForTimeout(1700);await drag('frame','push');await take(1)
-await start(2);await wait('water');await shot('water')
-for(let i of ['canal','canal','sun','sun','sun','canal','canal','canal'])await pin(i).click()
-await wait('bloom');for(let i of [0,1,3,4,7,8])await click('cell'+i)
-}
-if(!fast||fast<=2){
-await wait('vine');await pin('turn').click();await pin('turn').click();await shot('vine');await click('walk')
-await wait('script');await page.waitForTimeout(1700);await click('rub');for(let i=0;i<3;i++)await click('wipe'+i)
-await take(2);await start(3);}
-if(!fast||fast<=3){
-await wait('shore');await shot('lake')
-for(let i=0;i<5;i++)await pin('soul'+i).click()
-await click('remember');await wait('sort')
-for(let i of [1,4,2,0,3])await pin('soul'+i).click()
-await wait('send');await click('close')
-for(let i of [3,0,2,4,1])await pin('soul'+i).click()
-await wait('farewell');await page.waitForTimeout(1700)
-await drag('rest','rest',4240);await take(3);await shot('complete')
-await click('altar4');}
+if(!fast||fast<4)await require('./walk-ring.cjs')({page,wait,pin,click,read,shot},Number(fast||0)*3)
 await wait('weave');await shot('loom')
 for(let i=0;i<4;i++)await drag('item'+i,'slot'+i)
 for(let i of [1,0,'arc',2,3,'arc',0,1,2,3]){await page.waitForTimeout(180);await drag(i==='arc'?i:'item'+i,'soil')}

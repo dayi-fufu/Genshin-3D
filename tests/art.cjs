@@ -19,7 +19,7 @@ const url=pathToFileURL(path.resolve(__dirname,'../四执之庭.html')).href
    localStorage['court.watch.2']=JSON.stringify({k,c:n,d,done:n,mem:[],ends:[],visits:[0,1,2,3],log:[],sec:0})
   })
   const scenes=process.argv.slice(2)
-  for(const key of scenes.length?scenes:['kingdom,0','fall,0,13','night,0','loop,0','hub,4','cube,1','water,2','vine,2','vine,2,bare','shore,3','weave,4','spring,2']){
+  for(const key of scenes.length?scenes:['kingdom,0','fall,0,13','night,0','hub,0,time','hub,1,space','hub,2,life','hub,3,death','weave,4','spring,2']){
    await page.goto(url+'?'+key)
    await page.waitForSelector('#load',{state:'detached',timeout:42000})
    await page.waitForTimeout(780)

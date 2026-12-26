@@ -1,3 +1,4 @@
+import {sanctuary} from './sanctuary.js'
 import {moveCity,district,warp,recallCity} from './city-map.js'
 import {kingdom} from './kingdom.js'
 import {royal,focusStreet,streetHeight} from './prologue.js'
@@ -11,7 +12,7 @@ import {createTrial,genesis} from './trials.js'
 import {createWorld,spots} from './world.js'
 import {board,relic,titles} from './chapters.js'
 import {colors} from './rules.mjs'
-export const walking=['kingdom','fall','hub','city','wall','freeze','loop','old','spring','vine']
+export const walking=['sanctuary','kingdom','fall','hub','city','wall','freeze','loop','old','spring','vine']
 let garden,prev
 function loom(v){
  const {root,pin,animate}=v
@@ -110,7 +111,8 @@ export function createView(s,tex){
  const animate=f=>ticks.push(f)
  const v={tex,root,scene,cam,pin,animate,ch,pins,walk,base}
  prev=k==='hub'?garden:v
- if(k==='hub'){
+ if(k==='sanctuary'||k==='weave')sanctuary(v,s,loom)
+ else if(k==='hub'){
   root.removeFromParent()
   for(const [i,[x,z]] of spots.slice(0,5).entries())if(i===s.done||s.pilgrim&&i<4)pin('altar'+i,group(root,x,1.78,z),i===4?'创世天门':titles[i],'altar',1)
   animate(t=>base.update(t,s,s.done===4?.8:0))
@@ -121,7 +123,6 @@ export function createView(s,tex){
   cam.position.z=13.74
   if(royal(k))kingdom(v,k==='fall')
   else if(k==='night')night(v)
-  else if(k==='weave')loom(v)
   else realm(v,k)
   const sparks=motes(group(root,0,-5,-.5),k==='night'?125:225,10,10,2,ch===3?0xbddaff:0xffde95)
   animate(t=>sparks(t))
@@ -130,6 +131,8 @@ export function createView(s,tex){
  const player={x:0,z:0,y:2,yaw:0,pitch:0}
  let initialised=false
  function home(){
+  if(v.weaving){yaw=pitch=0;return}
+  if(v.homeRing){v.player=player;v.homeRing();return}
   if(k==='kingdom'&&initialised&&!s.d.trip&&s.d.step<3){warp(player,district(player.x,player.z));return}
   yaw=pitch=0
   Object.assign(player,{x:0,z:k==='hub'?11.45:k==='vine'?8.91:k==='spring'?8.3:8.6,y:2,yaw:0,pitch:k==='hub'?.05:k==='vine'?.086:-.04})
@@ -144,18 +147,21 @@ export function createView(s,tex){
  function resize(){
   let w=innerWidth,h=innerHeight,a=w/h
   if(base?.resize){base.resize(w,h);return}
-  cam.aspect=a;cam.fov=walk?Math.min(96,Math.max(k==='hub'?51:61,2*Math.atan(.79/a)*180/pi)):40
+  cam.aspect=a
+  if(v.weaving){v.startLoom();return}
+  cam.fov=walk?Math.min(96,Math.max(k==='hub'?51:k==='sanctuary'?53:61,2*Math.atan(.79/a)*180/pi)):40
   if(!walk)root.scale.setScalar(Math.min(1,a/(k==='night'?1.46:1.34)))
   cam.updateProjectionMatrix()
   const tx=scene.background
-  if(tx.isTexture){
+  if(tx?.isTexture){
    const ratio=tx.image.width/tx.image.height/a
    tx.repeat.set(Math.min(1,1/ratio),Math.min(1,ratio));tx.offset.set((1-tx.repeat.x)/2,(1-tx.repeat.y)/2)
   }
  }
  function tilt(x,y){
   if(royal(k)&&(s.d.trip||s.d.step===3||k==='fall'&&s.d.age<12))return
-  if(walk){player.yaw-=x*.004;player.pitch=T.MathUtils.clamp(player.pitch-y*.003,-.84,.8)}
+  if(v.weaving){yaw=T.MathUtils.clamp(yaw+x*.006,-.98,.98);pitch=T.MathUtils.clamp(pitch+y*.005,-.51,.51)}
+  else if(walk){player.yaw-=x*.004;player.pitch=T.MathUtils.clamp(player.pitch-y*.003,-.84,.8)}
   else if(base)base.tilt(x,y)
   else if(['cube','chart','layers','weave','water','prize'].includes(k)){yaw=T.MathUtils.clamp(yaw+x*.006,-.98,.98);pitch=T.MathUtils.clamp(pitch+y*.005,-.51,.51)}
  }
@@ -163,7 +169,8 @@ export function createView(s,tex){
   const p=player
   let u=p.x+dx*cos(p.yaw)+dz*sin(p.yaw),z=p.z+dz*cos(p.yaw)-dx*sin(p.yaw)
   const limit=T.MathUtils.clamp
-  if(k==='kingdom')moveCity(p,u,z)
+  if(v.moveRing)v.moveRing(p,u,z,d)
+  else if(k==='kingdom')moveCity(p,u,z)
   else if(k==='fall'){
    p.z=limit(z,-3.93,15.45);p.x=limit(u,-2.78,2.78);p.y=streetHeight(p.z)
   }else if(k==='hub'){
@@ -181,7 +188,10 @@ export function createView(s,tex){
   }
  }
  function tick(t,d,dt,hover){
-  if(walk){
+  if(v.weaving){
+   cam.position.set(0,3.6,13.74);cam.rotation.set(0,0,0);v.loomRoot.rotation.set(pitch,yaw,0)
+  }else if(walk){
+   v.before?.(dt)
    const p=player;cam.position.set(p.x,p.y,p.z)
    cam.rotation.set(p.pitch,p.yaw,0,'YXZ')
   }else if(base)base.update(t,d,hover,dt)
@@ -189,6 +199,7 @@ export function createView(s,tex){
   ticks.forEach(f=>f(t,d,dt))
   cam.updateMatrixWorld();root.updateMatrixWorld()
   for(const o of pins){
+   if(o.disabled){o.visible=false;continue}
    const a=o.o.getWorldPosition(new T.Vector3()).project(cam)
    o.x=(1+a.x)*innerWidth*.5;o.y=(1-a.y)*innerHeight*.5
    o.rad=Math.max(21,o.r*innerHeight*.1*root.scale.x)

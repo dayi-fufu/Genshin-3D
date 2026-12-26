@@ -1,3 +1,4 @@
+import {trial as beginTrial,first,gifts,operate,collect,valid,stations,status} from './chain.mjs'
 import {destinations,district,rememberCity,warp} from './city-map.js'
 import {atlas,cityDialog} from './atlas.js'
 import {cast,conversation} from './residents.js'
@@ -49,10 +50,10 @@ function portrait(i,tag,txt,actions,album=false){
 }
 function gallery(i=4){portrait(i,'人物图鉴',oracle[i]||'带着世界的经纬图和命运的织机，我来为故国寻找明天。','<div class="catalogList">'+gods.map((n,j)=>b('pic'+j,n,'catalog '+(i===j?'selected':''))).join('')+'</div>'+b('close','合上图鉴'),true)}
 function journal(){
- dialog(orn('旅途手记')+'<h2>四执之庭</h2>'+relic.map((r,i)=>'<div class="noteCard"><h3>'+names[i]+'　·　'+(i<s.done?r:'空槽')+'</h3><p>'+titles[i]+(s.visits.includes(i)?'\n'+oracle[i]:'')+(s.log.includes(i)?'\n「'+ask[i]+'」':'')+(i<s.done?'\n'+reply[i]+'\n'+detail[i]:'')+'</p></div>').join('')+'<h3>故国的记忆</h3>'+memories.map(([n,l],i)=>'<p>'+(s.mem.includes(i)?n+'　'+l:titles[i]+'　·　尚未拾起')+'</p>').join('')+(s.k==='shore'||s.k==='sort'||s.k==='send'||s.done===4?'<h3>湖畔证言</h3>'+echoes.filter((_,i)=>s.k!=='shore'||s.d.picked.includes(i)).map(e=>'<p>'+e+'</p>').join(''):'')+'<h3>结局图鉴</h3><p>'+['永恒的坎瑞亚','未织之世'].map((x,i)=>s.ends.includes(i)?x:'未揭晓').join('　·　')+'</p>'+row(b('gallery','角色图鉴'),b('close','合上手记')))
+ dialog(orn('旅途手记')+'<h2>四执之庭</h2>'+relic.map((r,i)=>'<div class="noteCard"><h3>'+names[i]+'　·　'+(i<s.done?r:'空槽')+'</h3><p>'+titles[i]+(s.visits.includes(i)?'\n'+oracle[i]:'')+(s.log.includes(i)?'\n「'+ask[i]+'」':'')+(i<s.done?'\n'+reply[i]+'\n'+detail[i]:'')+'</p></div>').join('')+'<h3>故国的记忆</h3>'+memories.map(([n,l],i)=>'<p>'+(s.mem.includes(i)?n+'　'+l:titles[i]+'　·　尚未拾起')+'</p>').join('')+(s.k==='sanctuary'&&s.d.stage>=9||s.k==='shore'||s.k==='sort'||s.k==='send'||s.done===4?'<h3>湖畔证言</h3>'+echoes.filter((_,i)=>s.k==='sanctuary'?(s.d.stage>9||s.d.p.heard.includes(i)):s.k!=='shore'||s.d.picked.includes(i)).map(e=>'<p>'+e+'</p>').join(''):'')+'<h3>结局图鉴</h3><p>'+['永恒的坎瑞亚','未织之世'].map((x,i)=>s.ends.includes(i)?x:'未揭晓').join('　·　')+'</p>'+row(b('gallery','角色图鉴'),b('close','合上手记')))
 }
 function settings(){
- dialog(orn('四执之庭')+'<h2>设置</h2>'+Object.entries({music:'音乐',fx:'音效',voice:'对白',speed:'镜头灵敏度',scale:'文字大小'}).map(([k,n])=>'<label class="list">'+n+'<input type="range" min="'+(k==='scale'?90:k==='speed'?30:0)+'" max="'+(k==='speed'?170:k==='scale'?130:100)+'" value="'+prefs[k]+'" data-opt="'+k+'"></label>').join('')+Object.entries({reduced:'减少动态效果',flash:'白屏闪光',sub:'环境字幕',hd:'高清渲染'}).map(([k,n])=>'<div class="list">'+n+b('set-'+k,prefs[k]?'开启':'关闭')+'</div>').join('')+'<p>拖动环视，双击回正。WASD 行走，按住 F 观察，J 手记，G 图鉴。键盘牵线可用 Tab 选中起点和终点，分别按回车。长按用空格。<br>对白使用内置录音。'+(stored?'进度自动保存。':'当前浏览器未允许存档。')+'</p>'+row(returnStory?b('backStory','返回原进度'):b('preview','回看王城兴亡'))+row(b('full','全屏'),returnStory?'':b('restart','重新开始'),light('close','继续')))
+ dialog(orn('四执之庭')+'<h2>设置</h2>'+Object.entries({music:'音乐',fx:'音效',voice:'对白',speed:'镜头灵敏度',scale:'文字大小'}).map(([k,n])=>'<label class="list">'+n+'<input type="range" min="'+(k==='scale'?90:k==='speed'?30:0)+'" max="'+(k==='speed'?170:k==='scale'?130:100)+'" value="'+prefs[k]+'" data-opt="'+k+'"></label>').join('')+Object.entries({reduced:'减少动态效果',flash:'白屏闪光',sub:'环境字幕',hd:'高清渲染'}).map(([k,n])=>'<div class="list">'+n+b('set-'+k,prefs[k]?'开启':'关闭')+'</div>').join('')+'<p>拖动环视，双击回正。WASD 行走，按住 F 观察，J 手记，G 图鉴。键盘牵线可用 Tab 选中起点和终点，分别按回车。长按用空格。<br>对白使用内置录音。'+(stored?'进度自动保存。':'当前浏览器未允许存档。')+'</p>'+row(returnStory?b('backStory','返回原进度'):b('preview','回看王城兴亡')+b('trialPreview','体验四执试炼'))+row(b('full','全屏'),returnStory?'':b('restart','重新开始'),light('close','继续')))
 }
 function go(k,d=init(k)){
  stopVoice();close();cancel();keys.clear();chosen=help='';hover=-1;history=[];still=0
@@ -68,6 +69,12 @@ function hub(){
  s.c=s.done;go('hub')
 }
 function enter(i){
+ if(s.pilgrim&&i<4){
+  if(!s.mem.includes(i))s.mem.push(i)
+  save()
+  portrait(i,'故国的记忆　·　'+memories[i][0],memories[i][1],light('close','收录至手记'))
+  return
+ }
  if(i===4){s.c=4;go('weave');ding(74,2);return}
  s.c=i
  if(s.resume?.c===i){
@@ -153,6 +160,7 @@ function watch(dt){
 }
 function objective(){
  const {k,c,d}=s
+ if(k==='sanctuary')return [gods[c]+'　·　'+names[c]+'　　 '+String(d.stage+1).padStart(2,'0')+' / 12',stations[d.stage][0]]
  if(royal(k))return mission(k,d)
  if(k==='night')return d.mode==='pull'?['第三更　·　黑日过载','收线']:['hold','cut'].includes(d.mode)?['第四更　·　黑日塔','按住黑日盘，守住最后一座塔']:[d.wave<3?'第一更　·　点灯':'第二更　·　四门俱亮','牵线，护住四门']
  if(k==='judge')return ['序章　·　诸神的审判','展开世界的经纬图']
@@ -165,6 +173,7 @@ function objective(){
 }
 const travelTip='WASD 行走　·　拖动环视　·　双击回正'
 function bottom(){
+ if(s.k==='sanctuary')return stationFoot(s.d)
  let {k,d,c}=s
  if(royal(k)){
   const back=returnStory?b('backStory','返回原进度'):s.replay?b('end','结束回看'):''
@@ -197,7 +206,7 @@ function render(){
   ui.innerHTML='<section class="black">那一夜，坎瑞亚没有等到天亮。<br>也没有人能够真正死去。<strong>五百年后</strong></section>';return
  }
  if(k==='end'){
-  ui.innerHTML='<section class="end">'+orn('四执之庭 · 终')+'<h2>'+['永恒的坎瑞亚','未织之世'][s.ending]+'</h2><p>'+(s.ending?'她没有写下最后一行。<br>从此，每个人都握着自己的笔。':'她终于找回了故乡。<br>也永远留在了昨日。')+'</p>'+row(light('last','回到最后一根线'))+row(b('tour','四坛巡礼'),b('preview','回看王城兴亡'),b('replay','重看黑日守夜'),b('book','手记'),b('credits','制作名单'))+'</section>';return
+  ui.innerHTML='<section class="end">'+orn('四执之庭 · 终')+'<h2>'+['永恒的坎瑞亚','未织之世'][s.ending]+'</h2><p>'+(s.ending?'她没有写下最后一行。<br>从此，每个人都握着自己的笔。':'她终于找回了故乡。<br>也永远留在了昨日。')+'</p>'+row(light('last','回到最后一根线'))+row(returnStory?b('backStory','返回原进度'):b('tour','四坛巡礼'),returnStory?'':b('preview','回看王城兴亡')+b('trialPreview','体验四执试炼'),b('replay','重看黑日守夜'),b('book','手记'),b('credits','制作名单'))+'</section>';return
  }
  if(['stars','bless','letter'].includes(k)){
   ui.innerHTML=k==='letter'?'<article class="letter">'+orn('荧　·　致哥哥')+'<p>'+letter+'</p>'+light('sky','将信收好')+'</article>':'<div class="sky">'+Array.from({length:k==='stars'?2:48},(_,j)=>'<i style="left:'+(k==='stars'?54+8*j:j*31%130)+'%;animation-delay:'+j*.055+'s"></i>').join('')+'</div>'
@@ -207,6 +216,11 @@ function render(){
  let nav=circle('settings','设置','settings')
  if(!isNight)nav=circle('gallery','角色图鉴 · G','eye')+circle('book','手记 · J','book')+nav
  let extra=''
+ if(k==='sanctuary'){
+  document.body.style.setProperty('--aura',colors[c])
+  extra='<aside class="ringBrief"><p>'+stations[d.stage][1]+'</p>'+b('god','✧　'+(gifts[d.stage-1]||'世界的经纬图')+'　›','charm')+(s.mem.includes(c)?'':b('memory','故国的记忆','charm'))+b('survey','俯瞰全庭','charm')+'</aside>'+
+  '<div class="tools">'+circle('hint','星光指引','hint')+circle('undo','撤回 · Z','undo')+circle('reset','重置本节 · R','reset')+'</div>'
+ }
  if(k==='kingdom'&&!d.trip&&d.step<3)extra='<aside class="quarter"><span id="borough"></span><span id="streetTip"></span></aside>'
  if(k in board)extra='<div class="trialShade"></div><div class="left"><h2>'+label+'</h2><p>'+task+'</p><p class="rule">'+steps[k][2]+'</p><div id="cells"></div></div>'
  if(k==='judge')extra='<div class="judge">'+orn('五百年后')+'<h2>未织之世</h2><p>我把世界的经纬图铺在废墟上。<br>五百年了，命运的织机终于等到了它的第一根线。</p></div>'
@@ -239,6 +253,7 @@ function updatePins(){
   const guided=k==='kingdom'&&!p.local
   el.hidden=!visible||(p.local&&p.local!==view.focus)||guided&&(!!d.trip||i!==d.step||d.step===3||!!view.focus&&(d.step>0||view.focus.id==="girl"||view.focus.id==="vendor")||!['market','bridge'].includes(district(view.player.x,view.player.z)))||d.lost?.includes(i)||d.sent?.includes(i)||k==='weave'&&id.startsWith('item')&&d.bound.includes(i)
   if(el.hidden)continue
+  if(k==='sanctuary'&&el.firstChild.textContent!==p.label){el.firstChild.textContent=p.label;el.setAttribute('aria-label',p.label)}
   if(id==='soil')el.firstChild.textContent=d.more?(d.n===2?'朝阳':'泥土'):['','疆界','中心','新土','落叶','线轴'][d.n]
   if(id==='arc')el.firstChild.textContent=d.n===2?'日轨':'落叶'
   el.style.cssText='left:'+x+'px;top:'+y+'px;--r:'+rad+'px'
@@ -270,6 +285,14 @@ function updatePins(){
    if(talk.textContent!==caption)talk.textContent=caption
   }
  }
+ if(k==='sanctuary'){
+  ui.classList.toggle('surveying',!!view.overview)
+  const label=view.overview?'回到机关':'俯瞰全庭'
+  const survey=ui.querySelector('[data-act=survey]')
+  if(survey.textContent!==label)survey.textContent=label
+  for(const el of ui.querySelectorAll('.foot [data-act^="m"]'))el.disabled=!view.near()
+ }
+ if(k==='sanctuary'&&$('#alignment'))$('#alignment').textContent=Math.round(100*Math.max(0,1-view.align()/5))+'%'
  const linesByScene={midnight:'伊斯塔露　「'+ask[0]+'」',border:'阿斯莫代　「'+ask[1]+'」',script:'莱茵多特　「'+ask[2]+'」',farewell:'老骑士　「'+ask[3]+'」',freeze:'「苹果，刚摘的苹果！」　孩子又跑过了喷泉。',wall:'「殿下，风怎么停了？」',oath:'「我们永远忠于您，永远。」',old:'「苹果，刚摘的苹果！」',spring:d.flower?'荧　「我也不知道。你想去看看吗？」':'「这里叫什么？山的那边又是什么地方？」',vine:d.crossed?'水从根回到叶，第一朵花落了下来。':''}
  let cap=!d.silence?linesByScene[k]||'':''
  if(royal(k)&&prefs.sub)cap=sceneLine(k,d)
@@ -296,7 +319,7 @@ function hint(){
  dialog(orn('星光指引　·　'+numeral[d.hints-1])+'<h2>'+steps[k][0]+'</h2><p>'+(d.hints===3?'下一步　'+(el?.textContent||view.pins.find(p=>p.id===target)?.label||steps[k][2])+(target.endsWith('r')&&k==='clock'?'　逆转':''):steps[k][d.hints])+'</p>'+row(...(d.hints===3?[b('auto','替我拨这一下'),b('skip','跳过本段机关')]:[b('hint','再给一点提示')]),light('close','自己试试')))
 }
 function story(i){
- if(i===5){s.c=s.done;go('hub');return}
+ if(i===5){s.c=s.done;go('sanctuary',beginTrial(s.done));return}
  stopVoice()
  let j=i?i-1:4
  portrait(j,'序章　·　诸神的审判',i?oracle[j]:'我叫荧。那一夜之后，坎瑞亚的遗民再也无法死去。\n我带来了世界的经纬图和命运的织机。诸神，请借我一次开辟天地的力量。我要给我的子民一个可以回去的故乡。',light('read'+(i+1),i===4?'踏入四执之庭':'聆听神谕')+(i?'':b('repeatPlea','重听')))
@@ -333,6 +356,70 @@ function playMove(a,auto=false){
  }
  save();render()
 }
+function stationAction(a,duration=0){
+ const d=s.d,n=d.stage
+ if(!valid(d))return
+ if(a==='focus'){view.follow();return}
+ if(a==='survey'){view.overview=!view.overview;return}
+ if(a==='god'){
+  const i=Math.floor(n/3)
+  portrait(i,titles[i],oracle[i],light('close','回到神坛'));return
+ }
+ if(a==='hint'){
+  d.hints=Math.min(3,d.hints+1);save()
+  dialog(orn('星光指引　·　'+numeral[d.hints-1])+'<h2>'+stations[n][0]+'</h2><p>'+stations[n][1+d.hints]+'</p>'+row(d.hints<3?b('hint','再给一点提示'):'',light('close','继续探索')));return
+ }
+ if(a==='undo'||a==='reset'){
+  if(a==='undo'&&!history.length){msg('本节还没有可撤回的动作。');return}
+  stopVoice();toast.classList.remove('on')
+  if(a==='reset'){history=[];view.home()}
+  d.p=a==='reset'?first(n):history.pop()
+  d.won=false;d.hold=0
+  save();render();return
+ }
+ if(!view.near()){msg('循光归位后即可操作。');return}
+ const prefix='m'+n+'-'
+ if(!a.startsWith(prefix))return
+ const id=a.slice(prefix.length)
+ if(n===4&&['left','right'].includes(id)){view.sidestep(id==='left'?-1:1);return}
+ if(id==='take'){
+  if(!collect(d))return
+  history=[];keys.clear();toast.classList.remove('on')
+  const god=Math.floor(n/3)
+  s.done=Math.floor(d.stage/3);s.c=s.done
+  if(!s.visits.includes(god))s.visits.push(god)
+  if(n%3===2&&!s.log.includes(god))s.log.push(god)
+  if(d.stage===12){
+   s.k='weave';s.d={...init('weave'),past:d.past};view.startLoom();view.home()
+  }else view.follow()
+  ding(523,1.8);save();render();mix(prefs,s,false)
+  if(n%3===2)portrait(god,'获得认可　·　'+gifts[n],['你让午夜过去了。听，孩子的脚步终于越过了喷泉。','你为远行的人留下了出口。愿风也能把他们送回家。','你让它活了下来，也把选择的权利留给了它。','辛苦了，荧。如今你可以记住他们，也可以让他们离去。'][god]+'\n'+detail[god],light('close',n===11?'展开世界的经纬图':'走过浮桥'))
+  else msg('已取得「'+gifts[n]+'」',1.55)
+  return
+ }
+ const before=structuredClone(d.p)
+ const result=operate(d,id,view.align(),duration)
+ if(!result)return
+ if(result.error){ding(121,.32);msg(result.error);return}
+ history.push(before);if(history.length>80)history.shift()
+ toast.classList.remove('on')
+ ding(result.win?698:n===2?[261,392,523][Number(id)]:324+(Number(id)||0)*62,result.win?2:.87)
+ if(result.message)msg(result.message,n===9?5:3)
+ if(n===8&&d.p.cut.length===2&&d.p.cut.some(j=>j%2))speech('A06')
+ if(result.win&&(n===2||n===11))speech(n===2?'B08':'B19')
+ save();render()
+}
+function stationFoot(d){
+ const n=d.stage
+ const action=(id,label)=>light('m'+n+'-'+id,label)
+ let controls=''
+ if(!d.won){
+  if(n<2)controls=action('tick',n?'敲钟':'回溯')
+  if(n===4)controls=b('m4-left','向左')+action('seal','拓印')+b('m4-right','向右')
+  if(n===10)controls=action('sail','摇铃渡河')
+ }
+ return '<div class="ringStatus">'+status(d)+(n===4&&!d.won?'<strong id="alignment"></strong>':'')+'</div><div class="row">'+controls+b('focus','循光归位')+'</div>'
+}
 function act(a){
  const {k,d,c}=s
  if(!a)return
@@ -342,6 +429,7 @@ function act(a){
  if(a==='full'){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{});return}
  if(a==='restart'){dialog('<h2>重新开始？</h2><p>会清除本版的故事与巡礼记录。</p>'+row(b('close','取消'),light('confirm','重新开始')));return}
  if(a==='confirm'){s=fresh();go(s.k,s.d);return}
+ if(a==='trialPreview'&&!returnStory){returnStory=s;s=fresh();go('sanctuary',beginTrial());return}
  if(a==='preview'&&!returnStory){
   returnStory=s;s=fresh();go(s.k,s.d);return
  }
@@ -397,6 +485,7 @@ function act(a){
   if(!s.mem.includes(c))s.mem.push(c)
   save();render();dialog(orn('故国的记忆')+'<h2>'+memories[c][0]+'</h2><p>'+memories[c][1]+'</p>'+light('close','收录至手记'));return
  }
+ if(k==='sanctuary'){stationAction(a);return}
  if(a==='repeatIntro'){say('B01',prefs);return}
  if(a==='repeatPlea'){say(['B02','B03'],prefs,true);return}
  if(a==='read'||/^read\d/.test(a)){story(+a.slice(4));return}
@@ -449,6 +538,7 @@ function drop(from,to,duration,moved){
   else if(d.mode==='pull')msg('从城门拉回盘心，等圆环合拢再松手。',1.5)
   return
  }
+ if(k==='sanctuary'&&from==='m11-release'){stationAction(from,duration);return}
  if(k==='farewell'&&from==='rest'&&duration>=3.9){playMove('release');return}
  if(!moved)return
  if(k==='midnight'&&from==='needle'&&duration<.38){msg('按住指针片刻，再把它拨过去。');return}
@@ -482,16 +572,16 @@ function cancel(){
 }
 function start(id,x,y,keyboard=false){
  if(!id||drag||s.d.wait||s.d.silence)return
- drag={id,x,y,u:x,v:y,start:now,keyboard};chosen=id
+ drag={id,x,y,u:x,v:y,start:now,wall:performance.now(),keyboard};chosen=id
 }
 function held(){
  if(!drag)return
- const {id,x,y,u,v,start}=drag,{k,d}=s,age=now-start
+ const {id,x,y,u,v,start}=drag,{k,d}=s,age=id==='m11-release'?(performance.now()-drag.wall)/1000:now-start
  if(id==='stick'||id==='look'||id==='board')return
- const max=id==='rest'?4:id==='gold'?1.5:k==='night'&&d.mode==='pull'?1.2:k==='night'&&d.mode==='hold'?4:0
+ const max=id==='m11-release'?2:id==='rest'?4:id==='gold'?1.5:k==='night'&&d.mode==='pull'?1.2:k==='night'&&d.mode==='hold'?4:0
  if(max)d.hold=Math.min(id==='dial'?.99:1,age/max)
  if(d.hold>=.99&&id==='dial'&&d.mode==='hold')return
- if(id==='rest'||id==='dial'&&d.mode==='hold')return
+ if(id==='m11-release'||id==='rest'||id==='dial'&&d.mode==='hold')return
  ctx.clearRect(0,0,pen.width,pen.height)
  const stroke=(c,w)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo((u+x)/2,(v+y)/2+29,u,v);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
  stroke('#140e17',8);stroke('#ffe29f',2.5)
@@ -508,7 +598,7 @@ function boardAt(x,y){
  while(o&&o.userData.id===undefined)o=o.parent
  return o?.userData.id??-1
 }
-function draggable(id){return ['night','midnight','border','weave','farewell'].includes(s.k)&&!!id}
+function draggable(id){return id==='m11-release'||['night','midnight','border','weave','farewell'].includes(s.k)&&!!id}
 window.addEventListener('pointerdown',e=>{
  startAudio();mix(prefs,s,paused)
  if(!dlg.open&&s.k==='script'&&s.d.rub&&e.target.closest('.ink')){
@@ -540,7 +630,7 @@ window.addEventListener('pointermove',e=>{
 })
 window.addEventListener('pointerup',e=>{
  if(!drag||drag.pointer!==e.pointerId)return
- const {id,cell,x,y,start,button}=drag,duration=now-start,dist=Math.hypot(x-e.clientX,y-e.clientY)
+ const {id,cell,x,y,start,button}=drag,duration=id==='m11-release'?(performance.now()-drag.wall)/1000:now-start,dist=Math.hypot(x-e.clientX,y-e.clientY)
  const to=pinAt(e.clientX,e.clientY)
  cancel()
  if(id==='look'||id==='stick')return
@@ -595,6 +685,12 @@ window.addEventListener('keydown',e=>{
   else msg('靠近居民或发光的物件，面对目标按 E 互动。')
  }
  if(k==='e'&&s.k==='fall')act('depart')
+ if(k==='e'&&s.k==='sanctuary'){
+  const p=view.pins.filter(o=>o.visible).sort((a,b)=>Math.abs(a.x-innerWidth/2)-Math.abs(b.x-innerWidth/2))[0]
+  if(p?.id==='m11-release')msg('按住空格两秒再松开。')
+  else if(p)keyboardPin(p.id)
+  else view.follow()
+ }
  if(k==='e'&&s.k==='hub')enter(s.done)
  if(k==='f'||'wasd'.includes(k)||k.startsWith('arrow'))keys.add(k)
  if(s.k==='cube'&&'xy'.includes(k))act(k.toUpperCase())
@@ -603,13 +699,13 @@ window.addEventListener('keydown',e=>{
   if(s.d.mode==='warn'&&drag?.id==='dial')keyboardPin('door'+(+k-1))
   else if(s.d.mode==='pull'&&!drag)keyboardPin('door'+(+k-1))
  }
- if(k===' '&&e.target===canvas&&!drag){e.preventDefault();if(s.k==='night')keyboardPin('dial');if(s.k==='farewell')keyboardPin('rest');if(s.k==='weave'&&s.d.n===6)keyboardPin('gold')}
+ if(k===' '&&e.target===canvas&&!drag){e.preventDefault();if(s.k==='sanctuary')keyboardPin('m11-release');if(s.k==='night')keyboardPin('dial');if(s.k==='farewell')keyboardPin('rest');if(s.k==='weave'&&s.d.n===6)keyboardPin('gold')}
 })
 window.addEventListener('keyup',e=>{
  keys.delete(e.key.toLowerCase())
  if(e.key===' '&&drag?.keyboard){
-  const {id,start}=drag,duration=now-start
-  if(['rest','gold'].includes(id)||s.d.mode==='pull'){cancel();drop(id,'dial',duration,true)}
+  const {id,start}=drag,duration=id==='m11-release'?(performance.now()-drag.wall)/1000:now-start
+  if(['rest','gold','m11-release'].includes(id)||s.d.mode==='pull'){cancel();drop(id,'dial',duration,true)}
   else if(s.d.mode==='hold')cancel()
  }
 })
@@ -713,7 +809,7 @@ function frame(time){
  view.reduced=prefs.reduced
  view.tick(t,s.d,prefs.reduced?1:dt,hover)
  if(view.walk){
-  const state=s.k==='fall'?Math.min(12,Math.floor(s.d.age)):(s.d.era||0)+(s.d.grown?4:0)+(s.d.growth>=1?8:0)
+  const state=s.k==='sanctuary'?s.d.stage*2+Number(s.d.won):s.k==='fall'?Math.min(12,Math.floor(s.d.age)):(s.d.era||0)+(s.d.grown?4:0)+(s.d.growth>=1?8:0)
   if(view.shadowState!==state){renderer.shadowMap.needsUpdate=true;view.shadowState=state}
  }
  renderer.render(view.scene,view.cam)
@@ -727,6 +823,13 @@ async function boot(){
   const tx=await loader.loadAsync(art[k]);tx.colorSpace=T.SRGBColorSpace;tex[k]=tx
  }))
  configureMaterials(renderer,tex.horizon,tex.limestone,tex.bronze)
+ if(s.pilgrim&&(steps[s.k]||s.k==='prize')){s.k='hub';s.d=init('hub');s.c=4;delete s.resume}
+ if(!s.pilgrim&&(s.k==='hub'||steps[s.k]||s.k==='prize'||s.k==='sanctuary'&&!valid(s.d))){
+  if(s.k==='prize')s.done=Math.max(s.done,s.c+1)
+  delete s.resume
+  s.c=s.done;s.k=s.done===4?'weave':'sanctuary'
+  s.d=s.done===4?init('weave'):beginTrial(s.done)
+ }
  s.d.hold=0
  if(s.k==='night'&&['white','black','cut'].includes(s.d.mode)){s.d.mode='cut';s.d.age=0}
  go(s.k,s.d);resize();window.addEventListener('resize',resize)

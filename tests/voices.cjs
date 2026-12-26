@@ -10,6 +10,12 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),p
  await page.addInitScript(()=>{
   const [k,c,idx]=location.search.slice(1).split(','),wave=Number(idx)
   const d={age:k==='night'?(wave===9?2.7:6.7):0,hints:0,hold:0,mode:'warn',wave,lines:[0,1,2,3],lost:[],active:[],hit:[],shock:0,ratio:1,power:0,blank:[],p:[0,0,7]}
+  if(k==='sanctuary'){
+   d.stage=wave
+   d.bag=['凝时锚','回响钟芯','晨昏针','折光镜','双界楔','未闭门','半壶甘霖','越冬芽','留白种','引渡铃','无名钥'].slice(0,wave)
+   d.won=false;d.past=[]
+   d.p=wave===2?{beat:2,last:2}:wave===8?{cut:[1],pollen:[]}:{freed:3}
+  }
   localStorage['court.watch.2']=JSON.stringify({k,c:+c,d,mem:[],log:[],sec:0,done:+c,ends:[],visits:[]})
   window.log=[];window.voices=[]
   const Original=window.Audio
@@ -36,19 +42,19 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),p
  }
  for(const [i,id] of [[0,'A01'],[1,'A02'],[2,'A03'],[9,'A04']]){await go('night',0,i);await heard(id)}
  await heard('A05')
- await go('script',2);await click('write');await heard('A06')
+ await go('sanctuary',2,8);await page.locator('[data-pin=m8-3]').click();await heard('A06')
  await go('old');await heard('A07')
  await go('judge',4);await heard('B01')
  await click('settings');await heard('B01','pause');await click('close')
  await page.waitForFunction(()=>window.log.filter(x=>x==='B01 playing').length===2)
  await click('read');await heard('B02');await heard('B02','ended');await heard('B03')
  await click('read1');await heard('B03','pause')
- await go('clock');await click('cell2');await heard('B08');await heard('B08','ended')
- await go('farewell',3)
- const r=await page.locator('[data-pin=rest]').boundingBox()
+ await go('sanctuary',0,2);await page.locator('[data-pin=m2-0]').click();await heard('B08');await heard('B08','ended')
+ await go('sanctuary',3,11);await page.locator('[data-pin=m11-release]').waitFor()
+ const r=await page.locator('[data-pin=m11-release]').boundingBox()
  await page.mouse.move(r.x+r.width/2,r.y+r.height/2);await page.mouse.down();await page.waitForTimeout(4500);await page.mouse.up()
  await heard('B19');await heard('B19','ended')
- await page.waitForSelector('body[data-k=prize]',{state:'attached'})
+ await page.locator('[data-pin=m11-take]').waitFor()
  await go('spring',2);await click('give');await heard('B27');await heard('B27','ended')
  assert.deepEqual(errors,[])
  console.log('PASS all offline voice cues')
