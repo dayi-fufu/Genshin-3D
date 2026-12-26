@@ -126,7 +126,6 @@ input{accent-color:#efca7f}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-#nearby{position:absolute;display:none;bottom:13%;left:50%;translate:-50%;white-space:nowrap}
 #stage{cursor:grab}
 #stage:active{cursor:grabbing}
 @media(max-width:480px){.choice .dark{padding:.49em .78em}.choice .dark svg{display:none}dialog{padding:2em 1.37em}}
@@ -312,7 +311,7 @@ body[data-k=kingdom] .pin.talk,body[data-k=kingdom] .pin.inspect{height:calc(3 *
  .chores{font-size:.8em}.conversation{gap:.9em}
 }
 
-/* 湖心回廊 */
+/* 四执遗境 */
 body[data-k=sanctuary] .shade{background:linear-gradient(150deg,#060d17d9,transparent 36%),linear-gradient(0deg,#050915cc,transparent 24%,transparent 83%,#070c1755)}
 body[data-k=sanctuary] header small{color:var(--aura);font-size:.97em;margin-bottom:.18em}
 body[data-k=sanctuary] h1{font-size:2.14em}
@@ -348,3 +347,15 @@ body[data-k=sanctuary] #toast{top:21%;max-width:50vw}
 }
 body[data-k=sanctuary] .surveying :is(.tools,.foot,.joystick,.ringBrief p){display:none}
 body[data-k=sanctuary] .surveying [data-act=survey]{background:#eed5a8;color:#191522}
+body[data-k=sanctuary] .foot [hidden],#stationControls:empty,.mapHint{display:none}
+#stationControls{display:flex;gap:.6em}
+#bearing,.mapHint{color:#fff1cf;font:1em/1.4 var(--serif);background:linear-gradient(90deg,transparent,#060f19c4 22% 78%,transparent);padding:.55em 2em}
+#bearing{margin-bottom:.56em}
+#bearing i{font:1.25em/1 Georgia,serif;color:var(--aura);display:inline-block;margin-right:.47em}
+.surveying .mapHint{display:block;position:absolute;bottom:2.6%;left:50%;transform:translateX(-50%);width:max-content;max-width:95vw}
+body[data-k=sanctuary] .pin.label span{border:1px solid #f8cd836b;border-radius:3px;color:#fff2bc;padding:.34em .85em;top:0;background:#0c1622cc}
+body[data-k=sanctuary] .pin.label{pointer-events:none!important}
+body[data-k=sanctuary] .pin.label span{pointer-events:none}
+body[data-k=sanctuary] .surveying h1{font-size:1.4em}
+body[data-k=sanctuary] .surveying nav{display:none}
+@media(max-height:520px){#bearing{margin:0;padding:.38em 1.2em}#stationControls{gap:.29em}}

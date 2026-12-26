@@ -6,13 +6,16 @@ import {colors} from './rules.mjs'
 import {token,shine} from './objects.js'
 import {mechanism,keyModel} from './mechanisms.js'
 import {first,gifts} from './chain.mjs'
+import {land,sites,districts,fieldObjects,goal,searching,walkable,ground,stepPlayer,prepareField,distance,pathTo,opened} from './field.mjs'
+import {landscape,changingGround,scenery,prop} from './terrain.js'
 
-const step=pi/6,clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp
+const clamp=T.MathUtils.clamp,lerp=T.MathUtils.lerp
 const turn=a=>Math.atan2(sin(a),cos(a))
 function atmosphere(v){
  const {scene,tex}=v
  const sun=lights(scene)
- sun.shadow.camera.far=72
+ Object.assign(sun.shadow.camera,{left:-50,right:50,top:49,bottom:-49,far:169})
+ sun.position.set(-34,72,-32)
  sun.shadow.camera.updateProjectionMatrix()
  scene.fog=new T.FogExp2(0xab785d,.018)
  const skies=[tex.sanctum,tex.fold,tex.grove,tex.moon]
@@ -48,7 +51,8 @@ function atmosphere(v){
  }
  const dome=mesh(scene,new T.SphereGeometry(112,48,32),pano(false))
  dome.renderOrder=-10
- mesh(scene,new T.CircleGeometry(97,96),pano(true),0,-.64,0).rotation.x=-pi/2
+ v.water=pano(true)
+ mesh(scene,new T.CircleGeometry(160,96),v.water,0,-5.88,0).rotation.x=-pi/2
  const haze=[0xbe8369,0x6495ae,0x8bafa0,0x84729c].map(c=>new T.Color(c))
  const beam=[0xffcc89,0xaceafa,0xffedb4,0xd5beff].map(c=>new T.Color(c))
  return (t,angle,season)=>{
@@ -58,14 +62,10 @@ function atmosphere(v){
   scene.fog.color.copy(haze[i]).lerp(haze[j],f)
   if(v.weaving){scene.fog.density=.031;scene.fog.color.setHex(0x211937)}
   sun.color.copy(beam[i]).lerp(beam[j],f)
-  sun.position.set(-17*sin(angle)+10*cos(angle),15,17*cos(angle)+10*sin(angle))
-  sun.target.position.set(-21*sin(angle),0,21*cos(angle))
-  sun.position.add(sun.target.position)
-  sun.target.updateMatrixWorld()
  }
 }
 
-// Repeated bays share geometry, with a different silhouette and light source in each quarter.
+// Regional ornament on the bell tower, high observatory and tomb.
 function borders(g,theme,s){
  const ink=mat(colors[theme],true)
  const x=s*4
@@ -178,213 +178,210 @@ function arcade(theme){
  }
  return bake(g,true)
 }
-function walkway(){
- const g=new T.Group()
- for(let j=-3;j<=3;j++){
-  const q=group(g);q.rotation.y=j*step/9
-  box(q,surface.paving,0,-.235,-19,1.41,.47,7.3)
-  for(const z of [-22.39,-21.99,-17.32,-15.68])box(q,metal,0,.012,z,1.39,.025,.042)
- }
- mandala(g,0,.02,-19,2.47)
- for(let s of [-1,1]){
-  for(let j=0;j<3;j++){
-   const q=group(g);q.rotation.y=s*(j+1)*.054
-   box(q,blue,0,.19,-15.61,.84,.41,.48)
-   box(q,metal,0,.4,-15.61,.85,.04,.54)
-  }
-  column(g,s*3.15,0,-15.62,4.84,.235)
-  spire(g,s*3.15,4.84,-15.62,2.7,.35,blue)
- }
- return bake(g,true)
-}
-function span(){
- const g=new T.Group()
- for(let i=-1;i<=1;i++){
-  const q=group(g);q.rotation.y=i*.044
-  box(q,blue,0,-.19,-19,1.06,.36,5.9)
-  for(const z of [-16.5,-18.92,-21.56])box(q,metal,0,0,z,1.07,.044,.07)
- }
- return bake(g)
-}
-
 export function sanctuary(v,s,loom){
- const {scene,root,animate,pin}=v,air=atmosphere(v)
- const banks=[],links=[],floor=walkway(),bridge=span(),arches=colors.map((_,j)=>arcade(j))
- const sparks=motes(group(root,0,-1,0),2400,31,11,31,0xffedb3)
- const heart=group(root,0,4,0),atlas=group(heart)
+ const {root,scene,pin,animate,cam}=v,air=atmosphere(v)
+ const d=s.k==='weave'?{stage:12,past:s.d.past}:s.d
+ prepareField(d)
+ landscape(root)
+ const change=changingGround(root,v.water)
+ const sparks=motes(group(root,0,-2,0),3900,42,14,45,0xffdc90)
+ const heart=group(root,0,4,1.5),atlas=group(heart)
  for(let i=0;i<4;i++){
   const r=group(atlas);r.rotation.y=i*pi/4
-  filigree(r,0,0,0,3.62+i*.18,36)
+  filigree(r,0,0,0,2.57+i*.18,36)
  }
  bake(atlas)
- const core=group(heart)
- star(core,shine,0,0,0,1.55,.22,8,.39);glow(core,0xffc273,0,0,0,7,.8)
- const skyRing=group(root,0,1.65,0)
- for(let i=0;i<12;i++){
-  const a=i*step,c=Math.floor(i/3),q=group(root)
-  q.rotation.y=pi-a
-  q.add(floor.clone())
-  const bank=group(q,0,0,-26);bank.add(arches[c].clone());shafts(bank,c)
-  for(let z of [-1,1])glow(bank,colors[c],3.7*z,1.32,.9,2.4,.53)
-  const link=group(root);link.rotation.y=pi-a-step/2;link.add(bridge.clone())
-  links.push(link)
-  const rim=group(skyRing);rim.rotation.y=-a
-  diamond(rim,metal,0,0,5,.32,1.61,.32)
-  diamond(rim,mat(colors[c],true),0,0,5.31,.1,.63,.1)
-  const veil=group(bank,0,2.49,-.75)
-  ring(veil,metal,0,0,0,1.52,.062)
-  for(let j=0;j<5;j++)diamond(veil,blue,(j-2)*.49,0,0,.29,2.14-.59*Math.abs(j-2),.26)
-  star(veil,metal,0,0,.36,.89,.22,8);bake(veil,true)
-  const device=group(bank,0,2.29,0)
-  const controls=[]
-  const bind=(id,o,label)=>{
-   pin('m'+i+'-'+id,o,label,'mechanic',.44)
-   controls.push(v.pins.at(-1))
-   return v.pins.at(-1)
+ star(heart,shine,0,0,0,1.28,.21,8,.36);glow(heart,0xffc273,0,0,0,6,.7)
+ const key=new T.PointLight(0xffbe73,9,8,1.8);scene.add(key)
+ const props=fieldObjects.map(o=>{
+  const model=prop(root,o)
+  pin(o.id,group(model,0,1.8,0),o.label,'mechanic',.48)
+  const control=v.pins.at(-1)
+  control.disabled=true
+  return {o,model,control}
+ })
+ const banks=sites.map(o=>{
+  const i=o.i,c=Math.floor(i/3),y=land.find(([l,r,t,b])=>o.x>=l&&o.x<=r&&o.z>=t&&o.z<=b)[4]
+  const base=group(root,o.x,y,o.z);base.rotation.y=o.yaw
+  const bank=group(base,0,0,-7)
+  if([2,5,11].includes(i))bank.add(arcade(c))
+  else scenery(bank,i)
+  shafts(bank,c)
+  const device=group(bank,0,2.29,0),controls=[]
+  const bind=(id,anchor,label)=>{
+   pin('m'+i+'-'+id,anchor,label,'mechanic',.44)
+   const p=v.pins.at(-1);p.disabled=true;controls.push(p)
+   return p
   }
   const update=mechanism(device,i,bind)
   const prize=group(bank,0,2.33,1.44)
   if(i%3===2)token(prize,c,0,0,0,.81)
   else keyModel(prize,i,mat(colors[c],true))
   glow(prize,colors[c],0,0,.3,3.1,.61)
-  // Once carried across the bridge the actual prize serves as the next station's keystone.
   const collect=bind('take',group(bank,0,1.77,1.56),'取走 · '+gifts[i])
-  const light=group(bank,0,2.23,1.26)
-  if(i){
-   const socket=group(bank,0,.58,2.28)
-   cyl(socket,metal,0,0,0,.41,.14,.55,8)
-   cyl(socket,dark,0,.083,0,.38,.036,.41,8)
-   ring(socket,mat(colors[c],true),0,.11,0,.316,.016).rotation.x=pi/2
-   bake(socket)
-   banks[i-1].socket=socket
-  }
-  banks.push({bank,veil,prize,controls,device,collect,update,initial:first(i),light})
- }
- bake(skyRing)
- const key=new T.PointLight(0xffbe73,11,8,1.8);scene.add(key)
+  const light=group(bank,0,2.3,1.38)
+  const beacon=group(base,0,.07,0)
+  ring(beacon,mat(colors[c],true),0,0,0,1.53,.03).rotation.x=pi/2
+  glow(beacon,colors[c],0,.32,0,2.5,.5)
+  return {o,bank,device,prize,controls,update,collect,light,beacon,initial:first(i)}
+ })
+ let season=Math.min(3,Math.floor(d.stage/3)),rise=0,route=[],initial=true
  const center=group(root,0,3.6,0),loomTicks=[]
- const startLoom=()=>{
-  v.walk=false;v.weaving=true;season=3;heart.visible=false;skyRing.visible=false;pinsOff()
+ function startLoom(){
+  v.walk=false;v.weaving=true;v.overview=false;season=3;heart.visible=false
   if(!loomTicks.length){
    v.pins.length=0
    loom({...v,root:center,animate:f=>loomTicks.push(f)})
   }
-  center.scale.setScalar(Math.min(1,v.cam.aspect/1.34))
-  v.cam.fov=40;v.cam.updateProjectionMatrix()
+  center.scale.setScalar(Math.min(1,cam.aspect/1.34))
+  cam.fov=40;cam.updateProjectionMatrix()
  }
- const pinsOff=()=>banks.forEach(b=>b.controls.forEach(o=>o.disabled=true))
- // Survey the same geometry from above. Gold traces the bridges already raised.
- const route=group(root),markers=[]
- route.visible=false
- for(let i=0;i<12;i++){
-  const p=group(route);p.rotation.y=-i*step
-  const lens=group(p,0,.42,19)
-  ring(lens,mat(colors[Math.floor(i/3)],true),0,0,0,1.41,.107).rotation.x=pi/2
-  const road=group(p)
-  for(let k=0;k<8;k++){
-   const r=group(road);r.rotation.y=-step*(k+.5)/8
-   box(r,shine,0,.36,19,1.28,.084,.18)
+ const map=group(root),labels=[]
+ const here=group(map),target=group(map)
+ diamond(here,shine,0,2,0,.97,3,.97)
+ ring(here,shine,0,.14,0,2.15,.16).rotation.x=pi/2
+ glow(here,0xffe293,0,2,0,10)
+ ring(target,mat(0x97ffff,true),0,.31,0,2.38,.18).rotation.x=pi/2
+ for(const [i,[x,z]] of [[-29,-3],[0,-30],[33,-9],[13,35]].entries()){
+  pin('area'+i,group(map,x,7,z),districts[i],'label')
+  labels.push(v.pins.at(-1))
+ }
+ const eye=new T.Vector3(),look=new T.Quaternion()
+ function survey(dt,t){
+  rise=clamp(rise+(v.overview?1:-1)*dt*1.55,0,1)
+  map.visible=rise>.65
+  labels.forEach(p=>p.disabled=rise<.98)
+  if(!rise){scene.fog.density=.019;return}
+  const f=rise*rise*(3-2*rise),p=v.player,g=goal(d)
+  const height=Math.max(64,59/Math.min(1,cam.aspect))/Math.tan(cam.fov*pi/360)
+  cam.position.lerp(eye.set(0,height,5+height*.18),f)
+  cam.quaternion.slerp(look.setFromEuler(new T.Euler(-Math.atan2(1,.18),0,0)),f)
+  scene.fog.density=.019-.017*f
+  here.position.set(p.x,p.y,p.z);here.rotation.y=t
+  const search=searching(d)
+  target.scale.setScalar(search?3.6:1)
+  target.position.set(g.x+(search?2.4*cos(g.x):0),ground(d,g.x,g.z)+1,g.z+(search?2.7*sin(g.z):0))
+ }
+ function mapWalk(x,y){
+  if(!v.overview||rise<.98)return false
+  const ray=new T.Raycaster()
+  ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),cam)
+  for(let h=6;h>=-4;h-=.2){
+   const dest=ray.ray.at((h-ray.ray.origin.y)/ray.ray.direction.y,new T.Vector3())
+   const level=ground(d,dest.x,dest.z)
+   if(level===null||Math.abs(level-h)>.12||!walkable(d,dest.x,dest.z))continue
+   return follow({x:dest.x,z:dest.z,yaw:v.player.yaw})
   }
-  bake(road)
-  markers.push({lens,road})
+  return false
  }
- const beacon=group(route)
- diamond(beacon,shine,0,0,0,.67,1.95,.67)
- glow(beacon,0xffcc7c,0,0,0,9)
- let flight,angle=0,season=0,last=-1,rise=0
- function survey(dt,n,t){
-  rise=clamp(rise+(v.overview?1:-1)*dt*.92,0,1)
-  route.visible=rise>.45
-  if(!rise){scene.fog.density=.018;return}
-  const f=rise*rise*(3-2*rise),cam=v.cam,a=n*step
-  const distance=innerWidth<innerHeight?54:46
-  cam.position.x=lerp(cam.position.x,distance*sin(a),f)
-  cam.position.z=lerp(cam.position.z,-distance*cos(a),f)
-  cam.position.y=lerp(cam.position.y,43,Math.sin(pi*f*.5))
-  cam.rotation.y+=turn(pi-a-cam.rotation.y)*f
-  cam.rotation.x=lerp(cam.rotation.x,-Math.atan2(43,distance)-.08,f)
-  scene.fog.density=.018-.011*f
-  beacon.position.set(-19*sin(a),3+.43*sin(3*t),19*cos(a))
-  markers.forEach(({lens,road},j)=>{lens.visible=j<=n;road.visible=j<n})
- }
- const pose=(a,r=19,x=0)=>({x:-r*sin(a)-x*cos(a),y:2.18,z:r*cos(a)-x*sin(a),yaw:pi-a,pitch:.028})
  function home(){
-  if(v.weaving)return
-  v.overview=false
-  angle=s.d.stage*step;season=Math.min(3,Math.floor(s.d.stage/3))
-  flight=null;Object.assign(v.player,pose(angle))
+  const p=v.player
+  if(initial){
+   initial=false
+   const saved=d.field.pose
+   const fallback={x:-6,z:26.25,yaw:0,pitch:-.035}
+   Object.assign(p,saved&&walkable(d,saved.x,saved.z)?saved:fallback)
+   p.y=1.98+ground(d,p.x,p.z)
+  }else{
+   route=[];v.overview=false
+   const g=goal(d)
+   if(distance(g,p)<3.61)follow(g)
+   else{p.yaw=Math.atan2(p.x-g.x,p.z-g.z);p.pitch=0}
+  }
  }
- function local(){
-  const a=s.d.stage*step,p=v.player
-  return {x:-p.x*cos(a)-p.z*sin(a),r:p.z*cos(a)-p.x*sin(a)}
+ function follow(dest=goal(d)){
+  route=pathTo(d,v.player,dest)
+  v.travelling=!!route.length
+  if(v.travelling)v.overview=false
+  return v.travelling
  }
- function follow(x=0){
-  v.overview=false
-  const p=v.player,to=s.d.stage*step
-  flight={from:{...p},a:angle,to,end:pose(to,19,x),x,t:0,duration:v.reduced?.01:Math.min(4,.36+Math.abs(angle-to)*2.03)}
- }
- function move(p,x,z,d){
-  if(flight||v.weaving||rise)return
-  const r=clamp(Math.hypot(x,z),16.24,21.31)
-  angle=clamp(angle+turn(Math.atan2(-x,z)-angle),-.174,d.stage*step+.174)
-  p.x=-r*sin(angle);p.z=r*cos(angle)
- }
- function align(){
-  const {x,r}=local(),goal=s.d.p?.seal?1.8:-1.8
-  return Math.hypot(x-goal,(r-19)*.34)
- }
- function near(){
-  if(v.weaving||flight||rise||v.overview)return false
-  const {x,r}=local()
-  return Math.abs(x)<3.67&&r>15&&Math.abs(turn(v.player.yaw-pi+s.d.stage*step))<1.33
+ function move(p,x,z){
+  if(v.weaving||rise||v.overview)return
+  if(p.x===x&&p.z===z)return
+  route=[];v.travelling=false
+  stepPlayer(p,d,x,z)
  }
  function before(dt){
-  if(!flight)return
-  const h=flight,p=v.player,a=clamp(h.t+=dt/h.duration,0,1),f=a*a*(3-2*a)
-  angle=lerp(h.a,h.to,f)
-  const pos=pose(angle)
-  const end=pose(h.to),start=pose(h.a)
-  for(const k of ['x','z'])p[k]=pos[k]+lerp(h.from[k]-start[k],h.end[k]-end[k],f)
-  p.yaw=pos.yaw+(1-f)*turn(h.from.yaw-start.yaw)
-  p.pitch=lerp(h.from.pitch,h.end.pitch,f)
-  if(a>=1){Object.assign(p,h.end);flight=null}
- }
- animate((t,d,dt)=>{
-  const n=v.weaving?12:d.stage,c=Math.min(3,Math.floor(n/3))
-  season=lerp(season,c,Math.min(1,dt*3))
-  if(!v.weaving)survey(dt,n,t)
-  air(t,v.weaving?pi:angle,season)
-  sparks(t);atlas.rotation.set(.31*t,.13*t,.2);core.rotation.y=t*.28
-  const active=near()
-  if(last!==n){
-   key.color.set(colors[c]);last=n
+  const p=v.player
+  if(route.length&&!rise&&!v.overview){
+   const goal=route[0],len=distance(p,goal)
+   const r=Math.min(1,dt*7.9/Math.max(.001,len))
+   const yaw=len>2.3||route.length>1?Math.atan2(p.x-goal.x,p.z-goal.z):goal.yaw
+   p.yaw+=turn(yaw-p.yaw)*Math.min(1,dt*7)
+   p.pitch=lerp(p.pitch,-.09,Math.min(1,dt*6))
+   // Follow the checked segment as a line. Axis sliding at a cliff corner
+   // could otherwise discard a waypoint before the character reached it.
+   const x=r===1?goal.x:p.x+(goal.x-p.x)*r,z=r===1?goal.z:p.z+(goal.z-p.z)*r
+   if(!walkable(d,x,z)){route=[];v.travelling=false;return}
+   p.x=x;p.z=z;p.y=ground(d,x,z)+1.98
+   if(r===1){
+    route.shift()
+    if(!route.length){p.yaw=goal.yaw;p.pitch=goal.kind==='fault'?-.14:goal.kind?-.23:.041}
+   }
   }
+  v.travelling=!!route.length
+  d.field.pose={x:p.x,z:p.z,yaw:p.yaw,pitch:p.pitch}
+ }
+ function near(o=goal(d)){
+  if(v.weaving||route.length||rise||v.overview)return false
+  const p=v.player
+  if(o.kind&&o.kind!=='fault'){
+   const z=o.z-2*cos(o.yaw)
+   return Math.hypot(p.x-o.x,p.z-z)<4.9&&Math.abs(turn(p.yaw-Math.atan2(p.x-o.x,p.z-z)))<1.13
+  }
+  return distance(p,o)<(o.kind?3.14:2.96)&&Math.abs(turn(p.yaw-o.yaw))<.98
+ }
+ function align(){
+  const o=sites[4],p=v.player,side=1.8*(d.p?.seal?1:-1)
+  return Math.hypot(p.x-o.x-side*cos(o.yaw),p.z-o.z+side*sin(o.yaw))
+ }
+ function sidestep(dir){
+  const {x,z,yaw}=sites[4],p=v.player
+  const step=clamp(Math.round(((p.x-x)*cos(yaw)-(p.z-z)*sin(yaw))/.6+dir)*.6,-2.4,2.4)
+  follow({x:x+step*cos(yaw),z:z-step*sin(yaw),yaw})
+ }
+ animate((t,state,dt)=>{
+  const n=v.weaving?12:d.stage,c=Math.min(3,Math.floor(n/3))
+  const p=v.player
+  const district=p.z>27?3:p.x>15&&p.z<20?2:p.z<-3&&p.x>=-14&&p.x<=16?1:p.x<-14?0:c
+  season=lerp(season,v.weaving?3:district,Math.min(1,dt*2))
+  if(!v.weaving)survey(dt,t)
+  else map.visible=false
+  air(t,pi,season)
+  change(d,dt,t)
+  sparks(t);atlas.rotation.set(.31*t,.13*t,.2);heart.rotation.y=.1*t
+  const goalNow=n<12?goal(d):null
+  key.color.set(colors[c])
   if(n<12)banks[n].light.getWorldPosition(key.position)
   else key.position.set(0,4,4)
-  for(const [j,b] of banks.entries()){
-   const here=n===j,won=here&&d.won,p=here?d.p:d.past?.[j]||b.initial
-   const link=links[j],target=j<n?0:-4.35
-   link.position.y=link.userData.init?lerp(link.position.y,target,Math.min(1,dt*6)):target
-   link.userData.init=true
-   b.veil.visible=j>n;b.device.visible=j<=n
-   const mounted=j<n&&b.socket
-   if(mounted&&b.prize.parent!==b.socket){
-    b.socket.add(b.prize)
-    b.prize.scale.setScalar(.31)
-   }
-   b.prize.visible=won||!!mounted
-   b.prize.position.set(0,(mounted?.41:2.36)+.047*sin(t*2),mounted?0:1.44)
-   b.prize.rotation.y=.37*sin(t)
-   b.device.scale.setScalar(lerp(b.device.scale.x,won?.001:1,Math.min(1,dt*6)))
-   b.device.position.y=lerp(b.device.position.y,won?.57:2.29,Math.min(1,dt*6))
-   const close=Math.abs(turn(angle-j*step))<1.14
-   b.bank.visible=close||rise>0||v.weaving||Math.abs(turn(v.player.yaw+angle))<1.32
-   if(j<=n&&b.bank.visible)b.update(t,p,dt,here?d.hold:0)
-   for(const ctl of b.controls)ctl.disabled=!active||!here||won!==(ctl===b.collect)||ctl.blocked
+  v.focus=null
+  v.requirement=''
+  for(const {o,control,model} of props){
+   const i=o.i,used=o.kind==='key'&&d.field.keys[i]||o.kind==='trace'&&s.mem?.includes(i)||o.kind==='fault'&&opened(d,i)
+   if(o.kind==='fault'&&!used&&o!==goalNow&&near(o))v.requirement=o.label+'　·　需要「'+gifts[3*i+1]+'」'
+   model.visible=!used
+   control.disabled=!!used||o.kind==='fault'||!near(o)
+   if(!control.disabled&&(!v.focus||distance(o,p)<distance(v.focus,p)))v.focus=o
   }
-  if(v.weaving)loomTicks.forEach(f=>f(t,d,dt))
+  for(const [j,b] of banks.entries()){
+   const active=goalNow===b.o,won=active&&d.won
+   if(!active&&j>=n&&near(b.o)){
+    const need=j===n?goalNow.label:gifts[j-1]
+    v.requirement=b.o.label+'　·　需要「'+need+'」'
+   }
+   const close=distance(p,b.o)<34||rise>0
+   b.beacon.visible=active
+   b.device.visible=close
+   b.prize.visible=won
+   b.prize.position.y=2.36+.047*sin(t*2);b.prize.rotation.y=.37*sin(t)
+   b.device.scale.setScalar(lerp(b.device.scale.x,won?.001:1,Math.min(1,dt*6)))
+   const ready=active&&near()
+   if(close)b.update(t,j===n?d.p:d.past?.[j]||b.initial,dt,j===n?d.hold:0)
+   for(const ctl of b.controls)ctl.disabled=!ready||won!==(ctl===b.collect)||ctl.blocked
+  }
+  if(v.weaving)loomTicks.forEach(f=>f(t,state,dt))
  })
- Object.assign(v,{loomRoot:center,homeRing:home,moveRing:move,follow,near,align,before,startLoom,
-  sidestep:dir=>follow(clamp(Math.round(local().x/.6+dir)*.6,-3,3))})
+ Object.assign(v,{loomRoot:center,homeField:home,moveField:move,follow,near,align,before,startLoom,mapWalk,sidestep,
+  stop:()=>{route=[];v.travelling=false}})
  if(s.k==='weave')startLoom()
 }

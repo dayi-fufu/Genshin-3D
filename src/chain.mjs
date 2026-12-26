@@ -29,11 +29,17 @@ export function trial(done=0){
  const stage=Math.max(0,Math.min(4,done))*3
  return {stage,bag:gifts.slice(0,stage),past:[],p:first(stage),age:0,hints:0,hold:0,won:false}
 }
+export const spells=[[0],[0,1],[2,0,1],[2,0,1]]
+function ready(d){
+ if(!valid(d)||d.stage===12)return false
+ const f=d.field,i=Math.floor(d.stage/3)
+ return !f||f.notes[i]&&f.keys[i]&&(d.stage%3!==2||f.paths[i]===spells[i].length)
+}
 export function valid(d){
  return Number.isInteger(d.stage)&&d.stage>=0&&d.stage<=12&&d.bag?.length===d.stage&&d.bag.every((g,i)=>g===gifts[i])
 }
 export function collect(d){
- if(!valid(d)||!d.won||d.stage>=12)return false
+ if(!ready(d)||!d.won)return false
  d.past[d.stage]=d.p
  d.bag.push(gifts[d.stage++])
  Object.assign(d,{p:first(d.stage),age:0,hints:0,hold:0,won:false})
@@ -41,7 +47,7 @@ export function collect(d){
 }
 export function status(d){
  const {stage:n,p}=d
- if(d.won)return '取走「'+gifts[n]+'」，唤醒下一座神坛'
+ if(d.won)return '取走「'+gifts[n]+'」，'+(n===11?'唤醒命运的织机':'继续探索')
  switch(n){
  case 0:return ['黄昏','正午','破晓'][p.era]+'　·　已锁定 '+p.locks.length+' / 3'
  case 1:return ['钟响前','钟响时','五百年后'][p.era]+'　·　已锚定 '+p.locks.length+' / 3'
@@ -60,7 +66,7 @@ export function status(d){
 // Only the active physical station may change state. Rejections leave all supplies intact.
 export function operate(d,id,alignment=Infinity,duration=0){
  const {stage:n,p}=d
- if(!valid(d)||!p||d.won)return
+ if(!ready(d)||!p||d.won)return
  const i=Number(id),hit=max=>Number.isInteger(i)&&i>=0&&i<max
  const win=()=>{d.won=true;return {win:true}}
  const ok=message=>({message}),no=error=>({error})

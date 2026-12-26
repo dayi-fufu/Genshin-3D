@@ -106,7 +106,7 @@ export function createView(s,tex){
   prev.scene.background?.dispose?.()
  }
  const base=k==='hub'?(garden??=createWorld(tex.horizon)):k in board?createTrial(board[k],tex[['sanctum','fold','grove'][board[k]]].clone()):null
- const scene=base?.scene||new T.Scene(),cam=base?.cam||new T.PerspectiveCamera(40,1,.05,155)
+ const scene=base?.scene||new T.Scene(),cam=base?.cam||new T.PerspectiveCamera(40,1,.05,320)
  const root=base?.root||group(scene),pin=(id,o,label,cls='slot',r=.63)=>pins.push({id,o,label,cls,r})
  const animate=f=>ticks.push(f)
  const v={tex,root,scene,cam,pin,animate,ch,pins,walk,base}
@@ -132,7 +132,7 @@ export function createView(s,tex){
  let initialised=false
  function home(){
   if(v.weaving){yaw=pitch=0;return}
-  if(v.homeRing){v.player=player;v.homeRing();return}
+  if(v.homeField){v.player=player;v.homeField();return}
   if(k==='kingdom'&&initialised&&!s.d.trip&&s.d.step<3){warp(player,district(player.x,player.z));return}
   yaw=pitch=0
   Object.assign(player,{x:0,z:k==='hub'?11.45:k==='vine'?8.91:k==='spring'?8.3:8.6,y:2,yaw:0,pitch:k==='hub'?.05:k==='vine'?.086:-.04})
@@ -159,6 +159,7 @@ export function createView(s,tex){
   }
  }
  function tilt(x,y){
+  if(v.overview)return
   if(royal(k)&&(s.d.trip||s.d.step===3||k==='fall'&&s.d.age<12))return
   if(v.weaving){yaw=T.MathUtils.clamp(yaw+x*.006,-.98,.98);pitch=T.MathUtils.clamp(pitch+y*.005,-.51,.51)}
   else if(walk){player.yaw-=x*.004;player.pitch=T.MathUtils.clamp(player.pitch-y*.003,-.84,.8)}
@@ -169,7 +170,7 @@ export function createView(s,tex){
   const p=player
   let u=p.x+dx*cos(p.yaw)+dz*sin(p.yaw),z=p.z+dz*cos(p.yaw)-dx*sin(p.yaw)
   const limit=T.MathUtils.clamp
-  if(v.moveRing)v.moveRing(p,u,z,d)
+  if(v.moveField)v.moveField(p,u,z,d)
   else if(k==='kingdom')moveCity(p,u,z)
   else if(k==='fall'){
    p.z=limit(z,-3.93,15.45);p.x=limit(u,-2.78,2.78);p.y=streetHeight(p.z)

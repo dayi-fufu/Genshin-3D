@@ -1,3 +1,4 @@
+import {goal,searching,records,casts,spells,powers,invoke,directions,districts,distance,fieldObjects,opened} from './field.mjs'
 import {trial as beginTrial,first,gifts,operate,collect,valid,stations,status} from './chain.mjs'
 import {destinations,district,rememberCity,warp} from './city-map.js'
 import {atlas,cityDialog} from './atlas.js'
@@ -160,7 +161,7 @@ function watch(dt){
 }
 function objective(){
  const {k,c,d}=s
- if(k==='sanctuary')return [gods[c]+'　·　'+names[c]+'　　 '+String(d.stage+1).padStart(2,'0')+' / 12',stations[d.stage][0]]
+ if(k==='sanctuary')return [gods[c]+'　·　'+names[c]+'　　 '+String(d.stage+1).padStart(2,'0')+' / 12',goal(d).label]
  if(royal(k))return mission(k,d)
  if(k==='night')return d.mode==='pull'?['第三更　·　黑日过载','收线']:['hold','cut'].includes(d.mode)?['第四更　·　黑日塔','按住黑日盘，守住最后一座塔']:[d.wave<3?'第一更　·　点灯':'第二更　·　四门俱亮','牵线，护住四门']
  if(k==='judge')return ['序章　·　诸神的审判','展开世界的经纬图']
@@ -218,7 +219,7 @@ function render(){
  let extra=''
  if(k==='sanctuary'){
   document.body.style.setProperty('--aura',colors[c])
-  extra='<aside class="ringBrief"><p>'+stations[d.stage][1]+'</p>'+b('god','✧　'+(gifts[d.stage-1]||'世界的经纬图')+'　›','charm')+(s.mem.includes(c)?'':b('memory','故国的记忆','charm'))+b('survey','俯瞰全庭','charm')+'</aside>'+
+  extra='<aside class="ringBrief"><p>'+directions(d)+'</p>'+b('pouch','✧　行囊与线索','charm')+b('survey','俯瞰 · M','charm')+'</aside><aside class="mapHint">金色标示你的位置，青圈标示目标区域。点击地面步行前往。</aside>'+
   '<div class="tools">'+circle('hint','星光指引','hint')+circle('undo','撤回 · Z','undo')+circle('reset','重置本节 · R','reset')+'</div>'
  }
  if(k==='kingdom'&&!d.trip&&d.step<3)extra='<aside class="quarter"><span id="borough"></span><span id="streetTip"></span></aside>'
@@ -285,14 +286,7 @@ function updatePins(){
    if(talk.textContent!==caption)talk.textContent=caption
   }
  }
- if(k==='sanctuary'){
-  ui.classList.toggle('surveying',!!view.overview)
-  const label=view.overview?'回到机关':'俯瞰全庭'
-  const survey=ui.querySelector('[data-act=survey]')
-  if(survey.textContent!==label)survey.textContent=label
-  for(const el of ui.querySelectorAll('.foot [data-act^="m"]'))el.disabled=!view.near()
- }
- if(k==='sanctuary'&&$('#alignment'))$('#alignment').textContent=Math.round(100*Math.max(0,1-view.align()/5))+'%'
+ if(k==='sanctuary')updateField(d)
  const linesByScene={midnight:'伊斯塔露　「'+ask[0]+'」',border:'阿斯莫代　「'+ask[1]+'」',script:'莱茵多特　「'+ask[2]+'」',farewell:'老骑士　「'+ask[3]+'」',freeze:'「苹果，刚摘的苹果！」　孩子又跑过了喷泉。',wall:'「殿下，风怎么停了？」',oath:'「我们永远忠于您，永远。」',old:'「苹果，刚摘的苹果！」',spring:d.flower?'荧　「我也不知道。你想去看看吗？」':'「这里叫什么？山的那边又是什么地方？」',vine:d.crossed?'水从根回到叶，第一朵花落了下来。':''}
  let cap=!d.silence?linesByScene[k]||'':''
  if(royal(k)&&prefs.sub)cap=sceneLine(k,d)
@@ -359,17 +353,56 @@ function playMove(a,auto=false){
 function stationAction(a,duration=0){
  const d=s.d,n=d.stage
  if(!valid(d))return
- if(a==='focus'){view.follow();return}
- if(a==='survey'){view.overview=!view.overview;return}
+ const target=goal(d),i=Math.floor(n/3)
+ if(a==='guide'){close();view.follow();return}
+ if(a==='focus'){
+  if(searching(d)&&!view.near()&&!view.travelling){stationAction('hint');return}
+  if(view.travelling)view.stop()
+  else if(!view.follow())msg('这里没有通路，按 M 查看地形。')
+  return
+ }
+ if(a==='survey'){view.stop();view.overview=!view.overview;return}
+ if(a==='pouch'){
+  dialog(orn('世界的经纬图')+'<h2>行囊与线索</h2>'+records.map(([title,where,place,item,clue],j)=>'<div class="noteCard"><h3>'+districts[j]+'　·　'+(d.field.keys[j]?item:'未取得器物')+'</h3><p>'+(d.field.notes[j]?title+'　'+clue+'<br>'+item+'在'+place+'。':'线索在'+where+'。')+'</p></div>').join('')+'<p>已获信物　'+(d.bag.join(' · ')||'暂无')+'</p>'+row(b('god','聆听神谕'),light('close','继续探索')));return
+ }
+ const obj=fieldObjects.find(p=>p.id===a)
+ if(obj&&obj.kind!=='fault'){
+  if(!view.near(obj))return
+  const j=obj.i,[name,,place,item,clue]=records[j]
+  if(obj.kind==='note'){
+   d.field.notes[j]=true
+   dialog(orn(districts[j])+'<h2>'+name+'</h2><p>'+clue+'</p><p>「'+item+'」就藏在'+place+'。</p>'+light('close','记入行囊'))
+  }else if(obj.kind==='key'){
+   if(d.field.keys[j])return
+   d.field.keys[j]=true
+   msg('拾取「'+item+'」　·　已放入行囊')
+  }else{
+   if(!s.mem.includes(j))s.mem.push(j)
+   dialog(orn('故国的记忆')+'<h2>'+memories[j][0]+'</h2><p>'+memories[j][1]+'</p>'+light('close','收录至手记'))
+  }
+  ding(587,1.18);save();render();return
+ }
+ if(a.startsWith('cast-')){
+  if(!view.near()||target.kind!=='fault')return
+  const result=invoke(d,i,Number(a.slice(5)))
+  if(!result)return
+  ding(result.error?104:284,1.34)
+  msg(result.error||result.message,3.2)
+  if(opened(d,i)){d.hints=0;ding(524,1.76)}
+  save();render();return
+ }
+ if(target.kind&&a==='hint'){
+  dialog(orn(districts[i])+'<h2>'+target.label+'</h2><p>'+directions(d)+'</p><p>'+(target.kind==='fault'?records[i][4]:'按 M 俯瞰，青色圆圈标出搜索范围。走近发光的物件，点击名称或按 E 调查。')+'</p>'+row(b('guide','带我过去'),light('close','自己寻找')));return
+ }
  if(a==='god'){
-  const i=Math.floor(n/3)
-  portrait(i,titles[i],oracle[i],light('close','回到神坛'));return
+  portrait(i,titles[i],oracle[i],light('close','继续探索'));return
  }
  if(a==='hint'){
   d.hints=Math.min(3,d.hints+1);save()
   dialog(orn('星光指引　·　'+numeral[d.hints-1])+'<h2>'+stations[n][0]+'</h2><p>'+stations[n][1+d.hints]+'</p>'+row(d.hints<3?b('hint','再给一点提示'):'',light('close','继续探索')));return
  }
  if(a==='undo'||a==='reset'){
+  if(target.kind||!view.near())return
   if(a==='undo'&&!history.length){msg('本节还没有可撤回的动作。');return}
   stopVoice();toast.classList.remove('on')
   if(a==='reset'){history=[];view.home()}
@@ -377,7 +410,7 @@ function stationAction(a,duration=0){
   d.won=false;d.hold=0
   save();render();return
  }
- if(!view.near()){msg('循光归位后即可操作。');return}
+ if(target.kind||!view.near())return
  const prefix='m'+n+'-'
  if(!a.startsWith(prefix))return
  const id=a.slice(prefix.length)
@@ -391,9 +424,9 @@ function stationAction(a,duration=0){
   if(n%3===2&&!s.log.includes(god))s.log.push(god)
   if(d.stage===12){
    s.k='weave';s.d={...init('weave'),past:d.past};view.startLoom();view.home()
-  }else view.follow()
+  }
   ding(523,1.8);save();render();mix(prefs,s,false)
-  if(n%3===2)portrait(god,'获得认可　·　'+gifts[n],['你让午夜过去了。听，孩子的脚步终于越过了喷泉。','你为远行的人留下了出口。愿风也能把他们送回家。','你让它活了下来，也把选择的权利留给了它。','辛苦了，荧。如今你可以记住他们，也可以让他们离去。'][god]+'\n'+detail[god],light('close',n===11?'展开世界的经纬图':'走过浮桥'))
+  if(n%3===2)portrait(god,'获得认可　·　'+gifts[n],['你让午夜过去了。听，孩子的脚步终于越过了喷泉。','你为远行的人留下了出口。愿风也能把他们送回家。','你让它活了下来，也把选择的权利留给了它。','辛苦了，荧。如今你可以记住他们，也可以让他们离去。'][god]+'\n'+detail[god],light('close',n===11?'展开世界的经纬图':'继续探索'))
   else msg('已取得「'+gifts[n]+'」',1.55)
   return
  }
@@ -409,6 +442,30 @@ function stationAction(a,duration=0){
  if(result.win&&(n===2||n===11))speech(n===2?'B08':'B19')
  save();render()
 }
+function updateField(d){
+ const g=goal(d),p=view.player,near=view.near(),c=Math.floor(d.stage/3)
+ const replace=(sel,text)=>{const el=$(sel);if(el.textContent!==text)el.textContent=text}
+ ui.classList.toggle('surveying',!!view.overview)
+ replace('[data-act=survey]',view.overview?'返回地面':'俯瞰 · M')
+ replace('[data-act=focus]',view.travelling?'停止行走':near?'回正':searching(d)?'搜寻提示':'引路')
+ replace('.ringBrief p',near&&!g.kind?stations[d.stage][1]:directions(d))
+ const obj=view.focus
+ $('#fieldUse').hidden=!obj||near&&!g.kind
+ if(obj)replace('#fieldUse',(obj.kind==='key'?'拾取':'调查')+' · E')
+ $('#stationControls').hidden=!near
+ $('.ringStatus').hidden=!near
+ $('#bearing').hidden=near
+ if(!near){
+  const delta=p.yaw-Math.atan2(p.x-g.x,p.z-g.z)
+  $('#bearing i').hidden=searching(d)
+  $('#bearing i').style.transform='rotate('+delta+'rad)'
+  const bearing=g.label+'　'+Math.ceil(distance(g,p))+' m'
+  const guidance=distance(g,p)<8?'附近有微光　·　靠近调查':'寻找「'+g.label+'」　·　拖动环视'
+  replace('#bearing span',view.requirement||(searching(d)?guidance:bearing))
+ }
+ if(g.kind==='fault'&&near)replace('.ringStatus',powers[c]+'　·　'+d.field.paths[c]+' / '+spells[c].length)
+ if($('#alignment'))replace('#alignment',Math.round(100*Math.max(0,1-view.align()/5))+'%')
+}
 function stationFoot(d){
  const n=d.stage
  const action=(id,label)=>light('m'+n+'-'+id,label)
@@ -418,7 +475,9 @@ function stationFoot(d){
   if(n===4)controls=b('m4-left','向左')+action('seal','拓印')+b('m4-right','向右')
   if(n===10)controls=action('sail','摇铃渡河')
  }
- return '<div class="ringStatus">'+status(d)+(n===4&&!d.won?'<strong id="alignment"></strong>':'')+'</div><div class="row">'+controls+b('focus','循光归位')+'</div>'
+ const g=goal(d)
+ if(g.kind)controls=g.kind==='fault'?casts[g.i].map((name,j)=>light('cast-'+j,name)).join(''):''
+ return '<div id="bearing"><i>↑</i> <span></span></div><div class="ringStatus">'+(g.kind?'':status(d))+(n===4&&!d.won?'<strong id="alignment"></strong>':'')+'</div><div class="row"><div id="stationControls">'+controls+'</div><button class="light" id="fieldUse" data-act="interact" hidden></button>'+b('focus','引路')+'</div>'
 }
 function act(a){
  const {k,d,c}=s
@@ -481,11 +540,11 @@ function act(a){
  }
  if(a==='book'){journal();return}
  if(a==='gallery'||a.startsWith('pic')){gallery(a==='gallery'?4:+a.slice(-1));return}
+ if(k==='sanctuary'){stationAction(a==='interact'?(view.focus?.id||''):a);return}
  if(a==='memory'){
   if(!s.mem.includes(c))s.mem.push(c)
   save();render();dialog(orn('故国的记忆')+'<h2>'+memories[c][0]+'</h2><p>'+memories[c][1]+'</p>'+light('close','收录至手记'));return
  }
- if(k==='sanctuary'){stationAction(a);return}
  if(a==='repeatIntro'){say('B01',prefs);return}
  if(a==='repeatPlea'){say(['B02','B03'],prefs,true);return}
  if(a==='read'||/^read\d/.test(a)){story(+a.slice(4));return}
@@ -633,6 +692,7 @@ window.addEventListener('pointerup',e=>{
  const {id,cell,x,y,start,button}=drag,duration=id==='m11-release'?(performance.now()-drag.wall)/1000:now-start,dist=Math.hypot(x-e.clientX,y-e.clientY)
  const to=pinAt(e.clientX,e.clientY)
  cancel()
+ if(id==='look'&&view.overview&&dist<13){if(!view.mapWalk(x,y))msg('此处暂时无法抵达。');return}
  if(id==='look'||id==='stick')return
  if(id==='board'){
   if(cell>=0)act('cell'+cell+(button===2?'r':''))
@@ -678,6 +738,7 @@ window.addEventListener('keydown',e=>{
  if(k==='h')view.home()
  if(k==='z')act('undo')
  if(k==='r')act('reset')
+ if(k==='m'&&s.k==='sanctuary')act('survey')
  if(k==='m'&&s.k==='kingdom')act('atlas')
  if(k==='e'&&s.k==='kingdom'){
   if(view.focus)act('greet')
@@ -686,10 +747,13 @@ window.addEventListener('keydown',e=>{
  }
  if(k==='e'&&s.k==='fall')act('depart')
  if(k==='e'&&s.k==='sanctuary'){
-  const p=view.pins.filter(o=>o.visible).sort((a,b)=>Math.abs(a.x-innerWidth/2)-Math.abs(b.x-innerWidth/2))[0]
+  if(view.overview){act('survey');return}
+  if(view.focus&&!$('#fieldUse').hidden){act('interact');return}
+  const p=view.pins.filter(o=>o.visible&&o.cls!=='label').sort((a,b)=>Math.abs(a.x-innerWidth/2)-Math.abs(b.x-innerWidth/2))[0]
   if(p?.id==='m11-release')msg('按住空格两秒再松开。')
   else if(p)keyboardPin(p.id)
-  else view.follow()
+  else if(searching(s.d))act('hint')
+  else view.home()
  }
  if(k==='e'&&s.k==='hub')enter(s.done)
  if(k==='f'||'wasd'.includes(k)||k.startsWith('arrow'))keys.add(k)
@@ -787,7 +851,7 @@ function update(dt){
   let dx=n('d')-n('a'),dz=n('s')-n('w')+n('arrowdown')-n('arrowup')
   if(drag?.id==='stick'){dx=(drag.u-drag.x)/36;dz=(drag.v-drag.y)/36}
   if(d.autoWalk){view.player.yaw=0;view.player.pitch=.07;dz=-.66;dx=0}
-  const speed=dt*3.72/Math.max(1,Math.hypot(dx,dz))
+  const speed=dt*(k==='sanctuary'?6.1:3.72)/Math.max(1,Math.hypot(dx,dz))
   if(d.to){
    let p=view.player
    p.yaw=0;p.pitch=.06;p.x*=.87;p.z=Math.max(d.to,p.z-dt*2.67)
@@ -813,7 +877,7 @@ function draw(dt){
  view.reduced=prefs.reduced
  view.tick(t,s.d,prefs.reduced?1:dt,hover)
  if(view.walk){
-  const state=s.k==='sanctuary'?s.d.stage*2+Number(s.d.won):s.k==='fall'?Math.min(12,Math.floor(s.d.age)):(s.d.era||0)+(s.d.grown?4:0)+(s.d.growth>=1?8:0)
+  const state=s.k==='sanctuary'?s.d.stage*10+s.d.field.paths[Math.floor(s.d.stage/3)]+(s.d.won?4:0):s.k==='fall'?Math.min(12,Math.floor(s.d.age)):(s.d.era||0)+(s.d.grown?4:0)+(s.d.growth>=1?8:0)
   if(view.shadowState!==state){renderer.shadowMap.needsUpdate=true;view.shadowState=state}
  }
  renderer.render(view.scene,view.cam)
@@ -849,7 +913,7 @@ async function boot(){
  advanceLoad('正在构建三维场景')
  await paint()
  if(s.pilgrim&&(steps[s.k]||s.k==='prize')){s.k='hub';s.d=init('hub');s.c=4;delete s.resume}
- if(!s.pilgrim&&(s.k==='hub'||steps[s.k]||s.k==='prize'||s.k==='sanctuary'&&!valid(s.d))){
+ if(!s.pilgrim&&(s.k==='hub'||steps[s.k]||s.k==='prize'||s.k==='sanctuary'&&(!valid(s.d)||s.d.stage===12))){
   if(s.k==='prize')s.done=Math.max(s.done,s.c+1)
   delete s.resume
   s.c=s.done;s.k=s.done===4?'weave':'sanctuary'

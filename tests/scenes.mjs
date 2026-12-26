@@ -96,20 +96,64 @@ for(let k of ['kingdom','fall','night','judge','hub',...Object.keys(steps),'priz
  console.log(k,v.pins.filter(p=>p.visible).map(p=>p.id+'('+Math.round(p.x)+','+Math.round(p.y)+')').join(' '))
 }
 
-// Keep the same renderer inputs while every shore unlocks and the loom opens.
+// Travel from the first notebook to the loom without swapping scenes or cameras.
 const {trial,operate,collect}=await import('../src/chain.mjs')
 const {default:actions}=await import('./sequence.cjs')
 const s={k:'sanctuary',c:0,d:trial(),done:0}
 const view=createView(s,new Proxy({},{get:()=>tx}))
 const {scene,cam}=view
 view.reduced=true
+const {goal,walkable:fieldStep,keys,notes,sites,faults,pathTo,spells,invoke,distance,memories}=await import('../src/field.mjs')
+const reach=(o,dt=1)=>{
+ assert.ok(view.follow(o),o.id)
+ for(let frame=0;frame<1800&&view.travelling;frame++){
+  view.tick(0,s.d,dt,-1)
+  assert.ok(fieldStep(s.d,view.player.x,view.player.z))
+ }
+ assert.ok(distance(view.player,o)<.01,JSON.stringify([o,view.player]))
+ assert.ok(view.near(o),o.id)
+}
+view.tick(0,s.d,1,-1)
+assert.deepEqual(view.focus,notes[0])
+view.overview=true
+view.tick(0,s.d,1,-1)
+const mapClick=(x,y,z)=>{
+ const xy=new Vector3(x,y,z).project(cam)
+ return view.mapWalk((xy.x+1)*innerWidth/2,(1-xy.y)*innerHeight/2)
+}
+assert.equal(mapClick(-26,4,-18),false)
+assert.ok(mapClick(-4,0,13))
+for(let i=0;i<30;i++)view.tick(0,s.d,.12,-1)
+assert.ok(distance(view.player,{x:-4,z:13})<.15)
+assert.equal(operate(s.d,'2'),undefined)
+for(let j=0;j<4;j++){
+ assert.ok(pathTo(s.d,view.player,notes[j]).length)
+ assert.ok(pathTo(s.d,view.player,keys[j]).length)
+ assert.deepEqual(pathTo(s.d,view.player,sites[3*j+2]),[])
+}
 for(const [i,moves] of actions.entries()){
- view.home()
- view.tick(i,s.d,1,-1)
- assert.ok(view.near())
- assert.equal(view.scene,scene)
- assert.equal(view.cam,cam)
- assert.ok(!view.pins.some(p=>p.visible&&(!p.id.startsWith('m'+i+'-')||p.id.endsWith('take'))))
+ const j=Math.floor(i/3)
+ if(i%3===0){
+  assert.equal(goal(s.d),notes[j])
+  reach(notes[j],.063);assert.deepEqual(view.focus,notes[j])
+  s.d.field.notes[j]=true
+  assert.equal(operate(s.d,'0'),undefined)
+  reach(keys[j],.051);assert.deepEqual(view.focus,keys[j])
+  s.d.field.keys[j]=true
+  assert.equal(invoke(s.d,j,spells[j][0]),undefined)
+ }
+ if(i%3===2){
+  assert.equal(goal(s.d),faults[j]);reach(faults[j])
+  assert.ok(invoke(s.d,j,(spells[j][0]+1)%2).error)
+  assert.deepEqual(pathTo(s.d,view.player,sites[i]),[])
+  for(const k of spells[j]){
+   assert.equal(operate(s.d,'0'),undefined)
+   assert.ok(invoke(s.d,j,k).message)
+  }
+ }
+ assert.equal(goal(s.d),sites[i]);reach(sites[i])
+ assert.equal(view.scene,scene);assert.equal(view.cam,cam)
+ assert.ok(!view.pins.some(p=>p.visible&&p.id.startsWith('m')&&(!p.id.startsWith('m'+i+'-')||p.id.endsWith('take'))))
  for(const id of moves){
   if(id==='left'||id==='right')view.sidestep(id==='left'?-1:1)
   else{
@@ -118,12 +162,13 @@ for(const [i,moves] of actions.entries()){
   }
   view.tick(i,s.d,1,-1)
  }
- assert.deepEqual(view.pins.filter(p=>p.visible).map(p=>p.id),['m'+i+'-take'])
+ assert.deepEqual(view.pins.filter(p=>p.visible&&p.id.startsWith('m')).map(p=>p.id),['m'+i+'-take'])
  assert(collect(s.d))
 }
+for(const o of memories)assert.ok(pathTo(s.d,view.player,o).length)
 s.k='weave';s.d={...init('weave'),past:s.d.past}
 view.startLoom();view.tick(20,s.d,.05,-1)
 assert.equal(view.scene,scene)
 assert.equal(view.cam,cam)
 assert.equal(view.pins.filter(p=>p.visible&&p.id.startsWith('item')).length,4)
-console.log('PASS one continuous scene, twelve gated stations, sightlines and four relics')
+console.log('PASS 3D map, field records, pickups, four terrain changes, twelve linked puzzles and loom')

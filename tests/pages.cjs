@@ -76,6 +76,19 @@ async function main(){
   assert.equal(await page.locator('#load').count(),0)
   assert.deepEqual(errors,[])
   console.log('PASS WebGL opening and first interaction')
+  if(!published){
+   // A failed request must leave a working retry action without resetting the save.
+   await page.route('**/assets/bronze.avif*',route=>route.abort(),{times:1})
+   await page.reload({waitUntil:'domcontentloaded'})
+   await page.locator('#load.failed button').waitFor()
+   assert((await page.evaluate(()=>window.loadSamples.at(-1)))<100)
+   await page.locator('#load.failed button').click()
+   await page.waitForSelector('#load',{state:'detached'})
+   assert.equal(await page.evaluate(()=>window.loadSamples.at(-1)),100)
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage['court.watch.2']).d.step),1)
+   assert.deepEqual(errors,[])
+   console.log('PASS failed texture, retry and restored save')
+  }
  }finally{
   if(browser)await browser.close()
   if(host.listening)host.close()
