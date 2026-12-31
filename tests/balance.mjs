@@ -1,9 +1,9 @@
-import {start,stats,fresh,claim,advance,discover,pass,play,legal,foes,move,combat,burn,purge} from '../src/duel/rules.mjs'
+import {start,stats,fresh,claim,advance,discover,pass,play,legal,foes,move,combat,burn,purge,GOD_SLOT} from '../src/duel/rules.mjs'
 import {pathToFileURL} from 'node:url'
 // One-ply player: prefer clean trades and lethal damage, with no knowledge of future draws.
 function copy(g){
  const b=g.fight
- return {...g,fight:{...b,hand:b.hand.slice(),pile:b.pile.slice(),log:[],reactions:[],ours:b.ours.map(c=>c&&{...c}),theirs:b.theirs.map(c=>c&&{...c})}}
+ return {...g,fight:{...b,hand:b.hand.slice(),pile:b.pile.slice(),log:[],reactions:[],summons:b.summons?.map(s=>({...s})),ours:b.ours.map(c=>c&&{...c}),theirs:b.theirs.map(c=>c&&{...c})}}
 }
 function score(g){
  const b=g.fight
@@ -14,7 +14,7 @@ function score(g){
  const value=a=>a.reduce((n,c)=>n+(c?c.atk*1.3+c.hp*.6:0),0)
  return value(b.ours)-value(b.theirs)+b.hp*.92-b.enemy*1.1+b.hand.length*.26+b.mana*.42
 }
-export function best(g,allowMove=true){
+export function best(g,allowMove=true,useSlot=true){
  let s=score(copy(g)),action
  function test(...args){
   const tmp=copy(g)
@@ -25,6 +25,22 @@ export function best(g,allowMove=true){
  for(let k=0;k<g.fight.hand.length;k++)for(const i of legal(g,k))test('play',k,i)
  if(g.fight.rot>2&&g.fight.mana&&!g.fight.purged&&(!action||g.fight.mana===1))return ['purge']
  if(allowMove&&g.fight.moves&&g.fight.mana)g.fight.ours.forEach((c,i)=>{if(c)for(let j=0;j<4;j++)if(j!==i&&(!g.fight.ours[j]||i<j))test('move',i,j)})
+ // A divine uses all five stars. Compare that commitment to the entire
+ // ordinary line, not only its very first (often cheap) play. Do not
+ // peek at the next draw: stop planning when a draw effect changes hand.
+ if(useSlot&&g.patron&&legal(g,GOD_SLOT).length){
+  const plan=copy(g)
+  let step=action
+  while(step){
+   const size=plan.fight.hand.length
+   const [kind,...args]=step
+   if(!(kind==='play'?play:kind==='move'?move:purge)(plan,...args))break
+   if(kind==='play'&&plan.fight.hand.length>=size)break
+   step=best(plan,allowMove,false)
+  }
+  s=Math.max(s,score(plan))
+  for(const i of legal(g,GOD_SLOT))test('play',GOD_SLOT,i)
+ }
  return action
 }
 export function auto(g,allowMove=true,afterTurn){

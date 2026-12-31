@@ -1,4 +1,5 @@
-import {combat,inflict,clearMarks} from './elements.mjs'
+import {divines,divine,heal,hurt,bringGod,prepareGods,expireFields,summon,logEffect} from './divine.mjs'
+import {combat,inflict,clearMarks,copyField} from './elements.mjs'
 import {tactics,reserveLane,respond} from './tactics.mjs'
 export {combat}
 // Numeric ids correspond to the scene layers in illustration.js.
@@ -36,7 +37,9 @@ export const cards = [
  ['空壳破阵',3,3,4,'裂甲','#cf9eff']
 ].map(([name,cost,atk,hp,skill,color],id)=>({id,name,cost,atk,hp,skill,color}))
 
+cards.push(...divines)
 export const effects={
+ ...Object.fromEntries(divines.map(c=>[c.skill,c.text])),
  轻羽:'只需 1 点星辉。适合突击空路。',
  突袭:'登场时，对正前方的敌军造成 1 点伤害。',
  坚守:'每次受到的伤害若大于 1，减免 1 点。',
@@ -156,15 +159,17 @@ export function start(g,aid=false){
 function deploy(b,ours,i,c,g){
  const mine=ours?b.ours:b.theirs,other=ours?b.theirs:b.ours
  mine[i]=c
+ if(ours)c.maxHp=c.hp
  const strike=(j,n)=>inflict(b,ours?0:1,j,n,c)
  const key=ours?'rot':'foeRot'
  const consume=n=>{const k=Math.min(b[key],n);b[key]-=k;return k}
+ if(ours&&divine(c.id))return bringGod(b,c,i,strike)
  switch(c.skill){
   case '蚀牙':b[key]++;break
   case '狂噬':b[key]+=2;break
   case '净旗':{
    const aid=consume(2)*2
-   if(ours)b.hp=Math.min(b.max,b.hp+aid)
+   if(ours)heal(b,aid)
    else b.enemy=Math.min(b.target,b.enemy+aid)
    break
   }
@@ -173,16 +178,16 @@ function deploy(b,ours,i,c,g){
   case '裂甲':b[key]++;strike(i,1);break
   case '突袭':strike(i,1);break
   case '复苏':
-   if(ours)b.hp=Math.min(b.max,b.hp+3)
+   if(ours)heal(b,3)
    else b.enemy=Math.min(b.target,b.enemy+3)
    break
   case '落雷':other.forEach((_,j)=>strike(j,1));break
   case '霜缚':if(other[i])other[i].frozen=true;break
   case '回溯':b.mana+=2;draw(g,1);break
   case '引路':if(ours)draw(g,1);break
-  case '繁生':mine.forEach(o=>{if(o&&o!==c){o.atk++;o.hp+=2}});break
+  case '繁生':mine.forEach(o=>{if(o&&o!==c){o.atk++;o.maxHp=(o.maxHp??o.hp)+2;o.hp+=2}});break
   case '引渡':other[i]=null;break
-  case '花信':b.hp=Math.min(b.max,b.hp+2);break
+  case '花信':heal(b,2);break
   case '补给':draw(g,1);b.mana++;break
   case '锻火':strike(i,2);break
   case '连锁':for(let j=i-1;j<=i+1;j++)strike(j,2);break
@@ -227,7 +232,10 @@ function plan(g,t){
 }
 export function restoreQueue(g){
  const b=g.fight
- if(!b||b.queue)return
+ if(!b)return
+ // Older saves predate team healing and tracked only current hit points.
+ for(const c of b.ours)if(c&&c.maxHp==null)c.maxHp=Math.max(c.hp,stats(c).hp)
+ if(b.queue)return
  Object.assign(b,{rot:0,foeRot:0,purged:false,queue:Array(4).fill(null)})
  if(g.phase==='play')plan(g,b.turn+1)
 }
@@ -239,7 +247,7 @@ function arrive(g){
  }else{
   if(s===5||(s===8&&t%4===0)){b.ours.unshift(b.ours.pop());note(b,'移界 · 我方阵列右移一格')}
   if(s===6)b.theirs.forEach(c=>{if(c)c.hp++})
-  if((s===3&&t%2)||(s===8&&t%4===0)){b.hp-=2;note(b,boss.skill+' · 我方生命 −2')}
+  if((s===3&&t%2)||(s===8&&t%4===0)){hurt(b,1,2);note(b,boss.skill+' · 主将受击 2')}
   if(boss.abyss&&!(t%3)){b.rot++;note(b,'裂隙蔓延 · 侵蚀 +1')}
   if(finish(g))return
  }
@@ -260,21 +268,27 @@ function arrive(g){
  }
  if(!b.nail||t<b.convoy.length)plan(g,t+1)
 }
+// An independent slot keeps the starter deck, draws and seven-card cap intact.
+export const GOD_SLOT=99
+export const cardAt=(g,k)=>k===GOD_SLOT
+ ?(!g.fight.divine&&divine(g.patron)?entry(g.patron):null):g.fight.hand[k]
 export function legal(g,k){
  if(g.phase!=='play')return []
- const b=g.fight,v=b.hand[k]
+ const b=g.fight,v=cardAt(g,k)
+ if(divine(v?.id)&&b.divine)return []
  if(!v||cards[v.id].cost>b.mana)return []
  const spell=!cards[v.id].hp
  return (spell?b.theirs:b.ours).flatMap((c,i)=>!!c===spell?[i]:[])
 }
 export function play(g,k,i){
  if(!legal(g,k).includes(i))return false
- const b=g.fight,c=stats(b.hand.splice(k,1)[0])
+ const b=g.fight,c=stats(cardAt(g,k))
+ if(k!==GOD_SLOT)b.hand.splice(k,1)
  b.reactions=[];b.mana-=c.cost
  if(c.hp)deploy(b,true,i,c,g)
  else{
-  inflict(b,0,i,c.atk,c)
-  if(c.skill==='崩解')b.enemy-=2
+  inflict(b,0,i,c.atk+(summon(b,31)?1:0),c)
+  if(c.skill==='崩解')hurt(b,0,2)
   if(c.skill==='潮汐')draw(g,1)
   if(c.skill==='灼蚀')b.rot+=2
  }
@@ -291,24 +305,16 @@ export function rewind(g){
 }
 export function move(g,a,z){
  const b=g.fight
- if(g.phase!=='play'||!b.moves||b.mana<1||a===z||![a,z].every(i=>Number.isInteger(i)&&i>=0&&i<4)||!b.ours[a])return false
+ if(g.phase!=='play'||!b.moves||(!b.wind&&b.mana<1)||a===z||![a,z].every(i=>Number.isInteger(i)&&i>=0&&i<4)||!b.ours[a])return false
  const other=b.ours[z]
  b.ours[z]=b.ours[a];b.ours[a]=other
- b.moves--;b.mana--
- note(b,(other?'换位':'移动')+' · '+(a+1)+'路 '+(other?'↔':'→')+' '+(z+1)+'路 · 星辉 −1')
+ b.moves--;if(!b.wind)b.mana--
+ note(b,(other?'换位':'移动')+' · '+(a+1)+'路 '+(other?'↔':'→')+' '+(z+1)+'路 · '+(b.wind?'风域免费':'星辉 −1'))
  return true
 }
 export function forecast(g){
- const b=g.fight
- const reactions=[]
- const result=combat({...b,reactions,log:null,ours:b.ours.map(c=>c&&{...c}),theirs:b.theirs.map(c=>c&&{...c})})
- result.reactions=reactions
- if(!b.nail&&result.give>=b.enemy)return result
- if(g.stage===7&&result.fallen)result.take++
- result.take+=burn(b.rot)
- if(b.nail)result.take+=judgment(b,result.give)
- else result.give+=burn(b.foeRot)
- return result
+ const sim={...g.fight,...copyField(g.fight)}
+ return {...settle(sim,g.stage),reactions:sim.reactions}
 }
 export const burn=rot=>Math.max(0,(rot||0)-2)
 export const judgment=(b,give)=>Math.max(0,Math.floor(b.turn/2)-Math.floor((b.target-b.enemy+give)/4))
@@ -317,40 +323,52 @@ export function purge(g){
  if(g.phase!=='play'||!b.rot||b.purged||b.mana<1)return false
  const layers=Math.min(2,b.rot)
  const healed=b.nail?Math.min(b.max-b.hp,layers*2):0
- b.mana--;b.rot-=layers;b.purged=true;b.hp+=healed
+ b.mana--;b.rot-=layers;b.purged=true;heal(b,healed)
  note(b,'净化 · 侵蚀 −'+layers+(healed?' · 生命 +'+healed:''))
  return true
+}
+// The preview and live resolution must consume the same summons, shields
+// and one-shot effects, including damage outside of direct combat.
+function settle(b,stage){
+ const hp=b.hp,enemy=b.enemy,result=combat(b)
+ if(!b.nail&&b.enemy<=0){
+  logEffect(b,'击破 · 敌方 −'+result.give)
+  return result
+ }
+ if(stage===7&&result.fallen){hurt(b,1,1);logEffect(b,'挽歌 · 主将受击 1')}
+ const backlash=burn(b.rot),scorch=b.nail?0:burn(b.foeRot)
+ hurt(b,1,backlash);hurt(b,0,scorch)
+ if(backlash||scorch)logEffect(b,'侵蚀反噬 · 我方 '+backlash+'　敌方 '+scorch)
+ if(b.nail){
+  result.blow=judgment(b,0)
+  hurt(b,1,result.blow)
+ }
+ result.take=hp-b.hp;result.give=enemy-b.enemy
+ expireFields(b)
+ return result
 }
 export function pass(g){
  if(g.phase!=='play')return
  const b=g.fight
  b.reactions=[]
  delete b.orders
- const result=combat(b)
- if(!b.nail&&b.enemy<=0){
-  note(b,'先攻击破 · 敌方 −'+result.give)
-  finish(g);return result
- }
- if(g.stage===7&&result.fallen){b.hp--;result.take++;note(b,'挽歌 · 我方生命 −1')}
- const backlash=burn(b.rot),scorch=b.nail?0:burn(b.foeRot)
- b.hp-=backlash;b.enemy-=scorch;result.take+=backlash;result.give+=scorch
- if(backlash||scorch)note(b,'侵蚀反噬 · 我方 −'+backlash+'　敌方 −'+scorch)
+ const result=settle(b,g.stage)
  if(b.nail){
-  const blow=judgment(b,0)
-  b.hp-=blow;result.take+=blow
+  const blow=result.blow
   b.saved.push(b.convoy[b.saved.length])
   note(b,'判罚 −'+blow+' · 已护送 '+b.saved.length+' 人')
   b.enemy=b.target
  }
- note(b,'交锋 · '+(b.nail?'削减钉势':'敌方 −')+result.give+'　我方 −'+result.take)
+ note(b,'交锋 · '+(b.nail?'削减钉势':'敌方 −')+result.give+'　我方 '+(result.take<0?'＋':'−')+Math.abs(result.take))
  if(finish(g))return result
  b.turn++;b.purged=false
  if(b.turn>12){
   const damage=b.turn-12
-  b.hp-=damage;b.enemy-=damage;note(b,'星夜将尽 · 双方生命 −'+damage)
+  hurt(b,1,damage);hurt(b,0,damage);note(b,'星夜将尽 · 双方生命 −'+damage)
   if(finish(g))return result
  }
  b.cap=Math.min(5,2+b.turn);b.mana=b.cap;b.moves=1
+ prepareGods(b)
  draw(g,2)
  arrive(g)
  return result

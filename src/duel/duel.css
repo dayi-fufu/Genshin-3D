@@ -167,3 +167,41 @@ h2 small{margin-left:.42em;letter-spacing:.07em;font-size:1.71cqh;color:#d8bc89}
 .intent strong{font-size:1.14em}
 .intent span{display:block;font-size:.94em;line-height:1.65;color:#fff0d3}
 .intent span:first-of-type{border-top:1px solid #c7a36b66;padding-top:.45em;margin-top:.5em}
+.altar{position:absolute;left:3%;top:27%;text-align:left;min-width:15cqw;font-size:min(1.88cqh,1.24cqw);background:linear-gradient(120deg,#1a2e40f5,#0c121ff7);border:var(--line);border-radius:.65cqh;box-shadow:inset 0 0 0 .28cqh #10131b;padding:1.1cqh 1.5cqh}
+.altar em{display:flex;align-items:center;gap:.5em;font-style:normal;letter-spacing:.1em;color:#ffe8b5;font-weight:700}
+.altar small{display:block;font-size:.9em;margin:.38em 0;color:#c1d8eb}
+.altar span:not(.glyph-name){display:flex;justify-content:space-between;gap:1em;padding:.27em 0;border-top:1px solid #dac99d40;line-height:1.3;font-size:.91em}
+.altar span b{color:#afece9}.altar.ready{border-color:#ffe295;box-shadow:0 0 2cqh #ebac486e,inset 0 0 1.3em #ffc35b20}
+.altar.ready small{color:#ffe098}
+#info:not(:empty){z-index:3}.detail:has(p){max-height:40cqh;overflow:auto}.detail p{font-size:1.79cqh}
+.panel.gods{width:min(124cqh,94cqw);background:radial-gradient(ellipse at 14% 0,#30475a,#101e2c 60%,#0a101f)}
+.pantheon{display:grid;grid-template-columns:1.86fr 1fr;align-items:center;gap:3.5cqh;margin:2cqh auto}
+.godGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.6cqh}
+.godGrid .card{width:100%;margin:0;opacity:.82;position:relative}
+.godGrid .card.chosenGod,.godGrid .card:hover{opacity:1;transform:translateY(-.35cqh);filter:drop-shadow(0 0 .8cqh #ffe198b3)}
+.chosenGod:after{content:"";position:absolute;inset:-.36cqh;border-radius:1.3cqh;box-shadow:0 0 0 .25cqh #ffe7a7;pointer-events:none}
+.pantheon article{border-left:var(--line);padding-left:3cqh}
+.pantheon article h3{color:var(--accent);font-size:3.9cqh;letter-spacing:.14em;margin:1cqh 0}
+.pantheon article p{font:1.96cqh/1.65 "PingFang SC","Microsoft YaHei",sans-serif;margin:1.35cqh 0 2.4cqh}
+.pantheon article small{display:block;margin-top:1.25cqh}
+.statusStrip{display:flex;justify-content:center;flex-wrap:wrap;border-top:var(--line);margin-top:2cqh;padding-top:1.7cqh;gap:1.2cqh}
+.statusStrip span{font-size:1.95cqh;background:#0b141b;padding:.5em 1em;border-radius:.25em}
+.cutscene{position:absolute;inset:0;z-index:60;background:radial-gradient(ellipse,#192c41,#030812 72%);display:grid;place-items:center;isolation:isolate}
+.cutscene video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cutscene:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;box-shadow:inset 0 0 13cqh #03081491}
+.cutscene button{position:absolute;right:3.1%;top:5%;z-index:2;padding:.54em 1.42em;background:#0a1428c9;border:1px solid #ffefb8ae;border-radius:2em;color:#fff1c7;letter-spacing:.1em;font-size:2.35cqh}
+.cutscene aside{position:absolute;left:5.3%;bottom:11%;text-shadow:0 .15em .6em #000;z-index:2;padding:1.8cqh 7cqh 1.8cqh 3cqh;border-left:.4cqh solid var(--accent);background:linear-gradient(90deg,#051126d6,transparent);animation:reveal 3.9s both}
+.cutscene small,.cutscene strong{display:block;color:var(--accent);font-size:2.3cqh;letter-spacing:.24em}
+.cutscene strong{color:white;font-size:4.6cqh;letter-spacing:.14em;margin-top:.4cqh}
+.cutscene i{position:absolute;bottom:0;left:0;width:100%;height:.42cqh;transform:scaleX(0);transform-origin:left;background:var(--accent);box-shadow:0 0 1.4cqh var(--accent);z-index:2}
+@keyframes reveal{0%{opacity:0;transform:translateX(-3cqh)}16%,77%{opacity:1;transform:none}100%{opacity:0}}
+.still .cutscene aside{animation:none}
+.impactFx{pointer-events:none;position:absolute;width:0;height:0;z-index:2;mix-blend-mode:screen}
+.impactFx i{position:absolute;left:0;top:0;background:currentColor;box-shadow:0 0 .65cqh currentColor;border-radius:50%}
+.impactFx .ring{width:15cqh;height:15cqh;background:radial-gradient(closest-side,#fff,transparent 84%);border:.32cqh solid currentColor;box-shadow:0 0 2cqh currentColor,inset 0 0 2cqh currentColor}
+.impactFx .slash{width:22cqh;height:.57cqh;background:white;box-shadow:0 0 .78cqh .23cqh currentColor}
+.impactFx .fragment{width:.84cqh;height:1.5cqh;border-radius:.1cqh;clip-path:polygon(0 0,100% 28%,7% 100%)}
+.impactFx .spark{width:.28cqh;height:2.4cqh}
+.impact{z-index:4;-webkit-text-stroke:.065cqh #431905}
+.impact.reaction{-webkit-text-stroke:0}
+#shell:has(#overlay:not([hidden])) #messages{display:none}

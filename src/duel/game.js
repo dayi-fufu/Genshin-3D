@@ -1,16 +1,20 @@
+import {cutscene} from './cutscene.js'
+import {divine} from './divine.mjs'
+import {element} from './elements.mjs'
 import {toggleScreen,screenEvents,screenKey} from '../controls.js'
 import {face,initArt,prepareGlyphs} from './paint.js'
-import {fresh,start,play,move,pass,stats,legal,claim,advance,swap,discover,rewind,purge,restoreQueue} from './rules.mjs'
+import {fresh,start,play,move,pass,stats,legal,claim,advance,swap,discover,rewind,purge,restoreQueue,GOD_SLOT,cardAt} from './rules.mjs'
 import {initial,melody,turn} from './locks.mjs'
 import {hud,roomHud,panel,detail,drawFaces,button,icon} from './ui.js'
 import {illustration} from './illustration.js'
 import {table} from './table.js'
-import {startAudio,mix,ding} from '../sound.js'
+import {startAudio,mix,ding,clashSound} from '../sound.js'
 
 let root=document,dom,overlay,shell,messages,bridge,active=false
 const $=s=>root.querySelector(s)
 const key='court.duel.1',assets=window.art,images={}
 let g,scene,view=-2,pick=-1,moving=-1,info=null,menu='',tab=0,busy=false,hint=false,playing=false,flash=-1
+let screening=false
 let timer,soundStarted=false,sequence=0,drag,ignore=0
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 function toast(txt,ms=2100){
@@ -24,7 +28,7 @@ function save(){
 }
 function sync(){
  if(!active)return
- if(soundStarted)mix({fx:48,music:31},{k:'duel',d:{}},g.muted||document.hidden)
+ if(soundStarted)mix(bridge?.prefs??{fx:48,music:31},{k:'duel',d:{}},screening||g.muted||document.hidden)
 }
 function audio(){
  if(!soundStarted){startAudio();soundStarted=true;sync()}
@@ -32,7 +36,7 @@ function audio(){
 const tone=(freq=560,len=.18)=>{if(!g.muted)ding(freq,len,.12)}
 const resetPick=()=>{pick=-1;moving=-1;info=null}
 function targets(){
- if(pick>=0)return legal(g,pick).map(i=>stats(g.fight.hand[pick]).hp?4+i:i)
+ if(pick>=0)return legal(g,pick).map(i=>stats(cardAt(g,pick)).hp?4+i:i)
  if(moving>=0)return g.fight.ours.flatMap((c,i)=>i===moving?[]:[4+i])
  return []
 }
@@ -64,7 +68,7 @@ function close(){
  resetPick();render()
 }
 function choose(k){
- const v=g.fight.hand[k]
+ const v=cardAt(g,k)
  if(!v)return
  if(k===pick){resetPick();render();return}
  resetPick();info=stats(v)
@@ -72,6 +76,31 @@ function choose(k){
  else if(!legal(g,k).length)toast(info.hp?'我方没有空位':'没有可选的敌军')
  else {pick=k;tone(470)}
  render()
+}
+async function putCard(k,i){
+ const b=g.fight,c=stats(cardAt(g,k)),god=divine(c.id)
+ const hp=b.theirs.map(t=>t?.hp||0)
+ if(!play(g,k,i))return
+ resetPick();save()
+ if(god){
+  busy=true;screening=true;dom.inert=true;sync()
+  messages.classList.remove('visible')
+  scene.pause(true)
+  let ok=false
+  try{
+   ok=await cutscene(shell,god,assets.cutins[god.clip],g.muted,bridge?.prefs?.voice)
+  }catch(err){
+   console.warn('神明演出未能启动',err)
+  }finally{
+   screening=false;busy=false;scene.pause(false);sync()
+  }
+  if(!ok)toast('演出加载失败 · 神明已登场')
+ }else if(!g.muted)clashSound('place')
+ render()
+ const hits=hp.map((v,j)=>({i:j,tag:element(c),n:v-(b.theirs[j]?.hp||0),broken:v>0&&!b.theirs[j]})).filter(h=>h.n>0)
+ if(god)scene.hits([{i,place:true,tag:god.tag}],1,'divine')
+ if(hits.length)scene.hits(hits,0,b.reactions.length?'reaction':'impact')
+ scene.react(b.reactions)
 }
 function press(i){
  if(busy||menu)return
@@ -82,8 +111,7 @@ function press(i){
  if(i>8)return act('forecast')
  const b=g.fight
  if(pick>=0&&targets().includes(i)){
-  play(g,pick,i%4);tone(660,.32)
-  resetPick();save();render();scene.react(b.reactions);return
+  putCard(pick,i%4);return
  }
  if(moving>=0&&i>=4&&move(g,moving,i-4)){
   resetPick();tone(420);save();render();toast(b.log[0][1],1150);return
@@ -95,7 +123,7 @@ function press(i){
    resetPick();info=c
    if(i>=4){
     if(!b.moves)toast('本轮已调位')
-    else if(!b.mana)toast('移动或交换需要 1 点星辉')
+    else if(!b.wind&&!b.mana)toast('移动或交换需要 1 点星辉')
     else moving=i-4
    }
   }
@@ -105,9 +133,9 @@ function press(i){
 }
 async function endTurn(){
  if(g.phase!=='play'||busy)return
- busy=true;resetPick();tone(154,.38)
+ busy=true;resetPick()
  dom.inert=true
- const {take,give,lanes}=pass(g)
+ const {take,give,lanes,echoes}=pass(g)
  save()
  if(g.fight.nail)bridge.progress()
  for(const side of [0,1]){
@@ -115,12 +143,19 @@ async function endTurn(){
   $('#hint').textContent=side?'敌方反击':'我方先攻'
   scene.strike(side?0:1,lanes)
   if(!g.reduced)await sleep(165)
-  tone(side?90:183,.32)
   scene.impact(lanes,side)
   scene.react(g.fight.reactions,side+1)
-  if(!g.reduced)await sleep(170)
+  if(!g.reduced)await sleep(216)
  }
- if(g.phase==='play'&&!g.fight.nail&&(give||take))toast('上轮交锋　敌方 '+(give?'−'+give:0)+'　我方 '+(take?'−'+take:0),950)
+ if(echoes.length){
+  $('#hint').textContent='召唤物结算'
+  const strikes=echoes.filter(e=>!e.heal&&!e.swap).map(e=>({...e,tag:element(e)}))
+  if(strikes.length)scene.hits(strikes)
+  for(const e of echoes)if(e.heal)scene.hits([e],1)
+  scene.react(g.fight.reactions,3)
+  if(!g.reduced)await sleep(275)
+ }
+ if(g.phase==='play'&&!g.fight.nail&&(give||take))toast('上轮交锋　敌方 '+(give?'−'+give:0)+'　我方 '+(take<0?'+'+(-take):take?'−'+take:0),950)
  busy=false;scene.release();render()
  scene.react(g.fight.reactions)
 }
@@ -166,6 +201,15 @@ function act(action){
  if(busy)return
  const [id,param]=action.split(':'),i=Number(param)
  switch(id){
+  case 'gods':resetPick();menu='gods';tab=0;break
+  case 'inspect':if(divine(i))tab=i;break
+  case 'invoke':{
+   if(g.phase!=='play'||g.fight.divine||!divine(i))return
+   g.patron=i;menu='';save()
+   if(g.fight.mana>=5)choose(GOD_SLOT)
+   else{render();toast(divine(i).name+'已就位 · 需要 5 星辉')}
+   return
+  }
   case 'purge':
    if(purge(g)){resetPick();tone(638);save();toast(g.fight.log[0][1])}
    else toast('净化需要 1 点星辉，每回合限一次')
@@ -269,18 +313,19 @@ function events(){
   if(e.key==='Escape'){close();return}
   if(menu)return
   if(e.key===' '){e.preventDefault();if(view===-2)endTurn();return}
+  if(e.key.toLowerCase()==='g'&&view===-2){act('gods');return}
   if(e.key.toLowerCase()==='e'){if(g.contract)act('foe');else if(view===-2)setView(-1);else close();return}
   const i=Number(e.key)-1
   if(!Number.isInteger(i)||i<0||i>8)return
   if(view===-1&&i<4)site(i)
   else if(view>=0){if(i<[3,9,9,4][view])puzzle(i)}
-  else if(pick!==-1||moving!==-1){if(i<4)press((pick>=0&&!stats(g.fight.hand[pick]).hp?0:4)+i)}
+  else if(pick!==-1||moving!==-1){if(i<4)press((pick>=0&&!stats(cardAt(g,pick)).hp?0:4)+i)}
   else if(e.shiftKey&&i<4)press(4+i)
   else choose(i)
  })
 }
 export async function prepareArt(tex={}){
- await Promise.all(['dawn','horizon','moon','sanctum','grove','fold','hand','girl','table','capital','citizens','lumine','istaroth','asmoday','rhinedottir','ronova',...Object.keys(assets).filter(id=>id.startsWith('void'))].map(async key=>{
+ await Promise.all(['dawn','horizon','moon','sanctum','grove','fold','hand','girl','table','capital','citizens','lumine','istaroth','asmoday','rhinedottir','ronova',...Object.keys(assets).filter(id=>id.startsWith('void')||id.startsWith('patron'))].map(async key=>{
   if(tex[key]){images[key]=tex[key].image;return}
   const img=new Image();img.src=assets[key];await img.decode()
   images[key]=img

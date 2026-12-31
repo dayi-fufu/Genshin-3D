@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {add,group,mesh,box,cyl,ring,sphere,glow,mat,star,bake,pi,sin,cos,motes} from '../model.js'
+import {clashSound} from '../sound.js'
 import {ink as elementInk} from './elements.mjs'
 import {face,inlay} from './paint.js'
 import {chamber} from './chamber.js'
@@ -182,15 +183,21 @@ export function table(canvas,images,press){
    const wave=sin(time*9+i*12)*.08+cos(time*16+i)*.053
    aura.material.opacity=.69+wave;wick.rotation.z=wave;wick.scale.y=1+wave
   })
-  for(const {card,x,z,s,i,arrival,offset} of slots)if(card.visible){
+  for(const {card,x,z,s,i,arrival,offset,hit=0} of slots)if(card.visible){
    const u=g.reduced?1:Math.min(1,Math.max(0,(t-arrival)/310))
    const slide=offset?0:(1-u)**2
    const arc=offset?sin(pi*u):0
    card.position.x=x+offset*(1-u*u*(3-2*u))
-   const strike=s!==attacking||g.reduced||!strikes[i]?.[s?'x':'y']?0:Math.max(0,1-Math.abs(t-hitAt-160)/160)
-   card.position.z=z+(s?1:-1)*(slide*.96-strike*.57)
-   card.position.y=.045+slide*.46+strike*.32+arc*(offset>0 ? .24 : .56)
-   card.rotation.x=(s?1:-1)*(slide*.28-strike*.21)
+   const dt=t-hitAt
+   // Wind up, lunge, hold contact briefly, then recover.
+   const strike=s!==attacking||g.reduced||!strikes[i]?.[s?'x':'y']?0:
+    dt<72?-.17*sin(pi*Math.max(0,dt)/72):dt<158?((dt-72)/86)**2:
+    dt<209?1:Math.max(0,1-(dt-209)/160)**2
+   const recoil=g.reduced?0:Math.max(0,1-(t-hit)/208)
+   card.position.z=z+(s?1:-1)*(slide*.96-strike*1.36+recoil*.29)
+   card.position.y=.045+slide*.46+Math.max(0,strike)*.55+arc*(offset>0 ? .24 : .56)+recoil*.18
+   card.rotation.x=(s?1:-1)*(slide*.28-strike*.34+recoil*.22)
+   card.rotation.z=recoil*sin((t-hit)*.067)*.08
   }
   renderer.render(scene,camera)
  })
@@ -209,17 +216,67 @@ export function table(canvas,images,press){
   for(const {side,i,tag,text,step:phase} of events)if(phase===step)
    float(slots[side*4+i],text,'reaction',elementInk[tag])
  }
- function impact(lanes,side){
-  for(const slot of slots){
-   if(slot.s!==side)continue
-   const lane=lanes[slot.i],power=side?lane.y:lane.x
-   if(!side&&lane.defeated)slot.card.visible=false
-   if(power&&!g.reduced)float(slot,'−'+power,side?'red':'')
+ function burst(slot,color,broken=false,direct=false){
+  if(g.reduced)return
+  slot.hit=performance.now()
+  const pt=new T.Vector3(slot.x,.25,slot.z).project(camera)
+  const fx=document.createElement('div')
+  fx.className='impactFx'
+  fx.style.cssText='left:'+(.5+.5*pt.x)*100+'%;top:'+(.5-.5*pt.y)*100+'%;color:'+color
+  canvas.parentElement.append(fx)
+  function piece(cls,a,z,ms){
+   const node=document.createElement('i');node.className=cls;fx.append(node)
+   node.animate([{transform:'translate(-50%,-50%) '+a,opacity:1},{transform:'translate(-50%,-50%) '+z,opacity:0}],{duration:ms,easing:'cubic-bezier(.16,.68,.35,1)',fill:'forwards'})
   }
+  piece('ring','scale(.19)','scale('+(broken||direct?1.54:1)+')',340)
+  for(const d of [28,-46])piece('slash','rotate('+d+'deg) scaleX(.15)','rotate('+d+'deg) scaleX(1.2)',240)
+  const count=broken?17:10
+  for(let k=0;k<count;k++){
+   const a='rotate('+(360*k/count+Math.random()*19)+'deg)'
+   const fragment=broken&&k%2
+   piece(fragment?'fragment':'spark',a,a+' translateY('+(6+Math.random()*10)+'cqh) rotate('+(fragment?145:0)+'deg) scale(.48)',310+Math.random()*260)
+  }
+  setTimeout(()=>fx.remove(),640)
+ }
+ function punch(force){
+  if(g.reduced)return
+  const k=Math.min(force,6)
+  canvas.animate([{transform:'scale(1.012) translate('+k+'px,-2px)'},{transform:'scale(1.016) translate(-'+k+'px,2px)'},{transform:'scale(1.006) translate(1px,-1px)'},{transform:'none'}],{duration:165})
+ }
+ function hits(list,side=0,kind='impact'){
+  let max=0,tag='',broken=false,direct=false
+  for(const h of list){
+   const slot=slots[side*4+h.i],color=elementInk[h.tag]||(side?'#ff7962':'#ffd389')
+   if(h.broken){
+    slot.card.visible=false
+    if(!h.n)burst(slot,color,true)
+   }
+   if(!h.n&&!h.heal&&!h.place)continue
+   if(h.n>max){max=h.n;tag=h.tag}
+   broken||=h.broken;direct||=h.direct
+   burst(slot,color,h.broken,h.direct)
+   if(!g.reduced&&!h.place)float(slot,h.heal?'治愈 +1':h.blocked?'护盾':(h.direct?'直击 ':'−')+h.n,side?'red':'',h.heal?'#85ffe3':color)
+  }
+  if(!max&&kind!=='divine')return
+  if(direct&&!g.reduced){
+   const bar=canvas.parentElement.querySelector(side?'.hero .health':'.enemy .health')
+   bar?.animate([{filter:'brightness(2.8)',transform:'scale(1.11)'},{transform:'translateX(-.5cqh)'},{transform:'translateX(.4cqh)'},{filter:'none',transform:'none'}],{duration:275})
+  }
+  punch(kind==='divine'?6:max)
+  if(!g.muted)clashSound(direct?'direct':kind,max,tag,broken)
+ }
+ function impact(lanes,side){
+  hits(lanes.map((lane,i)=>({
+   i,n:side?(lane.enemyDirect&&lane.lost>0?lane.lost:lane.y):lane.x,tag:side?lane.enemyTag:lane.allyTag,
+   broken:(side?lane.fell:lane.defeated)&&!!slots[side*4+i].unit&&!lane[side?'enemyDirect':'allyDirect'],
+   direct:lane[side?'enemyDirect':'allyDirect'],
+   blocked:side&&lane.enemyDirect&&!lane.lost
+  })),side,g.fight.reactions.some(r=>r.step===side+1)?'reaction':'impact')
  }
  function strike(side,lanes){
+  if(!g.muted&&!g.reduced)clashSound('swing')
   attacking=side;strikes=lanes;hitAt=performance.now();locked=true
  }
- return {update,impact,react,pause(value){paused=value;if(!paused)resize()},strike,release(){locked=false;attacking=-1},locate}
+ return {update,impact,hits,react,pause(value){paused=value;if(!paused)resize()},strike,release(){locked=false;attacking=-1},locate}
 
 }

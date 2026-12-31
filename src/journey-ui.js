@@ -1,6 +1,7 @@
 import {fullLabel} from './controls.js'
 import {people,raids,repelled,residentName} from './exodus.mjs'
 import {starters,guests,retainers,encounter,winsInCity,stationCards,rewardName} from './journey.mjs'
+import {divines,divine} from './duel/divine.mjs'
 import {tactics} from './duel/tactics.mjs'
 import {cards,stats,entry,describe} from './duel/rules.mjs'
 import {icon} from './content.js'
@@ -21,10 +22,17 @@ export const welcome=(selected,cycle)=>{
  '<div class="launch">'+btn('preview-deck','查看十张牌','inspectDeck')+main('begin',cycle>1?'第 '+cycle+' 周目　›':'携牌入城　›')+'<span>'+pick.name+'　·　10 张</span></div></section>'
 }
 export function book(g,mode,selected){
+ if(mode==='patrons'){
+  const current=divine(g.patron)||divines[0]
+  return '<section class="satchel">'+head('每局限一位 · 不占手牌','神明卡牌')+
+   '<p>点选首选神明。上桌后，点左侧神位花 5 星辉打出，也可以临场换人。</p>'+
+   '<div class="cardList godsList">'+divines.map(c=>btn('patron-'+c.id,picture(c.id,0),c===current?'trade oath':'trade')).join('')+
+   '</div><b>'+current.name+' · '+current.skill+'</b><p>'+current.text+'</p>'+main('my-deck','返回牌匣')+'</section>'
+ }
  const draft=mode==='preview',reserve=mode==='reserve'
  const list=draft?starters[selected].ids.map(id=>entry(id,Math.min(g.cycle-1,4))):reserve?g.archive:g.deck
  const top=draft?head('初始十张',starters[selected].name):head('第 '+g.cycle+' 周目 · 累计 '+g.wins+' 胜','旅行者的牌匣')
- return '<section class="satchel">'+top+(draft?'':btn('my-deck','出战 '+g.deck.length,reserve?'dark':'light')+btn('reserve','收藏 '+g.archive.length,reserve?'light':'dark')+
+ return '<section class="satchel">'+top+(draft?'':btn('my-deck','出战 '+g.deck.length,reserve?'dark':'light')+btn('reserve','收藏 '+g.archive.length,reserve?'light':'dark')+btn('patrons','神位 · '+(divine(g.patron)?.name||'八神'))+
   '<p>点牌移至'+(reserve?'出战牌组':'收藏')+'。出战至少十张，含两张费用不超过 2 的随从。</p>')+
  '<div class="cardList">'+list.map(({id,lv},i)=>{
   const c=stats({id,lv}),body=picture(id,lv)+'<p>'+describe(c)+'</p>'

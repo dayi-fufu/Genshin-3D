@@ -1,4 +1,5 @@
 import {element,ink,powerOf} from './elements.mjs'
+import {divine} from './divine.mjs'
 import {cards} from './rules.mjs'
 import {illustration} from './illustration.js'
 import {glyphs} from './element-art.mjs'
@@ -78,8 +79,24 @@ function heart(p){
  path(p,'M349 517C340 504 314 493 314 475C314 455 336 450 349 466C362 450 384 455 384 475C384 493 357 506 349 517Z','#dd4e45','#ffae84',2.5)
  path(p,'M320 480Q316 454 340 465Q327 465 320 480Z','#ffdbb2')
 }
+// Portrait windows in the unmodified video frames. Keep captions below
+// the painted area and frame each character at the same eye level.
+const crops=[
+ [435,0,555],[380,0,660],[330,0,625],[292,0,698],
+ [482,0,650],[316,0,654],[493,50,396],[350,0,645]
+]
+function godArt(p,c,gold){
+ const [x,y,w]=crops[c.clip-1]
+ p.drawImage(art['patron'+c.clip],x,y,w,w,12,12,376,376)
+ const a=p.createLinearGradient(0,140,0,380)
+ a.addColorStop(0,'#08121c00');a.addColorStop(1,c.color+'99')
+ p.fillStyle=a;p.fillRect(12,12,376,370)
+ p.strokeStyle=gold;p.lineWidth=4
+ p.beginPath();p.moveTo(20,190);p.bezierCurveTo(20,8,380,8,380,190);p.stroke()
+ for(let i=0;i<5;i++)star(p,140+i*30,309+(i-2)**2*3,10,'#ffedb1')
+}
 export function face(c,board=false){
- const key=[board,c.id,c.atk,c.hp,c.lv,c.frozen,c.aura,c.weakened].join('-')
+ const key=[board,c.id,c.atk,c.hp,c.lv,c.frozen,c.aura,c.weakened,c.fury,c.seed].join('-')
  if(portraits.has(key))return portraits.get(key)
  const result=paint(400,540,p=>{
   const spec=cards[c.id]
@@ -88,7 +105,9 @@ export function face(c,board=false){
   p.beginPath();p.roundRect(3,3,394,534,24);p.clip()
   p.fillStyle='#0a151b';p.fillRect(0,0,400,540)
   p.strokeStyle=gold;p.lineWidth=11;p.stroke()
-  illustration(p,c.id,art)
+  const god=divine(c.id)
+  if(god)godArt(p,god,gold)
+  else illustration(p,c.id,art)
   p.fillStyle=gradient(p,400,'#07132355','#06132100','#06132100','#06132100','#06132100','#04111efc')
   p.fillRect(14,14,372,386)
   p.fillStyle=gradient(p,530,'#111723','#122334','#0a1b26','#0b141d')
@@ -103,11 +122,15 @@ export function face(c,board=false){
   }else star(p,62,394,12,c.color)
   star(p,338,394,12,c.color)
   title(p,tag?218:200,396,c.name,50,'#fff3cb',tag?202:241)
+  if(god){
+   path(p,'M84 308H316L342 330L316 352H84L58 330Z','#0b1322ee',gold,3)
+   title(p,200,332,god.title+' · '+god.skill,29,god.color,231)
+  }
   if(spec.hp){
    sword(p);heart(p)
    title(p,111,481,powerOf(c),67,c.weakened?'#c5abff':'#ffdf91',67)
    title(p,287,481,c.hp,67,c.hp<spec.hp?'#ff8880':'#fff4db',62)
-   title(p,200,483,c.frozen?'冻结':c.weakened?'超导':c.skill,39,c.frozen?'#94eeff':c.weakened?'#c5abff':c.color,93)
+   title(p,200,483,c.frozen?'冻结':c.weakened?'超导':god?.short||c.skill,39,c.frozen?'#94eeff':c.weakened?'#c5abff':c.color,93)
   }else title(p,200,482,'术法 · '+c.atk+' 伤害',43,c.color,305)
   if(!board)crystal(p,c.cost)
   if(c.lv) {
@@ -115,6 +138,10 @@ export function face(c,board=false){
    title(p,345,47,'+'+c.lv,43,'#ffdfa1')
   }
   if(c.frozen){p.fillStyle='#7edcff66';p.fillRect(16,18,368,337);title(p,200,185,'✧',130,'white')}
+  if(board&&(c.seed||c.fury)){
+   path(p,'M235 24H382V88H235L214 56Z','#0c1725',gold,3)
+   title(p,304,57,c.seed?'蕴种 '+c.seed:'战意 '+c.fury,36,c.seed?'#c4ff95':c.color,142)
+  }
   if(board&&c.aura){
    path(p,'M12 16H94V91L53 111L12 91Z','#091521',ink[c.aura],5)
    emblem(p,c.aura,53,57,64)

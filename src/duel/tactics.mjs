@@ -1,4 +1,4 @@
-import {combat,inflict,powerOf} from './elements.mjs'
+import {combat,inflict,powerOf,copyField} from './elements.mjs'
 
 // Lists start on turn two. Multiple elements in one
 // slot are alternatives, never extra hits. Range is the maximum lane distance.
@@ -32,8 +32,9 @@ const clone=c=>c&&{...c}
 // Simulations only see public information. Use the real rules (including
 // player-first lethal, armor, aura consumption and adjacent damage).
 function board(b){
- return {turn:b.turn,hp:b.hp,enemy:b.enemy,target:b.target,foeRot:b.foeRot,
-  ours:b.ours.map(clone),theirs:b.theirs.map(clone),reactions:[]}
+ return {turn:b.turn,hp:b.hp,max:b.max,enemy:b.enemy,target:b.target,foeRot:b.foeRot,
+  shield:b.shield,enemyShield:b.enemyShield,mercy:b.mercy,festival:b.festival,
+  fanfare:b.fanfare,temple:b.temple,moon:b.moon,rippleTurn:b.rippleTurn,...copyField(b)}
 }
 function strength(row){
  let n=0

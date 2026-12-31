@@ -8,7 +8,8 @@ import {walkable} from '../src/city-map.js'
 import {auto} from './balance.mjs'
 import sequence from './sequence.cjs'
 const count=+process.argv[2]||6
-const records={},metrics={}
+const records={},metrics={},played={}
+const withGods=process.argv.includes('--divine')
 const rescues=J.starters.map(()=>[])
 function win(s,id){
  const g=s.journey,f=J.encounter(s,id)
@@ -27,6 +28,7 @@ function win(s,id){
   if(b.orders?.some(t=>/^敌方(移动|换位)/.test(t)))m.moves++
   m.reactions+=b.reactions.filter(e=>e.side===1).length
  })
+ if(g.fight.divine)played[g.fight.divine]=(played[g.fight.divine]||0)+1
  m.games++;m.wins+=Number(g.phase==='victory');m.turns+=g.fight.turn;m.hp+=Math.max(0,g.fight.hp)
  row[0]+=Number(g.phase==='victory');row[1]++;row[2]+=g.fight.turn
  for(let r=0;g.phase==='lost'&&r<60;r++){start(g,true);auto(g)}
@@ -70,6 +72,7 @@ function chapter(s,i){
 for(const {pose} of Object.values(J.guests))assert(walkable(...pose))
 for(let j=0;j<J.starters.length;j++)for(let seed=1;seed<=count;seed++){
  let s=J.campaign(seed*61087)
+ if(withGods)s.journey.patron=30+(seed-1+j)%8
  assert(!J.encounter(s,'vendor'))
  assert(J.chooseStarter(s,j));assert(!J.chooseStarter(s,0))
  assert.equal(s.journey.deck.length,10)
@@ -128,6 +131,10 @@ for(let j=0;j<J.starters.length;j++)for(let seed=1;seed<=count;seed++){
  assert.equal(next.journey.archive.length,s.journey.deck.length+s.journey.archive.length)
  assert.equal(next.journey.cycle,2)
  assert(J.chooseStarter(next,1));assert.equal(next.journey.deck[0].lv,1)
+}
+if(withGods){
+ console.log('神明登场次数',played)
+ if(count>=8)assert.equal(Object.keys(played).length,8)
 }
 if(process.argv[2])console.table(rescues.map((turns,i)=>({
   牌组:J.starters[i].name,最少救援:Math.min(...turns),最多救援:Math.max(...turns),

@@ -79,3 +79,62 @@ export function say(ids,p,panel=false){
  }
  play(0)
 }
+
+// One sound per volley. Reuse a short noise buffer for the air movement,
+// the wood/metal contact and debris, all routed through the FX mixer.
+let transient
+export function clashSound(kind,force=2,tag='',broken=false){
+ if(!ac||!fx||document.hidden)return
+ if(ac.state==='suspended')ac.resume().catch(()=>{})
+ if(!transient){
+  transient=ac.createBuffer(1,Math.ceil(ac.sampleRate*.55),ac.sampleRate)
+  const wave=transient.getChannelData(0)
+  for(let j=0;j<wave.length;j++)wave[j]=Math.random()*2-1
+ }
+ const now=ac.currentTime,weight=Math.min(1.35,.6+force*.11)
+ function pulse(noise,from,to,volume,length,delay=0,attack=.003){
+  const t=now+delay,src=noise?ac.createBufferSource():ac.createOscillator()
+  const env=ac.createGain()
+  env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(volume,t+attack)
+  env.gain.exponentialRampToValueAtTime(.0001,t+length)
+  env.connect(fx)
+  let filter=src
+  if(noise){
+   src.buffer=transient;filter=ac.createBiquadFilter()
+   filter.type='bandpass';filter.Q.value=.9
+   src.connect(filter)
+  }
+  filter.frequency.setValueAtTime(from,t)
+  filter.frequency.exponentialRampToValueAtTime(to,t+length*.8)
+  filter.connect(env)
+  src.start(t);src.stop(t+length+.005)
+ }
+ if(kind==='swing'){
+  pulse(true,410,4200,.28,.19,0,.108)
+  pulse(true,220,1000,.46,.17,0,.088)
+  return
+ }
+ if(kind==='place'){
+  pulse(true,3700,420,.43,.088)
+  pulse(false,238,76,.2,.12)
+  return
+ }
+ const heavy=kind==='divine'||kind==='direct'
+ pulse(false,heavy?155:205,heavy?34:52,.55*weight,heavy?.36:.21)
+ pulse(true,1250,125,.78*weight,.26)
+ pulse(true,6400,2200,.46,.081)
+ if(tag){
+  const pitch={火:680,雷:2350,冰:3880,风:1570,岩:350,水:1080,草:860}[tag]
+  pulse(true,pitch,pitch*.35,.39,.32,.018)
+  pulse(false,pitch,pitch*.74,.064,.17,.007)
+ }
+ if(broken||heavy)for(let j=0;j<5;j++){
+  const pitch=2000+Math.random()*4000
+  pulse(true,pitch,pitch*.34,.27,.15,.025+j*.034)
+  pulse(false,pitch*.54,pitch*.47,.044,.1,.028+j*.034)
+ }
+ if(kind==='reaction'||kind==='divine'){
+  pulse(true,420,4900,.42,.35,.04,.09)
+  pulse(false,122,38,.41,.4,.083)
+ }
+}

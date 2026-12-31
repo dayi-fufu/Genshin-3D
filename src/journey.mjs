@@ -201,7 +201,7 @@ export function revisit(s){
   })
  }
  if(a.rescue)g.rescue=structuredClone(a.rescue)
- g.wins=a.wins;g.losses=a.losses;g.muted=a.muted;g.reduced=a.reduced
+ g.wins=a.wins;g.losses=a.losses;g.muted=a.muted;g.reduced=a.reduced;g.patron=a.patron
  // A fork saved before the siege update has its own pre-migration journey.
  restore(next)
  return next
@@ -210,7 +210,7 @@ export function nextCycle(s){
  if(s.k!=='end')return s
  const next=campaign(),a=s.journey,g=next.journey
  // The chosen starting deck is always available, previous cards are in reserve.
- g.muted=a.muted;g.reduced=a.reduced
+ g.muted=a.muted;g.reduced=a.reduced;g.patron=a.patron
  g.cycle=a.cycle+1;g.archive=[...a.deck,...a.archive];g.wins=a.wins;g.losses=a.losses
  next.ends=s.ends
  return next

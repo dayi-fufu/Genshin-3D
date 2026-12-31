@@ -134,3 +134,5 @@ body.story .end .row{flex-wrap:wrap;margin-top:1em}
  body.defending #defense h2{font-size:1.2em}
  body.defending #defense p{font-size:.88em}
 }
+.cardList.godsList{grid-template-columns:repeat(4,1fr);max-width:41em;gap:.6em;margin:1em auto}
+.godsList .oath{outline:2px solid #ffe2a6;background:#c69b502e;box-shadow:0 0 1em #dfc4893d}

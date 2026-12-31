@@ -1,5 +1,5 @@
 // 七元素图标取自仓库的「元素图标/原始UI」，适合深色牌面与面板。
-// 逻辑仍使用「火/水/冰/雷」标签；这里只负责把标签显示为图标。
+// 逻辑使用七元素标签；这里只负责把标签显示为图标。
 import pyro from '../../元素图标/原始UI/pyro.png'
 import hydro from '../../元素图标/原始UI/hydro.png'
 import anemo from '../../元素图标/原始UI/anemo.png'

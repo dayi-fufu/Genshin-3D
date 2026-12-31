@@ -4,6 +4,7 @@ import * as Journey from './journey.mjs'
 import * as Story from './journey-ui.js'
 import {prepareArt,enterTable} from './duel/game.js'
 import {drawFaces} from './duel/ui.js'
+import {divine} from './duel/divine.mjs'
 import {swap} from './duel/rules.mjs'
 import {goal,searching,records,casts,spells,powers,invoke,directions,districts,distance,fieldObjects,opened} from './field.mjs'
 import {trial as beginTrial,first,gifts,operate,collect,valid,stations,status} from './chain.mjs'
@@ -592,7 +593,7 @@ function enterBattle(){
   if(g.fight.saved.length)ding(85,1.1,.15)
  }
  if(s.journey.fight.nail){document.body.classList.add('defending');progress()}
- enterTable(s.journey,{save,progress,exit(won){
+ enterTable(s.journey,{save,progress,prefs,exit(won){
   const k=s.k
   inBattle=false
   document.body.classList.remove('defending');defense.innerHTML=''
@@ -639,6 +640,11 @@ function journeyAct(a){
   }
  }else if(a==='roster'||a.startsWith('visit'))dialog(Story.roster(g,!!s.ring))
  else if(a==='my-deck'||a==='reserve')dialog(Story.book(g,a,selected))
+ else if(a==='patrons'||a.startsWith('patron-')){
+  const id=Number(a.slice(7))
+  if(divine(id)){g.patron=id;save()}
+  dialog(Story.book(g,'patrons'))
+ }
  else if(a.startsWith('store-')){
   const active=a[6]==='a'
   if(swap(g,active,+a.slice(7))){save();render();dialog(Story.book(g,active?'active':'reserve',selected))}

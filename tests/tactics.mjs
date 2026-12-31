@@ -67,6 +67,7 @@ assert.equal(choices(tactics(8),2).length,4)
  const g=table(),b=g.fight
  b.turn=1;b.ours[1]=unit(10);b.theirs[0]=unit(10)
  b.queue[0]=unit(11);b.queue[2]=unit(5)
+ restoreQueue(g)
  const before=structuredClone(g)
  forecast(g);forecast(g)
  assert.deepEqual(g,before)

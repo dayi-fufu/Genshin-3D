@@ -7,12 +7,12 @@ const folder=path.resolve(__dirname,'../docs')
 async function main(){
  const host=http.createServer((req,res)=>{
   const p=new URL(req.url,'http://localhost').pathname
-  if(!p.startsWith(base)||!(p===base||/^assets\/[a-z0-9]+\.(mp3|avif|jpg|webp)$/i.test(p.slice(base.length)))){
+  if(!p.startsWith(base)||!(p===base||/^assets\/[a-z0-9]+\.(mp3|avif|jpg|webp|mp4)$/i.test(p.slice(base.length)))){
    res.writeHead(404).end();return
   }
   const file=path.join(folder,p.slice(base.length)||'index.html')
   if(!fs.existsSync(file)){res.writeHead(404).end();return}
-  const mime={'.webp':'image/webp','.jpg':'image/jpeg','.avif':'image/avif','.mp3':'audio/mpeg','.html':'text/html'}
+  const mime={'.webp':'image/webp','.jpg':'image/jpeg','.avif':'image/avif','.mp3':'audio/mpeg','.mp4':'video/mp4','.html':'text/html'}
   res.setHeader('Content-Type',mime[path.extname(file)])
   res.end(fs.readFileSync(file))
  })

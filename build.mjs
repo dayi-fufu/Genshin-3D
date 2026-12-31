@@ -41,7 +41,16 @@ const license='\n<!--\n'+read('node_modules/three/LICENSE','utf8')+'\n-->'
 function game(assets){
  return template.replace('/*GAME*/',()=>('window.art='+JSON.stringify(assets)+';'+js.replaceAll('</script','<\\/script')))+license
 }
-write('四执之庭.html',game(media))
+// Use the same supplied chapters for Pages and the standalone document.
+const cuts={},urls={}
+for(let n=1;n<=8;n++){
+ const poster='patron'+n,file='divine'+n+'.mp4'
+ media[poster]='data:image/jpeg;base64,'+read('docs/assets/'+poster+'.jpg').toString('base64')
+ const bytes=read('docs/assets/'+file)
+ cuts[n]='data:video/mp4;base64,'+bytes.toString('base64')
+ urls[n]='./assets/'+file+'?v='+createHash('sha256').update(bytes).digest('hex').slice(0,12)
+}
+write('四执之庭.html',game({...media,cutins:cuts}))
 
 // GitHub Pages serves the project under /Genshin-3D/. Keep all URLs relative.
 mkdirSync('docs/assets',{recursive:true})
@@ -51,7 +60,7 @@ function publish(file,url){
  write('docs/assets/'+file,bytes)
  return './assets/'+file+'?v='+version
 }
-const online={voice:{}}
+const online={voice:{},cutins:urls}
 for(const [key,value] of Object.entries(media)){
  if(key==='voice'){
   for(const [id,clip] of Object.entries(value)){
