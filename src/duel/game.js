@@ -1,3 +1,6 @@
+import {arenaKey,takeAction} from './arena.mjs'
+import {openPractice,practiceAction} from './practice.js'
+import {workshop,reviewBar,practicePanel,replacePrompt} from './arena-ui.js'
 import {cutscene} from './cutscene.js'
 import {divine} from './divine.mjs'
 import {element} from './elements.mjs'
@@ -14,7 +17,7 @@ let root=document,dom,overlay,shell,messages,bridge,active=false
 const $=s=>root.querySelector(s)
 const key='court.duel.1',assets=window.art,images={}
 let g,scene,view=-2,pick=-1,moving=-1,info=null,menu='',tab=0,busy=false,hint=false,playing=false,flash=-1
-let screening=false
+let screening=false,arena=null
 let timer,soundStarted=false,sequence=0,drag,ignore=0
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 function toast(txt,ms=2100){
@@ -23,7 +26,7 @@ function toast(txt,ms=2100){
 }
 function save(){
  if(bridge)return bridge.save()
- try{localStorage.setItem(key,JSON.stringify(g))}
+ try{localStorage.setItem(arena?arenaKey:key,JSON.stringify(arena?arena.p:g))}
  catch{toast('无法写入本机存档，关闭页面后进度将丢失。',4500)}
 }
 function sync(){
@@ -41,6 +44,22 @@ function targets(){
  return []
 }
 function render(){
+ if(arena){
+  const {page,review}=arena
+  overlay.classList.toggle('workshop',!!page)
+  overlay.classList.toggle('review',!!review)
+  shell.classList.toggle('replaying',!!review)
+  if(page){
+   const scroll=['.catalog','.deckList','.past'].map(s=>[s,$(s)?.scrollTop])
+   dom.inert=true;dom.replaceChildren();menu='workshop';overlay.hidden=false
+   overlay.innerHTML=workshop(arena)
+   drawFaces(overlay)
+   for(const [s,top] of scroll)if(top&&$(s))$(s).scrollTop=top
+   if(arena.pending)overlay.insertAdjacentHTML('beforeend',replacePrompt())
+   return
+  }
+  if(review)menu='review'
+ }
  shell.classList.toggle('still',g.reduced)
  shell.dataset.view=view
  shell.dataset.phase=g.phase
@@ -50,11 +69,14 @@ function render(){
  if(!menu&&g.phase!=='play')menu=g.phase
  overlay.hidden=!menu;dom.inert=!!menu
  if(menu||view!==-2)messages.classList.remove('visible')
- if(menu){
+ if(arena?.review){
+  overlay.innerHTML=reviewBar(arena,g)
+ }else if(menu){
   const fixed=menu===g.phase||menu==='found'
-  overlay.innerHTML='<div class="panel '+menu+'" role="dialog" aria-modal="true">'+(fixed?'':button('close',icon('cross'),'round close','关闭'))+panel(g,menu,tab)+'</div>'
+  overlay.innerHTML='<div class="panel '+menu+'" role="dialog" aria-modal="true">'+(fixed?'':button('close',icon('cross'),'round close','关闭'))+((arena&&practicePanel(arena,g,menu))||panel(g,menu,tab))+'</div>'
   drawFaces(overlay)
  }else overlay.replaceChildren()
+ if(arena?.pending)overlay.insertAdjacentHTML('beforeend',replacePrompt())
 }
 function setView(n){
  sequence++;playing=false;flash=-1;hint=false
@@ -62,6 +84,9 @@ function setView(n){
  render()
 }
 function close(){
+ if(arena?.pending)return act('a-cancel')
+ if(arena?.review)return act('a-history')
+ if(arena?.page)return act('a-home')
  if(menu==='found')return setView(-2)
  if(menu){menu='';render();return}
  if(view!==-2)return setView(view===-1?-2:-1)
@@ -77,12 +102,14 @@ function choose(k){
  else {pick=k;tone(470)}
  render()
 }
+const actions={play,move,pass,purge}
+const perform=(kind,...args)=>arena?takeAction(arena.p,g,kind,...args):actions[kind](g,...args)
 async function putCard(k,i){
  const b=g.fight,c=stats(cardAt(g,k)),god=divine(c.id)
  const hp=b.theirs.map(t=>t?.hp||0)
- if(!play(g,k,i))return
+ if(!perform('play',k,i))return
  resetPick();save()
- if(god){
+ if(god&&!g.arena?.skipVideo){
   busy=true;screening=true;dom.inert=true;sync()
   messages.classList.remove('visible')
   scene.pause(true)
@@ -113,7 +140,7 @@ function press(i){
  if(pick>=0&&targets().includes(i)){
   putCard(pick,i%4);return
  }
- if(moving>=0&&i>=4&&move(g,moving,i-4)){
+ if(moving>=0&&i>=4&&perform('move',moving,i-4)){
   resetPick();tone(420);save();render();toast(b.log[0][1],1150);return
  }
  const c=i>=4?b.ours[i-4]:b.theirs[i]
@@ -135,7 +162,7 @@ async function endTurn(){
  if(g.phase!=='play'||busy)return
  busy=true;resetPick()
  dom.inert=true
- const {take,give,lanes,echoes}=pass(g)
+ const {take,give,lanes,echoes}=perform('pass')
  save()
  if(g.fight.nail)bridge.progress()
  for(const side of [0,1]){
@@ -197,21 +224,44 @@ function puzzle(i){
  }
  save();render()
 }
+function practice(id,param){
+ const paused=!!arena.page
+ let next
+ try{next=practiceAction(arena,g,id,param)}
+ catch(err){console.warn(err);toast('无法复现这场对局，请重新开局');return}
+ const warning=typeof next==='string'
+ if(!warning)g=next
+ if(paused!==!!arena.page)scene.pause(!!arena.page)
+ if(!arena.pending&&!['video','motion','cancel'].includes(id)&&!warning){
+  for(const el of shell.querySelectorAll('.impact,.impactFx'))el.remove()
+  resetPick();tab=0;menu='';view=-2
+  messages.classList.remove('visible')
+ }
+ save();sync();render()
+ if(warning)toast(next)
+ if(id==='filter')$('.catalog').scrollTop=0
+ if(id==='add'&&!warning)$('.deckList').scrollTop=$('.deckList').scrollHeight
+}
 function act(action){
  if(busy)return
  const [id,param]=action.split(':'),i=Number(param)
+ if(arena?.pending&&!['a-yes','a-cancel'].includes(id))return
+ if(arena&&id.startsWith('a-'))return practice(id.slice(2),param)
  switch(id){
+  case 'arena':location.search='?arena';return
   case 'gods':resetPick();menu='gods';tab=0;break
   case 'inspect':if(divine(i))tab=i;break
   case 'invoke':{
    if(g.phase!=='play'||g.fight.divine||!divine(i))return
-   g.patron=i;menu='';save()
+   g.patron=i
+   if(arena)arena.p.match.patron=i
+   menu='';save()
    if(g.fight.mana>=5)choose(GOD_SLOT)
    else{render();toast(divine(i).name+'已就位 · 需要 5 星辉')}
    return
   }
   case 'purge':
-   if(purge(g)){resetPick();tone(638);save();toast(g.fight.log[0][1])}
+   if(perform('purge')){resetPick();tone(638);save();toast(g.fight.log[0][1])}
    else toast('净化需要 1 点星辉，每回合限一次')
    break
   case 'withdraw':case 'receive':
@@ -233,7 +283,7 @@ function act(action){
   case 'back':case 'close':close();return
   case 'returnTable':setView(-2);return
   case 'full':toggleScreen(toast);return
-  case 'sound':g.muted=!g.muted;sync();save();break
+  case 'sound':g.muted=!g.muted;if(arena)arena.p.muted=g.muted;sync();save();break
   case 'motion':g.reduced=!g.reduced;save();break
   case 'classic':location.search='?classic';return
   case 'new':g=start(fresh());save();sync();setView(-2);return
@@ -249,6 +299,11 @@ function act(action){
  render()
 }
 function events(){
+ if(arena)overlay.addEventListener('input',e=>{
+  if(!e.target.matches('[data-seed]'))return
+  e.target.value=e.target.value.replace(/[^0-9]/g,'')
+  arena.p.seed=e.target.value;save()
+ })
  document.addEventListener('visibilitychange',sync)
  screenEvents(()=>{if(active&&!busy)render()})
  shell.addEventListener('pointerdown',e=>{
@@ -308,7 +363,12 @@ function events(){
  })
  document.addEventListener('keydown',e=>{
   if(active&&screenKey(e)){e.preventDefault();toggleScreen(toast);return}
-  if(!active||e.repeat||busy||e.altKey||e.metaKey||e.ctrlKey)return
+  if(!active||e.repeat||busy||e.altKey)return
+  if(e.target.matches?.('[data-seed]')&&e.key!=='Escape')return
+  if(e.metaKey||e.ctrlKey){
+   if(arena&&!menu&&e.key.toLowerCase()==='z'){e.preventDefault();act('a-undo')}
+   return
+  }
   audio()
   if(e.key==='Escape'){close();return}
   if(menu)return
@@ -335,6 +395,7 @@ export async function prepareArt(tex={}){
 }
 function setup(){
  dom=$('#hud');overlay=$('#overlay');shell=$('#shell');messages=$('#messages')
+ if(arena)for(const name of ['moon','horizon','fold','sanctum'])shell.style.setProperty('--'+name,'url("'+images[name].src+'")')
  for(const name of ['girl','citizens','lumine','istaroth','asmoday','rhinedottir','ronova'])shell.style.setProperty('--'+name,'url("'+images[name].src+'")')
  for(const n of [9,11,23,24,25,26,27,28,29,30]){
   const cv=document.createElement('canvas')
@@ -357,15 +418,21 @@ export function enterTable(state,callbacks){
  }else{root.host.hidden=false;scene.pause(false)}
  soundStarted=true;sync();render()
 }
-async function boot(){
+async function boot(practiceMode){
  active=true
+ if(practiceMode){
+  arena=openPractice();g=arena.p
+  await prepareArt()
+  setup();scene.pause(true);render()
+  return
+ }
  try{g=JSON.parse(localStorage.getItem(key))}catch{}
  if(!g?.fight||g.version!==1)g=start(fresh())
  restoreQueue(g)
  await prepareArt()
  setup();render();save()
 }
-export const solo=()=>boot().catch(err=>{
+export const solo=(practiceMode=false)=>boot(practiceMode).catch(err=>{
  console.error(err)
  $('#load').innerHTML='星室加载失败，请确认浏览器已启用硬件加速。<button>重新加载</button>'
  $('#load button').onclick=()=>location.reload()

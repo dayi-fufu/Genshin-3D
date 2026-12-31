@@ -31,12 +31,13 @@ export function convoy(g){
  const played=g.played||g.cleared
  return [...new Set([...played.filter(id=>Object.hasOwn(people,id)),...Object.keys(people)])]
 }
+export const raidFoe=id=>({...raids[id],abyss:true,rule:raids[id].rule+'每 3 回合使我方侵蚀 +1。'})
 export function assault(s,id){
  const g=s.journey
  if(!s.d.siege||s.ring)return
  const nail=id==='nail'
  if(nail&&repelled(g)!==assaultIds.length||!nail&&!Object.hasOwn(raids,id))return
- const foe=nail?{...lastStand,convoy:convoy(g)}:{...raids[id],rule:raids[id].rule+'每 3 回合使我方侵蚀 +1。'}
+ const foe=nail?{...lastStand,convoy:convoy(g)}:raidFoe(id)
  return {id,kind:nail?'最后一夜':'灾中征讨',foe:{...foe,abyss:true},item:'',card:foe.card}
 }
 export function alarm(s){

@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import {roster,profile,restoreProfile,preset,pool,deckError,validSeed,begin,takeAction,undo,replay,resumeAt} from '../src/duel/arena.mjs'
+import {GOD_SLOT,fresh,start,legal,entry,forecast} from '../src/duel/rules.mjs'
+import {divines} from '../src/duel/divine.mjs'
+import {tactics} from '../src/duel/tactics.mjs'
+import {best} from './balance.mjs'
+import {practiceAction} from '../src/duel/practice.js'
+
+const clone=p=>restoreProfile(JSON.parse(JSON.stringify(p)))
+assert.equal(Object.keys(roster).length,18)
+assert.equal(pool.length,30)
+assert.equal(roster.law.foe.hp,27)
+for(const s of ['','-1',0,1.5,'1e3',4294967296])assert(!validSeed(s))
+for(const s of ['1',4294967295])assert(validSeed(s))
+for(const i of [0,1,2,3])assert.equal(deckError(preset(i)),'')
+assert(deckError(preset(0).slice(1)))
+assert(deckError([...preset(0),entry(0)]))
+assert(deckError([...preset(0),entry(31)]))
+assert(deckError([...preset(0),entry(19,5)]))
+assert(deckError([3,3,4,5,6,6,10,11,13,15].map(id=>entry(id))))
+assert.deepEqual(restoreProfile({version:1,foe:'__proto__',deck:-1,seed:'x',custom:[{}]}),profile())
+assert.deepEqual(start(fresh(52)).fight.hand.map(c=>c.id),[0,1,2,5,6])
+const p=profile()
+p.deck=-1;p.custom=preset(3);p.seed='52';p.fullMana=true
+const g=begin(p)
+assert.equal(g.fight.mana,5)
+assert(!takeAction(p,g,'purge'))
+assert(!takeAction(p,g,'move',1,0))
+assert.equal(p.match.actions.length,0)
+const i=g.fight.hand.findIndex(c=>[23,24,27].includes(c.id))
+if(i>=0){
+ assert(takeAction(p,g,'play',i,legal(g,i)[0]))
+ assert(takeAction(p,g,'purge'))
+ assert.deepEqual(replay(p,p.match),g)
+}
+const snapshot=structuredClone(p.match.setup)
+p.custom[0].lv=4
+assert.deepEqual(p.match.setup,snapshot)
+for(const god of divines){
+ let g=begin(p)
+ g.patron=p.match.patron=god.id
+ const first=structuredClone(g)
+ assert(takeAction(p,g,'play',GOD_SLOT,1))
+ assert.deepEqual(replay(p,p.match),g)
+ g=undo(p)
+ assert.deepEqual(g,first)
+ assert(takeAction(p,g,'play',GOD_SLOT,1))
+ if(god.id===34)assert(takeAction(p,g,'move',1,0))
+ const b=structuredClone(g)
+ assert(takeAction(p,g,'pass'))
+ assert.equal(g.fight.cap,5)
+ const saved=clone(p)
+ assert.deepEqual(replay(saved,saved.match),g)
+ assert.deepEqual(undo(p),b)
+}
+let won=0,lost=0,actions=0,purges=0
+const a=profile()
+for(const [id,c] of Object.entries(roster)){
+ assert.equal(!!tactics(c.foe.stage,c),c.kind!=='居民')
+ for(let deck=0;deck<4;deck++){
+  Object.assign(a,{foe:id,deck,seed:String(10705+deck)})
+  const state=begin(a),opening=structuredClone(state)
+  assert.equal(state.fight.cap,3)
+  assert.equal(state.fight.target,c.foe.hp)
+  assert.deepEqual(replay(a,a.match),opening)
+  while(state.phase==='play'){
+   const action=best(state)||['pass']
+   const prev=structuredClone(state)
+   forecast(state)
+   assert.deepEqual(state,prev)
+   assert(takeAction(a,state,...action))
+   actions++
+   if(action[0]==='purge')purges++
+   assert.equal(state.fight.cap,Math.min(5,state.fight.turn+2))
+   if(state.phase==='play'){
+    assert(a.match.actions.length<120)
+    const saved=clone(a)
+    assert.deepEqual(replay(saved,saved.match),state)
+    assert.deepEqual(undo(saved),prev)
+   }
+  }
+  const m=a.past[0]
+  assert.equal(a.match,null)
+  assert(!takeAction(a,state,'pass'))
+  assert.equal(a.past[0],m)
+  assert.deepEqual(replay(a,m),state)
+  assert.deepEqual(replay(a,m,0),opening)
+  const saved=clone(a)
+  const fork=resumeAt(saved,m,m.actions.length-1)
+  assert.equal(fork.phase,'play')
+  assert(takeAction(saved,fork,...m.actions.at(-1)))
+  assert.deepEqual(fork,state)
+  if(m.result.won)won++;else lost++
+ }
+}
+assert.equal(a.past.length,20)
+assert(won&&lost&&purges)
+const ui={p:a,page:'history'}
+const same=practiceAction(ui,a,'repeat','1')
+assert.deepEqual(same,replay(a,a.past[1],0))
+const pending=structuredClone(a.match)
+practiceAction(ui,same,'repeat','0')
+assert(ui.pending)
+practiceAction(ui,same,'cancel')
+assert.deepEqual(a.match,pending)
+console.log('Arena: 18 opponents × 4 presets,',won,'wins,',lost,'losses,',actions,'actions replayed and checked')

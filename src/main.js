@@ -94,7 +94,7 @@ function journal(){
  dialog(orn('旅途手记')+'<h2>四执之庭</h2>'+relic.map((r,i)=>'<div class="noteCard"><h3>'+names[i]+'　·　'+(i<s.done?r:'空槽')+'</h3><p>'+titles[i]+(s.visits.includes(i)?'\n'+oracle[i]:'')+(s.log.includes(i)?'\n「'+ask[i]+'」':'')+(i<s.done?'\n'+reply[i]+'\n'+detail[i]:'')+'</p></div>').join('')+'<h3>故国的记忆</h3>'+memories.map(([n,l],i)=>'<p>'+(s.mem.includes(i)?n+'　'+l:titles[i]+'　·　尚未拾起')+'</p>').join('')+(s.k==='sanctuary'&&s.d.stage>=9||s.k==='shore'||s.k==='sort'||s.k==='send'||s.done===4?'<h3>湖畔证言</h3>'+echoes.filter((_,i)=>s.k==='sanctuary'?(s.d.stage>9||s.d.p.heard.includes(i)):s.k!=='shore'||s.d.picked.includes(i)).map(e=>'<p>'+e+'</p>').join(''):'')+'<h3>结局图鉴</h3><p>'+['永恒的坎瑞亚','未织之世'].map((x,i)=>s.ends.includes(i)?x:'未揭晓').join('　·　')+'</p>'+row(b('gallery','角色图鉴'),b('close','合上手记')))
 }
 function settings(){
- dialog(orn('四执之庭')+'<h2>设置</h2>'+Object.entries({music:'音乐',fx:'音效',voice:'对白',speed:'镜头灵敏度',scale:'文字大小'}).map(([k,n])=>'<label class="list">'+n+'<input type="range" min="'+(k==='scale'?90:k==='speed'?30:0)+'" max="'+(k==='speed'?170:k==='scale'?130:100)+'" value="'+prefs[k]+'" data-opt="'+k+'"></label>').join('')+Object.entries({bob:'行走时轻微晃动',reduced:'减少动态效果',flash:'白屏闪光',sub:'环境字幕',hd:'高清渲染'}).map(([k,n])=>'<div class="list">'+n+b('set-'+k,prefs[k]?'开启':'关闭')+'</div>').join('')+'<p>WASD 行走，Shift 疾跑。单击场景空白处或按 Q 环视，移动鼠标转向，右键或 Q 恢复指针。触屏用摇杆，推到外圈疾跑，右手滑动转向。H 回正，Alt + Enter 全屏，F 观察，J 手记，G 图鉴。键盘牵线可用 Tab 选中起点和终点，分别按回车。长按用空格。<br>对白使用内置录音。'+(stored?'进度自动保存。':'当前浏览器未允许存档。')+'</p>'+row(s.journey?b('classic','旧版冒险'):returnStory?b('backStory','返回原进度'):b('preview','回看王城兴亡')+b('trialPreview','体验四执试炼'))+row(!s.journey?b('story','命运牌旅'):'',b('duel','独立牌局'),b('full',fullLabel()),returnStory?'':b('restart','重新开始'),light('close','继续')))
+ dialog(orn('四执之庭')+'<h2>设置</h2>'+Object.entries({music:'音乐',fx:'音效',voice:'对白',speed:'镜头灵敏度',scale:'文字大小'}).map(([k,n])=>'<label class="list">'+n+'<input type="range" min="'+(k==='scale'?90:k==='speed'?30:0)+'" max="'+(k==='speed'?170:k==='scale'?130:100)+'" value="'+prefs[k]+'" data-opt="'+k+'"></label>').join('')+Object.entries({bob:'行走时轻微晃动',reduced:'减少动态效果',flash:'白屏闪光',sub:'环境字幕',hd:'高清渲染'}).map(([k,n])=>'<div class="list">'+n+b('set-'+k,prefs[k]?'开启':'关闭')+'</div>').join('')+'<p>WASD 行走，Shift 疾跑。单击场景空白处或按 Q 环视，移动鼠标转向，右键或 Q 恢复指针。触屏用摇杆，推到外圈疾跑，右手滑动转向。H 回正，Alt + Enter 全屏，F 观察，J 手记，G 图鉴。键盘牵线可用 Tab 选中起点和终点，分别按回车。长按用空格。<br>对白使用内置录音。'+(stored?'进度自动保存。':'当前浏览器未允许存档。')+'</p>'+row(s.journey?b('classic','旧版冒险'):returnStory?b('backStory','返回原进度'):b('preview','回看王城兴亡')+b('trialPreview','体验四执试炼'))+row(!s.journey?b('story','命运牌旅'):'',b('arena','纯牌对战'),b('duel','独立牌局'),b('full',fullLabel()),returnStory?'':b('restart','重新开始'),light('close','继续')))
 }
 function go(k,d=init(k)){
  look.release()
@@ -713,6 +713,7 @@ function act(a){
  if(!a||inBattle)return
  if(s.journey&&journeyAct(a))return
  if(a==='close'){close();return}
+ if(a==='arena'){save();location.search='?arena';return}
  if(['story','duel','classic','solo'].includes(a)){save();location.search=a==='story'?'':a==='classic'?'?classic':'?duel';return}
  if(a==='settings'){settings();return}
  if(a.startsWith('set-')){let opt=a.slice(4);prefs[opt]=!prefs[opt];save();resize();settings();return}

@@ -7,7 +7,11 @@ import {mkdirSync,existsSync,readFileSync as read,writeFileSync as write} from '
 // Both standalone modes remain available with their existing saves.
 const classic=read('src/index.html','utf8').split('<body>')[1].split('<script>')[0]
 const entry=`const mode=new URLSearchParams(location.search)
-if(mode.has('duel')){
+if(mode.has('arena')){
+ document.title='四执之庭 · 纯牌对战'
+ document.querySelector('#load').textContent='✦　正在准备牌桌　✦'
+ require('./src/duel/game.js').solo(true)
+}else if(mode.has('duel')){
  document.title='四执之庭 · 星夜牌局'
  require('./src/duel/game.js').solo()
 }else{
@@ -36,7 +40,7 @@ media.voice=voiceAssets()
 media.garden='data:audio/mpeg;base64,'+read('art/garden.mp3').toString('base64')
 for(let i=23;i<=30;i++)media['void'+i]='data:image/webp;base64,'+read('src/duel/abyss/void'+i+'.webp').toString('base64')
 media.table='data:image/jpeg;base64,'+read('src/duel/table.jpg').toString('base64')
-const template=read('src/duel/index.html','utf8').replace('/*STYLE*/',()=>read('src/duel/duel.css','utf8'))
+const template=read('src/duel/index.html','utf8').replace('/*STYLE*/',()=>read('src/duel/duel.css','utf8')+'\n'+read('src/duel/arena.css','utf8'))
 const license='\n<!--\n'+read('node_modules/three/LICENSE','utf8')+'\n-->'
 function game(assets){
  return template.replace('/*GAME*/',()=>('window.art='+JSON.stringify(assets)+';'+js.replaceAll('</script','<\\/script')))+license

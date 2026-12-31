@@ -46,39 +46,49 @@ export function chooseStarter(s,index){
  g.starter=index;g.deck=starters[index].ids.map(id=>entry(id,Math.min(g.cycle-1,4)))
  return true
 }
+// The same decks, health and reinforcement rules are used at the practice table.
+export function opponentData(id,i=0){
+ if(Object.hasOwn(guests,id))return guests[id]
+ if(id==='guard'+i)return {...retainers[i],title:gods[i]+'的眷属',place:districts[i],hp:[17,20,22,23][i]}
+ if(id==='god'+i)return {stage:4+i,card:12+i,place:districts[i],elite:1+i,hp:[23,25,27,29][i]}
+ if(id==='law')return {stage:8,card:22,hp:27}
+}
 export function encounter(s,id){
  const g=s.journey
  if(!g||g.starter===null||g.cleared.includes(id))return
- let data,kind,item='',i=s.done
+ let kind,item='',i=s.done
+ const data=opponentData(id,i)
  if(s.k==='kingdom'&&!Object.hasOwn(guests,id))return assault(s,id)
  if(s.k==='kingdom'&&Object.hasOwn(guests,id)){
-  data=guests[id];kind='城中牌手'
+  kind='城中牌手'
 
  }else if(s.k==='sanctuary'&&id==='guard'+i&&i<4&&goal(s.d).id==='key'+i){
   kind='执政眷属';item=records[i][3]
-  data={...retainers[i],title:gods[i]+'的眷属',place:districts[i],hp:[17,20,22,23][i]}
  }else if(s.k==='sanctuary'&&id==='god'+i&&s.d.stage===3*i+2&&s.d.won&&s.d.throne){
   kind='执政试炼';item=gifts[s.d.stage]
-  data={stage:4+i,card:12+i,place:districts[i],elite:1+i, hp:[23,25,27,29][i]}
  }else if(id==='law'&&g.route==='defy'&&(s.k==='sanctuary'||s.k==='judge')){
   const seals=4-s.done
   kind='天理终局';item='自由之证'
-  data={stage:8,card:22,hp:27+2*seals,line:seals?'你选择了让这座城自己书写明天。还有 '+seals+' 道执政封印，每道使我的生命增加 2 点。':'你连最后的封印都解开了。让我看看，凡人会如何书写明天。'}
+  data.hp+=2*seals
+  data.line=seals?'你选择了让这座城自己书写明天。还有 '+seals+' 道执政封印，每道使我的生命增加 2 点。':'你连最后的封印都解开了。让我看看，凡人会如何书写明天。'
  }else return
+ return {id,kind,foe:duelFoe(id,i,data),item,card:data.card}
+}
+export function duelFoe(id,i,data=opponentData(id,i)){
  const foe={...foes[data.stage],...data}
  if(id==='law')foe.rule=lawRule(true)
  if(id==='scholar')foe.skill='雷幕'
  if(id==='mother')foe.skill='风佑'
- if(kind==='执政眷属')foe.skill=['暴风','激流','裂境','渊火'][s.done]
+ if(id==='guard'+i)foe.skill=['暴风','激流','裂境','渊火'][i]
  if(foe.elite){
   foe.rule+='随从生命 +1。'+(foe.elite>1?'从第 5 回合起，奇数回合再增援一名铸火匠。':'')
  }
  if(id==='guard2')foe.rule='每轮开始时，你的阵列右移一格。从第 2 回合起，除 3 的倍数回合外，每轮增援裂隙刃。'
  if(id==='guard3')foe.rule='每次交锋后，若有你的随从阵亡，你的主将失去 1 点生命。偶数回合增援裂隙刃。'
- if(data.stage===3&&kind==='执政眷属'){
+ if(id==='guard1'){
   foe.rule='第 3 回合起，奇数回合对你的主将造成 2 点伤害。偶数回合增援铸火匠。'
  }
- return {id,kind,foe,item,card:data.card}
+ return foe
 }
 export function challenge(s,id){
  const g=s.journey,duel=encounter(s,id)

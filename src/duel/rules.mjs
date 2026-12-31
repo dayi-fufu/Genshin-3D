@@ -134,7 +134,8 @@ export function start(g,aid=false){
  g.fight={turn:1,max,hp:max,target,enemy:target,mana:3,cap:3,hand:[],pile:[],ours:Array(4).fill(null),theirs:Array(4).fill(null),moves:1,log:[],wave:0,aid}
  const b=g.fight
  // A curated tutorial hand, then seeded shuffles with a cheap unit guarantee.
- if(!g.wins&&!g.losses)b.pile=g.deck.slice()
+ if(g.arena?.fullMana)b.mana=b.cap=5
+ if(!g.arena&&!g.wins&&!g.losses)b.pile=g.deck.slice()
  else{
   b.pile=shuffle(g,g.deck)
   const j=b.pile.findIndex(c=>cards[c.id].cost<=2&&cards[c.id].hp)
@@ -367,7 +368,7 @@ export function pass(g){
   hurt(b,1,damage);hurt(b,0,damage);note(b,'星夜将尽 · 双方生命 −'+damage)
   if(finish(g))return result
  }
- b.cap=Math.min(5,2+b.turn);b.mana=b.cap;b.moves=1
+ b.cap=g.arena?.fullMana?5:Math.min(5,2+b.turn);b.mana=b.cap;b.moves=1
  prepareGods(b)
  draw(g,2)
  arrive(g)
