@@ -14,10 +14,10 @@ export const people={
  warden:['奥汀','王宫侍卫','带着星盘中最后的户籍，向营地交回了佩剑。','星盘曾经替每个人决定归宿。现在我拿它来教人辨方向。']
 }
 export const raids={
- gate:{name:'水深渊法师',title:'裂隙先锋',place:'王桥',face:30,card:21,stage:2,hp:18,order:[23,11,1,23,0],pose:[0,-5.6,0,0],site:[0,-10.3],skill:'水幕',rule:'偶数回合增援噬隙幼兽。',line:'淹没王桥，截断王城的退路。'},
- pack:{name:'嗜雷·兽境猎犬',title:'群狼',place:'泉庭',face:24,card:24,stage:1,hp:18,order:[23,24,0,23,1],pose:[-13.2,12.7,0,0],site:[-13.2,8],skill:'狼群',rule:'偶数回合新兵生命 +1。每 3 回合增援逐风旅人。',line:'泉水里浮着紫色的爪印，避难的居民被困在西街。'},
- fire:{name:'深渊咏者·渊火',title:'焚城者',place:'东街矿场',face:27,card:27,stage:3,hp:19,order:[1,23,29,24,0],pose:[13.7,12.9,0,0],site:[13.7,8.2],skill:'渊火',rule:'第 3 回合起奇数回合灼烧 2 点，偶数回合增援幼兽。',line:'让炉火逆流，让王城的心脏燃尽。'},
- font:{name:'深罪浸礼者',title:'终祷者',place:'星穹殿',face:28,card:28,stage:2,hp:22,order:[25,23,26,24,28],pose:[0,-25.5,0,0],site:[0,-30.3],skill:'浸礼',rule:'偶数回合增援幼兽。留意敌方浸礼者的全路伤害。',line:'王座已空。你愿拿多少记忆换这一城灯火？'}
+ gate:{name:'水深渊法师',title:'裂隙先锋',place:'王桥',face:30,card:21,stage:2,hp:18,order:[28,11,5,11,9,28],pose:[0,-5.6,0,0],site:[0,-10.3],skill:'水幕',rule:'偶数回合增援噬隙幼兽。',line:'淹没王桥，截断王城的退路。'},
+ pack:{name:'嗜雷·兽境猎犬',title:'群狼',place:'泉庭',face:24,card:24,stage:1,hp:18,order:[24,29,19,28,5,26],pose:[-13.2,12.7,0,0],site:[-13.2,8],skill:'狼群',rule:'偶数回合新兵生命 +1。每 3 回合增援逐风旅人。',line:'泉水里浮着紫色的爪印，避难的居民被困在西街。'},
+ fire:{name:'深渊咏者·渊火',title:'焚城者',place:'东街矿场',face:27,card:27,stage:3,hp:19,order:[1,29,19,9,24,28],pose:[13.7,12.9,0,0],site:[13.7,8.2],skill:'渊火',rule:'第 3 回合起奇数回合灼烧 2 点，偶数回合增援幼兽。',line:'让炉火逆流，让王城的心脏燃尽。'},
+ font:{name:'深罪浸礼者',title:'终祷者',place:'星穹殿',face:28,card:28,stage:2,hp:22,order:[24,29,28,19,11,26],pose:[0,-25.5,0,0],site:[0,-30.3],skill:'浸礼',rule:'第 2、6、10… 回合增援寒渊面具，第 4、8、12… 回合增援幼兽。留意浸礼者的全路伤害。',line:'王座已空。你愿拿多少记忆换这一城灯火？'}
 }
 export const assaultIds=Object.keys(raids)
 export const repelled=g=>assaultIds.filter(id=>g.cleared.includes(id)).length

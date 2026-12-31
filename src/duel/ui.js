@@ -1,9 +1,18 @@
 import {element,ink,reactions} from './elements.mjs'
+import {tactics,choices} from './tactics.mjs'
 import {fullLabel} from '../controls.js'
 import {people} from '../exodus.mjs'
 import {face} from './paint.js'
 import {cards,stats,foes,describe,prize,forecast,opponent,burn} from './rules.mjs'
 import {locks} from './locks.mjs'
+
+const colors=tags=>[...tags].map(tag=>'<strong style="color:'+ink[tag]+'">'+tag+'</strong>').join(' / ')
+function intent(plan,b){
+ if(!plan)return ''
+ const tags=choices(plan,b.turn+1)
+ const recent=(b.orders||[]).map(line=>'<span>'+line+'</span>').join('')
+ return button('tactics','<small>下回合 · '+plan.name+'　›</small><div>'+colors(tags)+(tags.length>1?' 择一':'击')+'</div>'+recent,'intent','查看敌方战术')
+}
 
 const shapes={
  full:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',
@@ -70,7 +79,7 @@ export function hud(g,pick,moving,info){
  const standby=button('forecast','预备栏　↓<small>下一回合</small>','standby')
  const polluted=g.deck.some(c=>c.id>=23)||b.rot||b.foeRot||f.abyss
  const rot=polluted?'<aside class="taint">'+button('rot','侵蚀　我 '+b.rot+' · 敌 '+b.foeRot+'<small>反噬　−'+burn(b.rot)+' / −'+(b.nail?0:burn(b.foeRot))+'</small>','rot')+(b.rot?button('purge',b.purged?'本轮已净化':b.nail?'净化回血　◆1':'净化 −2　◆1','clean'):'')+'</aside>':''
- return brand+nav+foe+hero+mana+room+standby+rot+deck+action+orders+combo+'<div id="hint">✦　'+prompt+'　✦</div><div class="hand" style="--spacing:'+Math.min(15.25,79/n)+'cqh">'+hand+'</div><aside id="info">'+(info?detail(info):'')+'</aside>'
+ return brand+nav+foe+hero+mana+room+standby+rot+intent(tactics(g.stage,g.contract),b)+deck+action+orders+combo+'<div id="hint">✦　'+prompt+'　✦</div><div class="hand" style="--spacing:'+Math.min(15.25,79/n)+'cqh">'+hand+'</div><aside id="info">'+(info?detail(info):'')+'</aside>'
 }
 export function roomHud(g,id,hint,playing){
  const back=button('back',icon('back')+(id<0?'返回牌桌':'退回星室'),'secondary return')
@@ -92,8 +101,20 @@ export function panel(g,kind,tab=0){
  const go=(id,t)=>button(id,t,'primary')
  const item=(id,t)=>button(id,t,'secondary')
  const story=who=>avatar(who.face)+'<h3>'+who.title+' · '+who.name+'</h3><p>「'+who.line+'」</p><p><b>'+who.skill+'</b>　'+who.rule+'</p>'
+ const plan=tactics(g.stage,g.contract)
  switch(kind){
+  case 'tactics':{
+   const tags=choices(plan,b.turn+1)
+   return head(f.name+' · 敌方战术',plan.name)+
+    '<p>第 '+(b.turn+1)+' 回合　'+colors(tags)+(tags.length>1?'　择一':'击')+'</p>'+
+    '<article><p><b>增援</b>　先按预备栏进场。被挡住的牌继续等候。</p>'+
+    '<p><b>调位</b>　敌方可在'+(plan.range===1?'相邻两路':'任意两路')+'之间移动或交换一次。本轮新兵留在原路。</p>'+
+    '<p><b>元素击</b>　敌方可对我方一名随从造成 1 点元素伤害。若命中后随从存活，可触发反应。没有随从时跳过。</p>'+
+    '<p>随后由你出牌、调位。结束回合仍由你先攻。</p></article>'+
+    '<p><b>应对</b>　'+plan.hint+'</p>'+go('close','返回牌桌')
+  }
   case 'forecast':return head('前排空出时进场','敌方预备栏')+
+   (plan?'<p><b>'+plan.name+'</b>　'+colors(choices(plan,b.turn+1))+'　援军就位后，旧部可调位并由对手施放一次元素击。</p>':'')+
    '<p>每回合开始，预备牌沿原路进入空位。前排仍有守军时，预备牌留在原位等待。无法直接攻击预备牌。</p><div class="reserveList">'+b.queue.map((c,i)=>'<div><b>第 '+(i+1)+' 路</b>'+(c?'<canvas width="400" height="540" data-portrait="'+[c.id,c.lv||0,c.atk,c.hp].join(':')+'"></canvas><strong>'+c.name+'　'+c.atk+' / '+c.hp+'</strong><p>'+(b.theirs[i]?'等待空位':'下回合进场')+'</p>':'<p>空位</p>')+'</div>').join('')+'</div>'+go('close','返回牌桌')
   case 'rot':return head('侵蚀在对局结束后清零','深渊侵蚀')+'<p>深渊随从和术法会积攒侵蚀。交锋后，超过 2 层的部分每层令己方主将失去 1 点生命。反噬后层数保留。判罚之钉无视生命损失。坚守战中，撤离车队会送来药品，每主动净化一层还可恢复 2 点生命。</p><p>每回合可花 1 点星辉净化 2 层。也可以把侵蚀交给空壳旗令回血、霜落使徒强化或浸礼者清场。灾中征讨与坚守战每 3 回合额外侵蚀你 1 层。</p>'+go('close','明白了')
   case 'ruin':return head('坚守 '+b.saved.length+' 回合　·　救下 '+b.saved.length+' 人','最后一班车')+'<p>王桥之后，再没有灯火了。离开王城的车上，仍有人在一个个地念着名字。</p><p class="savedNames">'+b.saved.map(id=>people[id][0]).join('　·　')+'</p>'+go('receive','回望故国')
@@ -104,6 +125,7 @@ export function panel(g,kind,tab=0){
   case 'rules':return head('星夜牌局','玩法说明')+`<article>
    <h3>四路交锋</h3><p>选手牌，再点下排空位。左上蓝晶是星辉费用，剑是攻击，红心是生命。术法直接点上排敌军。点场上的牌可读技能。</p>
    <p>敌方预备栏按路线预告下一回合的援军，前排被占时原地等待。点击预备栏查看详情。准备时每回合可花 1 点星辉调位一次。点己方随从，再点空位移动或点另一名己方随从交换，也可直接拖动。结束回合时，我方四路先攻，存活敌军再反击。空路直击主将，击败敌方主将立即获胜。</p>
+   <p>从深渊魔物开始，敌方在第二回合起可于援军到场后调位一次，再对一名随从施放一次元素击。右侧显示下轮可用元素与本轮行动，点击查看应对方法。居民与判罚之钉保留原规则。</p>
    <h3>元素反应</h3><p>牌名旁是伤害元素，场上左上角是附着。元素伤害击中存活随从时，同元素刷新，异元素反应并清除。无元素伤害不改变附着，侵蚀单独结算。</p>
    <div class="elements">${reactions.map(([pair,name,,rule])=>'<p><b style="color:'+ink[pair[0]]+'">'+pair[0]+'</b> + <b style="color:'+ink[pair[1]]+'">'+pair[1]+'</b>　<strong>'+name+'</strong>　'+rule+'</p>').join('')}</div>
    <p>出牌时立即结算。交锋只响应开始时的附着，每个目标至多反应一次。交锋中新产生的冻结与超导在下一次交锋生效。反应伤害不连锁。</p>

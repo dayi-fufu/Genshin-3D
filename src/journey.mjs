@@ -1,6 +1,6 @@
 import {alarm,assault,evacuation} from './exodus.mjs'
 import {fresh as world,init} from './flow.js'
-import {fresh,entry,foes,cards,start,restoreQueue} from './duel/rules.mjs'
+import {fresh,entry,foes,cards,start,restoreQueue,lawRule} from './duel/rules.mjs'
 import {trial,collect,gifts} from './chain.mjs'
 import {districts,goal,records,prepareField} from './field.mjs'
 import {gods} from './chapters.js'
@@ -20,10 +20,10 @@ export const guests={
  mother:{name:'玛乔丽',title:'纪念品商人',place:'泉庭 · 灯匠家',pose:[-19.08,-4.57,0,.08],stage:1,card:20,face:'citizens',order:[0,2,7,3,4],line:'打磨好的风之印能把远行者带回故乡。要试试吗？'}
 }
 export const retainers=[
- {name:'狂风之核',stage:2,face:11,order:[0,8,1,0,5],card:8,line:'风把钟声吹回了昨天。夺回铜摆砣，才能锁住崩落前的齿轮。'},
- {name:'深渊使徒',stage:3,face:11,order:[11,8,2,1,5],card:11,line:'两端相连，才叫一扇门。取回星轴，校准三道星门。'},
- {name:'兽境猎犬',stage:5,face:9,order:[8,9,1,5,8],card:9,line:'黄金留下的造物守在古树下。带走一束根须，才能让春天醒来。'},
- {name:'深渊咏者',stage:7,face:9,order:[9,8,1,11,5],card:10,line:'只有献上渡亡钱的人，才听得见最后一夜的遗言。'}
+ {name:'狂风之核',stage:2,face:11,order:[8,11,5,9,1],card:8,line:'风把钟声吹回了昨天。夺回铜摆砣，才能锁住崩落前的齿轮。'},
+ {name:'深渊使徒',stage:3,face:11,order:[11,9,5,1,9],card:11,line:'两端相连，才叫一扇门。取回星轴，校准三道星门。'},
+ {name:'兽境猎犬',stage:5,face:9,order:[11,9,19,11,8],card:9,line:'黄金留下的造物守在古树下。带走一束根须，才能让春天醒来。'},
+ {name:'深渊咏者',stage:7,face:9,order:[9,11,18,5,9],card:10,line:'只有献上渡亡钱的人，才听得见最后一夜的遗言。'}
 ]
 export const stationCards=[7,3,12,6,5,13,4,2,14,0,1,15]
 export const winsInCity=g=>Object.keys(guests).filter(id=>g.cleared.includes(id)).length
@@ -66,12 +66,15 @@ export function encounter(s,id){
   data={stage:8,card:22,hp:27+2*seals,line:seals?'你选择了让这座城自己书写明天。还有 '+seals+' 道执政封印，每道使我的生命增加 2 点。':'你连最后的封印都解开了。让我看看，凡人会如何书写明天。'}
  }else return
  const foe={...foes[data.stage],...data}
+ if(id==='law')foe.rule=lawRule(true)
  if(id==='scholar')foe.skill='雷幕'
  if(id==='mother')foe.skill='风佑'
  if(kind==='执政眷属')foe.skill=['暴风','激流','裂境','渊火'][s.done]
  if(foe.elite){
   foe.rule+='随从生命 +1。'+(foe.elite>1?'从第 5 回合起，奇数回合再增援一名铸火匠。':'')
  }
+ if(id==='guard2')foe.rule='每轮开始时，你的阵列右移一格。从第 2 回合起，除 3 的倍数回合外，每轮增援裂隙刃。'
+ if(id==='guard3')foe.rule='每次交锋后，若有你的随从阵亡，你的主将失去 1 点生命。偶数回合增援裂隙刃。'
  if(data.stage===3&&kind==='执政眷属'){
   foe.rule='第 3 回合起，奇数回合对你的主将造成 2 点伤害。偶数回合增援铸火匠。'
  }

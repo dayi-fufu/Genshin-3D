@@ -1,4 +1,5 @@
 import {combat,inflict,clearMarks} from './elements.mjs'
+import {tactics,reserveLane,respond} from './tactics.mjs'
 export {combat}
 // Numeric ids correspond to the scene layers in illustration.js.
 export const cards = [
@@ -72,17 +73,25 @@ export function stats({id,lv=0}){
  return {...c,lv,atk:c.atk+(c.hp?Math.floor(lv/2):lv),hp:c.hp?c.hp+Math.ceil(lv/2):0}
 }
 
+// The ladder lacks city rewards. Soften the reinforcement on the same
+// turn as the mandatory rotation, and announce the actual lineup.
+const lawCycle=story=>[5,9,story?11:0,8]
+export function lawRule(story){
+ const names=lawCycle(story).map(id=>cards[id].name).join('、')
+ return '从第 2 回合起，依次循环增援'+names+'。每 4 回合轮转你的阵列并对主将造成 2 点伤害。'+(story?'':'借灯可拦下第 2 回合的司雷使。')
+}
+
 // The foe's formation is already visible before the player spends energy.
 export const foes=[
  ['布兰琪','蒙德百货','蒙德城','citizens',15,[7,0,2,1,0,7],'开市','每回合派出一名随从。','货架上多了一副会自己洗牌的牌。赢了我，它就归你。'],
  ['瓦格纳','铁匠铺','蒙德城','smith',17,[2,0,1,2,10,1],'锻造','偶数回合，新登场的随从生命 +1。每 3 回合增援逐风旅人。','这花纹可不是打上去的。看，铜片背后还藏着一道星轨。'],
- ['水深渊法师','深渊教团','风龙废墟',11,19,[8,11,0,2,11,8],'水幕','偶数回合，额外派出裂隙刃。','你在找那四枚印记？水面之下，倒映着早已沉没的国度。'],
- ['深渊咏者','渊火','层岩巨渊',9,20,[8,1,9,0,5,1],'渊火','第 3 回合起，每个奇数回合灼烧你的主将 2 点。偶数回合增援铸火匠。','牌上记录的是旧世界的名字。只要烧干净，就没有人再记得。'],
- ['伊斯塔露','时之执政','千风神殿','istaroth',22,[8,9,5,11,3,1],'回响','每 3 回合的后两回合，各增援一名逐风旅人。','我把坎瑞亚最后一夜折成了牌。再走一次，你会留下谁？'],
- ['阿斯莫代','空之执政','悬星之门','asmoday',24,[11,9,1,5,8,3],'移界','每回合开始时，你的阵列向右轮转一格。从第 2 回合起，除 3 的倍数回合外，每轮增援裂隙刃。','国境可以封闭，记忆却总在缝隙间流动。守好你的每条路。'],
- ['莱茵多特','生之执政','黄金苗圃','rhinedottir',24,[9,8,5,8,3,4],'蔓生','每回合开始时，存活的敌军生命 +1。偶数回合增援裂隙刃。','我从一张空白的牌里培育出了春天。你想带它去哪里？'],
- ['若娜瓦','死之执政','无名陵','ronova',25,[8,9,5,11,9,3],'挽歌','每次交锋后，若有你的随从阵亡，你的主将失去 1 点生命。偶数回合增援裂隙刃。','死去的人不必永远守城。让他们走，也是一种回答。'],
- ['天理','至高法则','天空岛','law',27,[9,11,5,3,10,8],'裁定','每回合增援一名随从。第 4、8、12… 回合轮转你的阵列，并对主将造成 2 点伤害。','用九场胜利换回一座城的名字。旅行者，落下最后一张牌吧。']
+ ['水深渊法师','深渊教团','风龙废墟',11,19,[8,11,5,11,1,8],'水幕','偶数回合，额外派出裂隙刃。','你在找那四枚印记？水面之下，倒映着早已沉没的国度。'],
+ ['深渊咏者','渊火','层岩巨渊',9,20,[8,1,5,9,11,1],'渊火','第 3 回合起，每个奇数回合灼烧你的主将 2 点。偶数回合增援铸火匠。','牌上记录的是旧世界的名字。只要烧干净，就没有人再记得。'],
+ ['伊斯塔露','时之执政','千风神殿','istaroth',22,[11,9,19,11,5,4],'回响','第 2、5、8… 回合增援逐风旅人，第 3、6、9… 回合增援铸火匠。','我把坎瑞亚最后一夜折成了牌。再走一次，你会留下谁？'],
+ ['阿斯莫代','空之执政','悬星之门','asmoday',24,[11,9,19,3,5,9],'移界','每轮开始时，你的阵列右移一格。第 2、5、8… 回合增援司雷使，第 4、7、10… 回合增援赤焰面具。','国境可以封闭，记忆却总在缝隙间流动。守好你的每条路。'],
+ ['莱茵多特','生之执政','黄金苗圃','rhinedottir',24,[9,4,19,5,8,3],'蔓生','每回合开始时，存活的敌军生命 +1。偶数回合增援裂隙刃。','我从一张空白的牌里培育出了春天。你想带它去哪里？'],
+ ['若娜瓦','死之执政','无名陵','ronova',25,[11,9,18,3,9,5],'挽歌','每次交锋后，若有你的随从阵亡，你的主将失去 1 点生命。偶数回合增援司雷使。','死去的人不必永远守城。让他们走，也是一种回答。'],
+ ['天理','至高法则','天空岛','law',27,[9,11,19,3,11,5],'裁定',lawRule(false),'用九场胜利换回一座城的名字。旅行者，落下最后一张牌吧。']
 ].map(([name,title,place,face,hp,order,skill,rule,line],id)=>({id,name,title,place,face,hp,order,skill,rule,line}))
 
 export function fresh(seed=Date.now()){
@@ -185,9 +194,11 @@ function deploy(b,ours,i,c,g){
 // position, including their rolled stats, until that lane is free at upkeep.
 function plan(g,t){
  const b=g.fight,boss=opponent(g),s=g.stage
+ const strategy=tactics(s,g.contract)
  const lanes=(!s&&t===1)?[1,3,2,0]:shuffle(g,[0,1,2,3])
  const free=lanes.filter(i=>!b.queue[i])
  free.sort((a,z)=>Number(!!b.theirs[a])-Number(!!b.theirs[z]))
+ const ruler=!g.contract||boss.elite
  const wave=[null]
  if(t===1)wave.push(null)
  else if(boss.nail){
@@ -195,9 +206,12 @@ function plan(g,t){
   if(t>=9)wave.push(24)
  }else if(s===1&&t%3===0)wave.push(0)
  else if(s===3&&!(t%2))wave.push(boss.abyss?23:1)
- else if(s===5&&t%3!==0||[2,6,7].includes(s)&&!(t%2))wave.push(boss.abyss?23:8)
- else if(s===4&&t%3!==1)wave.push(0)
- else if(s===8)wave.push(t%2?8:0)
+ else if(s===5&&t%3!==0)wave.push(ruler?(t%3===2?5:9):8)
+ else if(s===7&&!(t%2))wave.push(ruler?5:8)
+ else if(g.contract?.id==='font'&&t%4===2)wave.push(11)
+ else if([2,6].includes(s)&&!(t%2))wave.push(boss.abyss?23:8)
+ else if(s===4&&t%3!==1)wave.push(t%3?0:1)
+ else if(s===8&&(g.contract||!b.aid||t!==2))wave.push(lawCycle(g.contract)[(t-2)%4])
  if(boss.elite>1&&t>=5&&t%2)wave.push(1)
  for(const bonus of wave){
   if(!free.length)break
@@ -205,7 +219,10 @@ function plan(g,t){
   const c=stats(entry(id)),level=Math.min(4,g.cycle-1)
   c.hp+=(s===1&&!(t%2)||boss.elite?1:0)+Math.ceil(level/2)
   c.atk+=Math.floor(level/3)
-  b.queue[free.shift()]=c
+  const rotate=s===5||s===8&&t%4===0
+  const i=strategy&&t>1?reserveLane(b,free,c,rotate,deploy):free[0]
+  free.splice(free.indexOf(i),1)
+  b.queue[i]=c
  }
 }
 export function restoreQueue(g){
@@ -226,14 +243,21 @@ function arrive(g){
   if(boss.abyss&&!(t%3)){b.rot++;note(b,'裂隙蔓延 · 侵蚀 +1')}
   if(finish(g))return
  }
- const names=[]
+ const names=[],arrived=[]
  b.queue.forEach((c,i)=>{
   if(!c||b.theirs[i])return
+  arrived.push(i)
   b.queue[i]=null;deploy(b,false,i,c,g)
   names.push((i+1)+'路 '+c.name)
  })
  if(names.length)note(b,'敌方登场 · '+names.join('、'))
  if(finish(g))return
+ const strategy=tactics(s,g.contract)
+ if(strategy&&t>1){
+  b.orders=respond(b,strategy,arrived)
+  for(const line of b.orders)note(b,line)
+  if(finish(g))return
+ }
  if(!b.nail||t<b.convoy.length)plan(g,t+1)
 }
 export function legal(g,k){
@@ -301,6 +325,7 @@ export function pass(g){
  if(g.phase!=='play')return
  const b=g.fight
  b.reactions=[]
+ delete b.orders
  const result=combat(b)
  if(!b.nail&&b.enemy<=0){
   note(b,'先攻击破 · 敌方 −'+result.give)

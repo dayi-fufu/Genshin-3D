@@ -124,9 +124,18 @@ export function table(canvas,images,press){
    travel={start:performance.now(),eye:camera.position.clone(),look:look.clone()}
   }
   if(view!==-2)vault.update(g,view,flash)
+  // Track unit identity across lanes. A move keeps its card and statuses,
+  // while a newly deployed card enters from its own side of the table.
+  const previous=new Map(slots.filter(o=>o.unit).map(o=>[o.unit,o]))
   for(const slot of slots){
    const {well,card,pic,s,i}=slot
    const unit=[g.fight.theirs,g.fight.ours,g.fight.queue][s][i]
+   if(unit!==slot.unit){
+    const origin=previous.get(unit)
+    slot.offset=origin?.s===s?origin.x-slot.x:0
+    slot.arrival=performance.now()
+    slot.unit=unit
+   }
    well.material.map=slotMaps[+targets.includes(s*4+i)]
    card.visible=!!unit
    card.userData.still=!!unit?.frozen
@@ -134,7 +143,6 @@ export function table(canvas,images,press){
     const cv=face(unit,true)
     if(pic.material.map?.image!==cv){
      pic.material.map?.dispose();pic.material.map=texture(cv);pic.material.needsUpdate=true
-     slot.arrival=performance.now()
     }
     pic.material.color.set(s===2&&g.fight.theirs[i]?0xc6b8d4:targets.includes(s*4+i)?0xffbca9:0xffffff)
    }
@@ -174,11 +182,14 @@ export function table(canvas,images,press){
    const wave=sin(time*9+i*12)*.08+cos(time*16+i)*.053
    aura.material.opacity=.69+wave;wick.rotation.z=wave;wick.scale.y=1+wave
   })
-  for(const {card,z,s,i,arrival} of slots)if(card.visible){
-   const slide=g.reduced?0:Math.pow(Math.max(0,1-(t-arrival)/310),2)
+  for(const {card,x,z,s,i,arrival,offset} of slots)if(card.visible){
+   const u=g.reduced?1:Math.min(1,Math.max(0,(t-arrival)/310))
+   const slide=offset?0:(1-u)**2
+   const arc=offset?sin(pi*u):0
+   card.position.x=x+offset*(1-u*u*(3-2*u))
    const strike=s!==attacking||g.reduced||!strikes[i]?.[s?'x':'y']?0:Math.max(0,1-Math.abs(t-hitAt-160)/160)
    card.position.z=z+(s?1:-1)*(slide*.96-strike*.57)
-   card.position.y=.045+slide*.46+strike*.32
+   card.position.y=.045+slide*.46+strike*.32+arc*(offset>0 ? .24 : .56)
    card.rotation.x=(s?1:-1)*(slide*.28-strike*.21)
   }
   renderer.render(scene,camera)

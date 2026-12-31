@@ -96,6 +96,16 @@ async function fight(id){
   await page.reload();await ready();await idle()
   assert.deepEqual((await read()).journey,state)
  }
+ const intent=page.locator('[data-do="tactics"]')
+ const tactical=!Object.hasOwn(guests,id)&&id!=='nail'
+ assert.equal(await intent.count(),Number(tactical))
+ if(id==='fire'||id==='law'){
+  const before=await read()
+  await duel('tactics')
+  await page.locator('.panel.tactics').getByText('元素击',{exact:true}).waitFor()
+  await shot('journey-tactics-'+id);await duel('close')
+  assert.deepEqual((await read()).journey.fight,before.journey.fight)
+ }
  if(id==='nail')shortRescue=await shortDefense(await read())
  if(id==='guard1'){
   await duel('hourglass');await duel('rewind')
@@ -105,13 +115,20 @@ async function fight(id){
   await duel('forecast');await shot('journey-forecast');await duel('close')
  }
  if(['girl','god0','law','fire','nail'].includes(id))await shot('journey-'+id)
- let steps=0,losses=0
+ let steps=0,losses=0,seenMove=false
  for(;;){
   const g=(await read()).journey
   assert.equal(g.contract?.id,id)
   if(g.phase==='victory'||g.phase==='ruin')break
   if(g.phase==='lost'){assert(++losses<24);await duel('assist');await idle();continue}
   assert.equal(g.phase,'play');assert(++steps<500,'stalled')
+  if(tactical&&g.fight.orders?.length){
+   const summary=await intent.innerText()
+   for(const line of g.fight.orders)assert(summary.includes(line),line)
+   if(!seenMove&&g.fight.orders.length===2){
+    await shot('journey-move-'+id);seenMove=true
+   }
+  }
   const a=best(g)
   if(!a){
    await page.keyboard.press('Space');await idle()

@@ -27,11 +27,11 @@ export function best(g,allowMove=true){
  if(allowMove&&g.fight.moves&&g.fight.mana)g.fight.ours.forEach((c,i)=>{if(c)for(let j=0;j<4;j++)if(j!==i&&(!g.fight.ours[j]||i<j))test('move',i,j)})
  return action
 }
-export function auto(g,allowMove=true){
+export function auto(g,allowMove=true,afterTurn){
  while(g.phase==='play'){
   const a=best(g,allowMove)
   if(a)(a[0]==='purge'?purge:a[0]==='play'?play:move)(g,...a.slice(1))
-  else pass(g)
+  else{pass(g);afterTurn?.(g.fight)}
  }
 }
 function run(count,puzzles,moves){

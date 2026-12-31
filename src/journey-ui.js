@@ -1,6 +1,7 @@
 import {fullLabel} from './controls.js'
 import {people,raids,repelled,residentName} from './exodus.mjs'
 import {starters,guests,retainers,encounter,winsInCity,stationCards,rewardName} from './journey.mjs'
+import {tactics} from './duel/tactics.mjs'
 import {cards,stats,entry,describe} from './duel/rules.mjs'
 import {icon} from './content.js'
 import {gods} from './chapters.js'
@@ -40,13 +41,13 @@ export function roster(g,memory=false){
 export function invitation(s,id,nearby=false){
  const c=encounter(s,id)
  if(!c)return ''
- const f=c.foe,g=s.journey
+ const f=c.foe,g=s.journey,plan=tactics(c.foe.stage,c)
  if(id==='nail')return '<section class="invite nailOffer">'+head('最后一夜 · 黑日集市','判罚之钉')+
   '<p>「'+f.line+'」</p><p>亲自出牌守住撤离通道。每结束一回合，护送一人离城。你的牌友排在队伍前方。生命耗尽或第十二回合结束，王城都将陷落。</p><p>'+f.rule+'</p><b>队首　'+f.convoy.slice(0,3).map(i=>people[i][0]).join('　·　')+'</b><div class="row">'+btn('my-deck','整理牌组')+main('fight-nail','为他们争取时间')+'</div></section>'
  const prev=g.deck.find(v=>v.id===c.card&&v.lv<4)
  const gain=rewardName(g,c.card)
  return '<section class="invite">'+head(c.kind+' · '+f.place,f.name)+
- '<div class="duelOffer"><div>'+picture(c.card,prev?prev.lv+1:Math.min(4,g.cycle-1))+'</div><div><h3>'+f.skill+'　·　生命 '+(f.hp+2*Math.min(4,g.cycle-1))+'</h3><p>'+f.rule+'</p><p>「'+f.line+'」</p><b>'+(c.item?'取得「'+c.item+'」<br>':'')+gain+'</b></div></div>'+
+ '<div class="duelOffer"><div>'+picture(c.card,prev?prev.lv+1:Math.min(4,g.cycle-1))+'</div><div><h3>'+f.skill+'　·　生命 '+(f.hp+2*Math.min(4,g.cycle-1))+'</h3><p>'+f.rule+'</p>'+(plan?'<p><b>'+plan.name+'</b>　'+plan.hint+'</p>':'')+'<p>「'+f.line+'」</p><b>'+(c.item?'取得「'+c.item+'」<br>':'')+gain+'</b></div></div>'+
  '<div class="row">'+(nearby?btn('chat-'+id,'和居民交谈'):btn('my-deck','整理牌组'))+main('fight-'+id,'发起对局')+'</div></section>'
 }
 export function loot(g,award,action,label){
