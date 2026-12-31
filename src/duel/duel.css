@@ -150,3 +150,11 @@ h2 small{margin-left:.42em;letter-spacing:.07em;font-size:1.71cqh;color:#d8bc89}
 @media(orientation:portrait){
  :host-context(body.defending) #shell{width:72vh;height:100vw}
 }
+.orders,.preview{position:absolute;left:3.55%;bottom:25.2%;font-size:1.86cqh;letter-spacing:.065em;color:#e7d3ad}
+.preview{bottom:auto;top:62%;left:3.1%;color:#baf4fc;max-width:20%;line-height:1.65}
+.impact.reaction{z-index:5;transform:translate(-50%,30%);white-space:nowrap;font:700 2.2cqh/1.4 var(--serif);letter-spacing:.06em;background:#101927ef;border:1px solid currentColor;border-radius:.44em;padding:.24em .5em;text-shadow:0 1px 3px #000;box-shadow:0 0 1.1em #0009;animation:elementHit 1.5s both}
+@keyframes elementHit{0%{opacity:0;translate:0 1cqh}12%,70%{opacity:1}100%{opacity:0;translate:0 -3cqh}}
+.still .impact.reaction{animation:none}
+.elements{padding:1cqh 2cqh;border-block:var(--line);background:#101c2955}
+.elements strong{color:var(--gold)}
+@media(max-aspect-ratio:3/2){.orders,.preview{left:1.6%;font-size:1.7cqh}.orders{bottom:23%}}

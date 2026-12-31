@@ -39,6 +39,15 @@ for(let k of ['kingdom','fall','night','judge','hub',...Object.keys(steps),'priz
    v.move(x-v.player.x,z-v.player.z,d)
    assert(Math.hypot(v.player.x-x,v.player.z-z)<.01,'blocked at '+[x,z]+' from '+[v.player.x,v.player.z])
   }
+  const center={...v.player}
+  v.move(0,-.18,d);v.tick(1.25,d,.03,-1)
+  const bob=Math.abs(v.cam.position.y-v.player.y)
+  assert(bob>0&&bob<.03)
+  v.bob=false;v.move(0,-.18,d);v.tick(1.28,d,.03,-1)
+  assert.equal(v.cam.position.y,v.player.y)
+  v.bob=true;v.reduced=true;v.move(0,-.18,d);v.tick(1.31,d,.03,-1)
+  assert.equal(v.cam.position.y,v.player.y)
+  v.reduced=false;Object.assign(v.player,center)
   // No fast travel: walk directly through the bridge, gates and each doorway.
   route(0,-34);assert.equal(v.player.y,2.98)
   v.move(0,-20,d);assert(v.player.z>=-35.14)

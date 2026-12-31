@@ -132,7 +132,7 @@ export function createView(s,tex){
   const sparks=motes(group(root,0,-5,-.5),k==='night'?125:225,10,10,2,ch===3?0xbddaff:0xffde95)
   animate(t=>sparks(t))
  }
- let yaw=0,pitch=0
+ let yaw=0,pitch=0,stride=0,sway=0
  const player={x:0,z:0,y:2,yaw:0,pitch:0}
  let initialised=false
  function home(){
@@ -176,7 +176,7 @@ export function createView(s,tex){
   else if(['cube','chart','layers','weave','water','prize'].includes(k)){yaw=T.MathUtils.clamp(yaw+x*.006,-.98,.98);pitch=T.MathUtils.clamp(pitch+y*.005,-.51,.51)}
  }
  function move(dx,dz,d){
-  const p=player
+  const p=player,oldX=p.x,oldZ=p.z
   let u=p.x+dx*cos(p.yaw)+dz*sin(p.yaw),z=p.z+dz*cos(p.yaw)-dx*sin(p.yaw)
   const limit=T.MathUtils.clamp
   if(v.moveField)v.moveField(p,u,z,d)
@@ -201,14 +201,24 @@ export function createView(s,tex){
    if(Math.hypot(p.x+2.25,p.z-3.87)<1.58){p.x=0}
    p.y=(k==='spring'?1.04:1.74)+limit((-p.z-5.7)*.44,0,1.57)
   }
+  // Only distance actually walked advances the gait. Camera offsets never
+  // enter collision, saved poses, automatic routes or resting puzzle views.
+  const traveled=Math.hypot(p.x-oldX,p.z-oldZ)
+  if(traveled>0&&!v.reduced&&v.bob!==false&&!v.overview){
+   stride+=traveled*(k==='sanctuary'?1.09:1.72)*(v.running?.82:1)
+   sway=Math.min(v.running?1.28:1,sway+traveled*3)
+  }
  }
  function tick(t,d,dt,hover){
   if(v.weaving){
    cam.position.set(0,3.6,13.74);cam.rotation.set(0,0,0);v.loomRoot.rotation.set(pitch,yaw,0)
   }else if(walk){
    v.before?.(dt)
-   const p=player;cam.position.set(p.x,p.y,p.z)
-   cam.rotation.set(p.pitch,p.yaw,0,'YXZ')
+   if(v.reduced||v.bob===false||v.overview||v.travelling)sway=0
+   const p=player,side=.019*sin(stride)*sway
+   cam.position.set(p.x+side*cos(p.yaw),p.y+.022*sway*sin(stride*2),p.z-side*sin(p.yaw))
+   cam.rotation.set(p.pitch,p.yaw,-.002*sway*sin(stride),'YXZ')
+   sway*=Math.exp(-dt*12)
   }else if(base)base.update(t,d,hover,dt)
   else root.rotation.set(pitch+(k==='cube'?.23:0),yaw+(k==='cube'?-.38:0),0)
   ticks.forEach(f=>f(t,d,dt))

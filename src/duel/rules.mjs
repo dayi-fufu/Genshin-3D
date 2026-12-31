@@ -1,3 +1,5 @@
+import {combat,inflict,clearMarks} from './elements.mjs'
+export {combat}
 // Numeric ids correspond to the scene layers in illustration.js.
 export const cards = [
  // name, cost, power, life (0 = spell), ability, colour
@@ -142,19 +144,10 @@ export function start(g,aid=false){
  arrive(g)
  return g
 }
-function damage(c,power){
- return c?.skill==='坚守'&&power>1?power-1:power
-}
-function hit(row,i,power){
- const c=row[i]
- if(!c||!power)return 0
- c.hp-=damage(c,power)
- if(c.hp<=0)row[i]=null
- return Math.max(0,-c.hp)
-}
 function deploy(b,ours,i,c,g){
  const mine=ours?b.ours:b.theirs,other=ours?b.theirs:b.ours
  mine[i]=c
+ const strike=(j,n)=>inflict(b,ours?0:1,j,n,c)
  const key=ours?'rot':'foeRot'
  const consume=n=>{const k=Math.min(b[key],n);b[key]-=k;return k}
  switch(c.skill){
@@ -167,14 +160,14 @@ function deploy(b,ours,i,c,g){
    break
   }
   case '噬霜':if(b[key]>=2){consume(2);c.atk+=2;if(other[i])other[i].frozen=true}break
-  case '涤罪':{const n=consume(3);other.forEach((_,j)=>hit(other,j,n));break}
-  case '裂甲':b[key]++;hit(other,i,1);break
-  case '突袭':hit(other,i,1);break
+  case '涤罪':{const n=consume(3);other.forEach((_,j)=>strike(j,n));break}
+  case '裂甲':b[key]++;strike(i,1);break
+  case '突袭':strike(i,1);break
   case '复苏':
    if(ours)b.hp=Math.min(b.max,b.hp+3)
    else b.enemy=Math.min(b.target,b.enemy+3)
    break
-  case '落雷':other.forEach((_,j)=>hit(other,j,1));break
+  case '落雷':other.forEach((_,j)=>strike(j,1));break
   case '霜缚':if(other[i])other[i].frozen=true;break
   case '回溯':b.mana+=2;draw(g,1);break
   case '引路':if(ours)draw(g,1);break
@@ -182,8 +175,8 @@ function deploy(b,ours,i,c,g){
   case '引渡':other[i]=null;break
   case '花信':b.hp=Math.min(b.max,b.hp+2);break
   case '补给':draw(g,1);b.mana++;break
-  case '锻火':hit(other,i,2);break
-  case '连锁':for(let j=i-1;j<=i+1;j++)hit(other,j,2);break
+  case '锻火':strike(i,2);break
+  case '连锁':for(let j=i-1;j<=i+1;j++)strike(j,2);break
   case '顺风':for(const j of [i-1,i+1])if(mine[j])mine[j].atk++;break
   case '自由':for(const o of mine)if(o){delete o.frozen;o.atk++}break
  }
@@ -240,6 +233,7 @@ function arrive(g){
   names.push((i+1)+'路 '+c.name)
  })
  if(names.length)note(b,'敌方登场 · '+names.join('、'))
+ if(finish(g))return
  if(!b.nail||t<b.convoy.length)plan(g,t+1)
 }
 export function legal(g,k){
@@ -252,10 +246,10 @@ export function legal(g,k){
 export function play(g,k,i){
  if(!legal(g,k).includes(i))return false
  const b=g.fight,c=stats(b.hand.splice(k,1)[0])
- b.mana-=c.cost
+ b.reactions=[];b.mana-=c.cost
  if(c.hp)deploy(b,true,i,c,g)
  else{
-  hit(b.theirs,i,c.atk)
+  inflict(b,0,i,c.atk,c)
   if(c.skill==='崩解')b.enemy-=2
   if(c.skill==='潮汐')draw(g,1)
   if(c.skill==='灼蚀')b.rot+=2
@@ -273,36 +267,19 @@ export function rewind(g){
 }
 export function move(g,a,z){
  const b=g.fight
- if(g.phase!=='play'||!b.moves||!b.ours[a]||b.ours[z]!==null)return false
- b.ours[z]=b.ours[a];b.ours[a]=null;b.moves--
- note(b,'调位 · '+(a+1)+'路 → '+(z+1)+'路')
+ if(g.phase!=='play'||!b.moves||b.mana<1||a===z||![a,z].every(i=>Number.isInteger(i)&&i>=0&&i<4)||!b.ours[a])return false
+ const other=b.ours[z]
+ b.ours[z]=b.ours[a];b.ours[a]=other
+ b.moves--;b.mana--
+ note(b,(other?'换位':'移动')+' · '+(a+1)+'路 '+(other?'↔':'→')+' '+(z+1)+'路 · 星辉 −1')
  return true
-}
-// Both attacks use the units present at the beginning of combat, even if killed.
-export function combat(b){
- const lanes=[]
- let take=0,give=0,fallen=0
- for(let i=0;i<4;i++){
-  const a=b.ours[i],d=b.theirs[i],strike=(c,target)=>{
-   if(!c||c.frozen)return 0
-   return c.atk+(!target&&c.skill==='追猎'?1:0)
-  }
-  const x=strike(a,d),y=strike(d,a)
-  const overflow=hit(b.theirs,i,x),back=hit(b.ours,i,y)
-  const out=!d?x:a?.skill==='贯穿'?overflow:0
-  const lost=!a?y:d?.skill==='贯穿'?back:0
-  if(a&&!b.ours[i])fallen++
-  if(a)delete a.frozen
-  if(d)delete d.frozen
-  lanes.push({x:damage(d,x),y:damage(a,y),out,lost})
-  give+=out;take+=lost
- }
- b.hp-=take;b.enemy-=give
- return {take,give,lanes,fallen}
 }
 export function forecast(g){
  const b=g.fight
- const result=combat({...b,ours:b.ours.map(c=>c&&{...c}),theirs:b.theirs.map(c=>c&&{...c})})
+ const reactions=[]
+ const result=combat({...b,reactions,log:null,ours:b.ours.map(c=>c&&{...c}),theirs:b.theirs.map(c=>c&&{...c})})
+ result.reactions=reactions
+ if(!b.nail&&result.give>=b.enemy)return result
  if(g.stage===7&&result.fallen)result.take++
  result.take+=burn(b.rot)
  if(b.nail)result.take+=judgment(b,result.give)
@@ -323,7 +300,12 @@ export function purge(g){
 export function pass(g){
  if(g.phase!=='play')return
  const b=g.fight
+ b.reactions=[]
  const result=combat(b)
+ if(!b.nail&&b.enemy<=0){
+  note(b,'先攻击破 · 敌方 −'+result.give)
+  finish(g);return result
+ }
  if(g.stage===7&&result.fallen){b.hp--;result.take++;note(b,'挽歌 · 我方生命 −1')}
  const backlash=burn(b.rot),scorch=b.nail?0:burn(b.foeRot)
  b.hp-=backlash;b.enemy-=scorch;result.take+=backlash;result.give+=scorch
@@ -351,11 +333,15 @@ export function pass(g){
 function finish(g){
  const b=g.fight
  if(b.nail){
-  if(b.hp<=0||b.saved.length===b.convoy.length){g.phase='ruin';return true}
-  return false
+  if(b.hp>0&&b.saved.length<b.convoy.length)return false
+  // An arriving enemy can cause lethal Electro-Charged before preparation.
+  // Only completed volleys sent a cart through the gate.
+  b.turn=b.saved.length
+  clearMarks(b);g.phase='ruin';return true
  }
+ if(b.hp>0&&b.enemy>0)return false
+ clearMarks(b)
  if(b.hp<=0){g.phase='lost';g.losses++;return true}
- if(b.enemy>0)return false
  g.wins++
  if(g.contract){g.phase='victory';return true}
  g.phase='reward'

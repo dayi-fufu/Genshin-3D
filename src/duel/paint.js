@@ -1,3 +1,4 @@
+import {element,ink,powerOf} from './elements.mjs'
 import {cards} from './rules.mjs'
 import {illustration} from './illustration.js'
 let art
@@ -65,7 +66,7 @@ function heart(p){
  path(p,'M320 480Q316 454 340 465Q327 465 320 480Z','#ffdbb2')
 }
 export function face(c,board=false){
- const key=[board,c.id,c.atk,c.hp,c.lv,c.frozen].join('-')
+ const key=[board,c.id,c.atk,c.hp,c.lv,c.frozen,c.aura,c.weakened].join('-')
  if(portraits.has(key))return portraits.get(key)
  const result=paint(400,540,p=>{
   const spec=cards[c.id]
@@ -82,13 +83,18 @@ export function face(c,board=false){
   frame(p,13,gold,0,4);frame(p,19,'#ffdfa594',0,2);trim(p,gold)
   path(p,'M27 394L78 353H322L373 394L322 435H78Z','#101e29',gold,4)
   path(p,'M31 394L79 359H321L369 394L321 428H79Z',0,'#e3bd7966',2)
-  star(p,62,394,12,c.color);star(p,338,394,12,c.color)
-  title(p,200,396,c.name,50,'#fff3cb',241)
+  const tag=element(c)
+  if(tag){
+   path(p,'M76 354L117 394L76 434L35 394Z','#091822',ink[tag],5)
+   title(p,76,398,tag,46,ink[tag],48)
+  }else star(p,62,394,12,c.color)
+  star(p,338,394,12,c.color)
+  title(p,tag?218:200,396,c.name,50,'#fff3cb',tag?202:241)
   if(spec.hp){
    sword(p);heart(p)
-   title(p,111,481,c.atk,67,'#ffdf91',67)
+   title(p,111,481,powerOf(c),67,c.weakened?'#c5abff':'#ffdf91',67)
    title(p,287,481,c.hp,67,c.hp<spec.hp?'#ff8880':'#fff4db',62)
-   title(p,200,483,c.frozen?'冻结':c.skill,39,c.frozen?'#94eeff':c.color,93)
+   title(p,200,483,c.frozen?'冻结':c.weakened?'超导':c.skill,39,c.frozen?'#94eeff':c.weakened?'#c5abff':c.color,93)
   }else title(p,200,482,'术法 · '+c.atk+' 伤害',43,c.color,305)
   if(!board)crystal(p,c.cost)
   if(c.lv) {
@@ -96,6 +102,10 @@ export function face(c,board=false){
    title(p,345,47,'+'+c.lv,43,'#ffdfa1')
   }
   if(c.frozen){p.fillStyle='#7edcff66';p.fillRect(16,18,368,337);title(p,200,185,'✧',130,'white')}
+  if(board&&c.aura){
+   path(p,'M12 16H94V91L53 111L12 91Z','#091521',ink[c.aura],5)
+   title(p,53,57,c.aura,59,ink[c.aura],66)
+  }
  })
  if(portraits.size>90)portraits.clear()
  portraits.set(key,result)

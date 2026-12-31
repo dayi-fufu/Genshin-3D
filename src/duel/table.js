@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {add,group,mesh,box,cyl,ring,sphere,glow,mat,star,bake,pi,sin,cos,motes} from '../model.js'
+import {ink as elementInk} from './elements.mjs'
 import {face,inlay} from './paint.js'
 import {chamber} from './chamber.js'
 
@@ -85,7 +86,7 @@ export function table(canvas,images,press){
   slots.push({well,card,pic,x,z,s,i,scale})
  }
  const dust=motes(desk,98,8,2.1,5,0xffda84)
- let vault,view=-2,g,travel,hitAt=-5000,locked=false
+ let vault,view=-2,g,travel,hitAt=-5000,locked=false,attacking=-1,strikes=[]
  const look=new T.Vector3(),endEye=new T.Vector3(),endLook=new T.Vector3()
  let ratio=1.77
  function destination(){
@@ -173,29 +174,41 @@ export function table(canvas,images,press){
    const wave=sin(time*9+i*12)*.08+cos(time*16+i)*.053
    aura.material.opacity=.69+wave;wick.rotation.z=wave;wick.scale.y=1+wave
   })
-  for(const {card,z,s,arrival} of slots)if(card.visible){
+  for(const {card,z,s,i,arrival} of slots)if(card.visible){
    const slide=g.reduced?0:Math.pow(Math.max(0,1-(t-arrival)/310),2)
-   const strike=s===2||g.reduced||card.userData.still?0:Math.max(0,1-Math.abs(t-hitAt-220)/220)
+   const strike=s!==attacking||g.reduced||!strikes[i]?.[s?'x':'y']?0:Math.max(0,1-Math.abs(t-hitAt-160)/160)
    card.position.z=z+(s?1:-1)*(slide*.96-strike*.57)
    card.position.y=.045+slide*.46+strike*.32
    card.rotation.x=(s?1:-1)*(slide*.28-strike*.21)
   }
   renderer.render(scene,camera)
  })
- function impact(lanes){
-  for(const {x,z,i,s} of slots){
-   if(s===2)continue
-   const power=s?lanes[i].y:lanes[i].x
-   if(!power)continue
-   const pt=new T.Vector3(x,.25,z).project(camera)
-   const pulse=document.createElement('div')
-   pulse.className='impact '+(s?'red':'')
-   pulse.style.left=(.5+.5*pt.x)*100+'%'
-   pulse.style.top=(.5-.5*pt.y)*100+'%'
-   pulse.textContent='−'+power
-   canvas.parentElement.append(pulse)
-   setTimeout(()=>pulse.remove(),700)
+ function float(slot,text,cls,color){
+  const pt=new T.Vector3(slot.x,.25,slot.z).project(camera)
+  const pulse=document.createElement('div')
+  pulse.className='impact '+cls
+  pulse.style.left=(.5+.5*pt.x)*100+'%'
+  pulse.style.top=(.5-.5*pt.y)*100+'%'
+  if(color)pulse.style.color=color
+  pulse.textContent=text
+  canvas.parentElement.append(pulse)
+  setTimeout(()=>pulse.remove(),cls==='reaction'?1550:720)
+ }
+ function react(events=[],step=0){
+  for(const {side,i,tag,text,step:phase} of events)if(phase===step)
+   float(slots[side*4+i],text,'reaction',elementInk[tag])
+ }
+ function impact(lanes,side){
+  for(const slot of slots){
+   if(slot.s!==side)continue
+   const lane=lanes[slot.i],power=side?lane.y:lane.x
+   if(!side&&lane.defeated)slot.card.visible=false
+   if(power&&!g.reduced)float(slot,'−'+power,side?'red':'')
   }
  }
- return {update,impact,pause(value){paused=value;if(!paused)resize()},strike(){hitAt=performance.now();locked=true},release(){locked=false},locate}
+ function strike(side,lanes){
+  attacking=side;strikes=lanes;hitAt=performance.now();locked=true
+ }
+ return {update,impact,react,pause(value){paused=value;if(!paused)resize()},strike,release(){locked=false;attacking=-1},locate}
+
 }

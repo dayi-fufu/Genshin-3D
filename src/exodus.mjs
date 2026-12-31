@@ -46,10 +46,10 @@ export function alarm(s){
 export function evacuation(s){
  const g=s.journey,b=g.fight
  if(s.k!=='fall'||g.contract?.id!=='nail'||g.phase!=='ruin'||!b?.saved.length)return false
- g.rescue={saved:b.saved.slice(),played:g.played.slice(),turns:b.turn,met:[]}
+ g.rescue={saved:b.saved.slice(),played:g.played.slice(),turns:b.saved.length,met:[]}
  g.cleared.push('nail')
  // Keep the last pose after combat, then let the old collapse play to the end.
- s.d.age=Math.max(1.1,Math.min(9.6,1.1+b.turn*.78))
+ s.d.age=Math.max(1.1,Math.min(9.6,1.1+b.saved.length*.78))
  return true
 }
 export const residentName=(g,id)=>people[id][0]+(g.rescue?.played.includes(id)?' · '+people[id][1]:'')

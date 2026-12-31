@@ -1,3 +1,5 @@
+import {toggleScreen,screenEvents,screenKey} from '../controls.js'
+import {face} from './paint.js'
 import {fresh,start,play,move,pass,stats,legal,claim,advance,swap,discover,rewind,purge,restoreQueue} from './rules.mjs'
 import {initial,melody,turn} from './locks.mjs'
 import {hud,roomHud,panel,detail,drawFaces,button,icon} from './ui.js'
@@ -32,7 +34,7 @@ const tone=(freq=560,len=.18)=>{if(!g.muted)ding(freq,len,.12)}
 const resetPick=()=>{pick=-1;moving=-1;info=null}
 function targets(){
  if(pick>=0)return legal(g,pick).map(i=>stats(g.fight.hand[pick]).hp?4+i:i)
- if(moving>=0)return g.fight.ours.flatMap((c,i)=>c?[]:[4+i])
+ if(moving>=0)return g.fight.ours.flatMap((c,i)=>i===moving?[]:[4+i])
  return []
 }
 function render(){
@@ -82,17 +84,21 @@ function press(i){
  const b=g.fight
  if(pick>=0&&targets().includes(i)){
   play(g,pick,i%4);tone(660,.32)
-  resetPick();save();render();return
+  resetPick();save();render();scene.react(b.reactions);return
  }
  if(moving>=0&&i>=4&&move(g,moving,i-4)){
-  resetPick();tone(420);save();render();return
+  resetPick();tone(420);save();render();toast(b.log[0][1],1150);return
  }
  const c=i>=4?b.ours[i-4]:b.theirs[i]
  if(c){
   if(moving===i-4&&i>=4)resetPick()
   else{
    resetPick();info=c
-   if(i>=4&&b.moves&&b.ours.includes(null))moving=i-4
+   if(i>=4){
+    if(!b.moves)toast('本轮已调位')
+    else if(!b.mana)toast('移动或交换需要 1 点星辉')
+    else moving=i-4
+   }
   }
   render()
  }else if(pick>=0)toast('请点亮起的牌位')
@@ -100,17 +106,24 @@ function press(i){
 }
 async function endTurn(){
  if(g.phase!=='play'||busy)return
- busy=true;resetPick();scene.strike();tone(154,.38)
+ busy=true;resetPick();tone(154,.38)
  dom.inert=true
  const {take,give,lanes}=pass(g)
  save()
  if(g.fight.nail)bridge.progress()
- await sleep(g.reduced?0:255)
- tone(90,.48)
- if(!g.reduced)scene.impact(lanes)
+ for(const side of [0,1]){
+  if(!lanes.some(l=>side?l.y:l.x))continue
+  $('#hint').textContent=side?'敌方反击':'我方先攻'
+  scene.strike(side?0:1,lanes)
+  if(!g.reduced)await sleep(165)
+  tone(side?90:183,.32)
+  scene.impact(lanes,side)
+  scene.react(g.fight.reactions,side+1)
+  if(!g.reduced)await sleep(170)
+ }
  if(g.phase==='play'&&!g.fight.nail&&(give||take))toast('上轮交锋　敌方 '+(give?'−'+give:0)+'　我方 '+(take?'−'+take:0),950)
- await sleep(g.reduced?0:230)
  busy=false;scene.release();render()
+ scene.react(g.fight.reactions)
 }
 function site(i){
  if(g.contract)return
@@ -176,6 +189,7 @@ function act(action){
   case 'resetLock':sequence++;playing=false;flash=-1;g.locks[view]=initial(view);save();break
   case 'back':case 'close':close();return
   case 'returnTable':setView(-2);return
+  case 'full':toggleScreen(toast);return
   case 'sound':g.muted=!g.muted;sync();save();break
   case 'motion':g.reduced=!g.reduced;save();break
   case 'classic':location.search='?classic';return
@@ -193,19 +207,30 @@ function act(action){
 }
 function events(){
  document.addEventListener('visibilitychange',sync)
+ screenEvents(()=>{if(active&&!busy)render()})
  shell.addEventListener('pointerdown',e=>{
   audio()
   const b=e.target.closest('.hand button')
-  if(!b||busy||menu)return
-  drag={x:e.clientX,y:e.clientY,k:+b.dataset.do.split(':')[1],id:e.pointerId}
+  if(busy||menu||view!==-2||e.button!==0)return
+  const slot=e.target===$('#stage')?scene.locate(e):-1
+  if(!b&&(slot<4||slot>7||!g.fight.ours[slot-4]))return
+  drag={x:e.clientX,y:e.clientY,k:b?+b.dataset.do.split(':')[1]:-1,from:slot-4,id:e.pointerId}
  })
  document.addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.id)return
   if(!drag.ghost&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10){
-   if(pick!==drag.k)choose(drag.k)
-   if(pick<0){drag=null;return}
-   const ghost=$('.selected canvas').cloneNode()
-   ghost.getContext('2d').drawImage($('.selected canvas'),0,0)
+   let image
+   if(drag.k<0){
+    if(moving!==drag.from){resetPick();press(4+drag.from)}
+    if(moving<0){drag=null;return}
+    image=face(g.fight.ours[moving],true)
+   }else{
+    if(pick!==drag.k)choose(drag.k)
+    if(pick<0){drag=null;return}
+    image=$('.selected canvas')
+   }
+   const ghost=image.cloneNode()
+   ghost.getContext('2d').drawImage(image,0,0)
    ghost.id='ghost';root===document?document.body.append(ghost):root.append(ghost);drag.ghost=ghost
   }
   if(drag.ghost){
@@ -213,12 +238,13 @@ function events(){
   }
  })
  function release(e){
-  if(!drag)return
+  if(!drag||e.pointerId!==drag.id)return
   if(drag.ghost){
    drag.ghost.remove()
    ignore=performance.now()+180
    const i=scene.locate(e)
    if(e.type==='pointerup'&&targets().includes(i))press(i)
+   else if(drag.from>=0){resetPick();render()}
   }
   drag=null
  }
@@ -238,6 +264,7 @@ function events(){
   if(e.target.closest('.hand button')&&$('#info'))$('#info').innerHTML=info?detail(info):''
  })
  document.addEventListener('keydown',e=>{
+  if(active&&screenKey(e)){e.preventDefault();toggleScreen(toast);return}
   if(!active||e.repeat||busy||e.altKey||e.metaKey||e.ctrlKey)return
   audio()
   if(e.key==='Escape'){close();return}
@@ -249,6 +276,7 @@ function events(){
   if(view===-1&&i<4)site(i)
   else if(view>=0){if(i<[3,9,9,4][view])puzzle(i)}
   else if(pick!==-1||moving!==-1){if(i<4)press((pick>=0&&!stats(g.fight.hand[pick]).hp?0:4)+i)}
+  else if(e.shiftKey&&i<4)press(4+i)
   else choose(i)
  })
 }

@@ -22,7 +22,7 @@ assert(play(g,1,1))
 assert.equal(g.fight.theirs[1],null)
 assert.equal(g.fight.mana,1)
 assert(!play(g,0,1))
-assert(move(g,1,0))
+assert(move(g,1,0));assert.equal(g.fight.mana,0)
 assert(!move(g,0,2))
 assert(!play(g,1,2))
 pass(g)
@@ -40,9 +40,9 @@ assert.equal(b.hand.length,7)
 const test={ours:[unit(0),unit(3),null,unit(8)],theirs:[unit(0),unit(1),unit(8),null],hp:10,enemy:10}
 assert.equal(combat(test).give,6)
 assert.equal(test.hp,6)
-assert.equal(test.ours[0],null);assert.equal(test.theirs[0],null)
-assert.equal(test.ours[1].hp,3)
-b.ours=[unit(2),null,null,null];b.theirs=[unit(8),null,null,null]
+assert.equal(test.ours[0].hp,1);assert.equal(test.theirs[0],null)
+assert.equal(test.ours[1].hp,5)
+b.ours=[unit(2),null,null,null];b.theirs=[unit(8,1),null,null,null]
 combat(b);assert.equal(b.ours[0].hp,2)
 b.hand=[entry(11),entry(14),entry(15),entry(13)];b.ours.fill(null);b.theirs=[unit(3),unit(10),unit(2),null]
 b.mana=12
@@ -58,7 +58,7 @@ assert(swap(g,true,2));assert(!swap(g,true,2));assert(swap(g,false,0))
 assert(advance(g))
 g.fight.hp=1;g.fight.enemy=1;g.fight.ours[0]=unit(0)
 g.fight.theirs=[null,unit(0),null,null]
-pass(g);assert.equal(g.phase,'lost')
+pass(g);assert.equal(g.phase,'reward');assert.equal(g.fight.hp,1)
 start(g,true);assert.equal(g.fight.max,19)
 assert.deepEqual(g.solved,[0])
 for(const secrets of [false,true]){

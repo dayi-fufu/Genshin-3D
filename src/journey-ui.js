@@ -1,3 +1,4 @@
+import {fullLabel} from './controls.js'
 import {people,raids,repelled,residentName} from './exodus.mjs'
 import {starters,guests,retainers,encounter,winsInCity,stationCards,rewardName} from './journey.mjs'
 import {cards,stats,entry,describe} from './duel/rules.mjs'
@@ -13,7 +14,7 @@ const fan=a=>'<div class="fan">'+a.map(id=>picture(id)).join('')+'</div>'
 export const welcome=(selected,cycle)=>{
  const pick=starters[selected]
  return '<section class="origins">'+
- '<div class="modes">'+btn('solo','独立牌局','subtle')+btn('classic','旧版冒险','subtle')+'</div>'+
+ '<div class="modes">'+btn('full',fullLabel(),'subtle')+btn('solo','独立牌局','subtle')+btn('classic','旧版冒险','subtle')+'</div>'+
  '<div class="orn">四执之庭　·　命运牌旅</div><h2>选择初始牌组</h2><p>带上十张牌，在坎瑞亚的最后一夜，赢回一座城的明天。</p>'+
  '<div class="starterGrid">'+starters.map((d,i)=>'<button type="button" '+(i===selected?'autofocus ':'')+'aria-pressed="'+(i===selected)+'" style="--hue:'+d.hue+';--scene:var(--'+d.art+')" data-act="starter-'+i+'"><i>'+icon(['compass','gate','death','time'][i])+'</i>'+fan(d.fan)+'<h3>'+d.name+'</h3><small>'+d.motto+'</small><p>'+d.text+'</p><span>'+(i===selected?'✦ 已选定':'◇ 选择')+'</span></button>').join('')+'</div>'+
  '<div class="launch">'+btn('preview-deck','查看十张牌','inspectDeck')+main('begin',cycle>1?'第 '+cycle+' 周目　›':'携牌入城　›')+'<span>'+pick.name+'　·　10 张</span></div></section>'

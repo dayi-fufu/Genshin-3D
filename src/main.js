@@ -1,3 +1,4 @@
+import {mouseLook,screenEvents,screenKey,toggleScreen,fullLabel} from './controls.js'
 import {raids,lastStand,repelled,reunionPose,visitResident} from './exodus.mjs'
 import * as Journey from './journey.mjs'
 import * as Story from './journey-ui.js'
@@ -25,10 +26,11 @@ const campaignMode=!new URLSearchParams(location.search).has('classic')
 let inBattle=false,selected=0
 const key=campaignMode?'court.journey.1':'court.watch.2',read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{}}
 let returnStory
-let s=read(key)||(campaignMode?Journey.campaign():fresh()),prefs={music:46,fx:50,voice:60,scale:100,speed:100,reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:true,sub:true,hd:true,...read(key+'.settings')}
+let s=read(key)||(campaignMode?Journey.campaign():fresh()),prefs={bob:true,music:46,fx:50,voice:60,scale:100,speed:100,reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:true,sub:true,hd:true,...read(key+'.settings')}
 const defense=document.createElement('aside')
 defense.id='defense';document.body.append(defense)
 let renderer,view,tex={},t=0,now=0,saveAt=0,still=0,paused=false,hover=-1,drag,tipEnd=0,history=[],chosen='',lastTime=0,help='',stored=true
+let pace=1,swipe
 const keys=new Set(),ray=new T.Raycaster()
 const b=(a,txt,cls='dark')=>'<button class="'+cls+'" data-act="'+a+'">'+txt+'</button>'
 const light=(a,txt)=>b(a,txt,'light')
@@ -46,7 +48,25 @@ function speech(id){
  if(prefs.sub)msg(text,Math.max(2,duration+.35))
  say(id,prefs)
 }
+function canLook(){
+ return !inBattle&&!dlg.open&&view?.walk&&!view.weaving&&!view.overview&&!s.d.trip&&
+  !(s.k==='kingdom'&&s.d.step===3)&&!(s.k==='fall'&&s.d.age<12)&&
+  !(s.k==='sanctuary'&&view.near()&&!goal(s.d).kind)
+}
+function turnView(dx,dy){
+ if(!dx&&!dy)return
+ view.tilt(dx*prefs.speed*.01,dy*prefs.speed*.01)
+ still=0
+}
+const look=mouseLook(canvas,canLook,turnView,msg)
+screenEvents(()=>{
+ for(const el of document.querySelectorAll('[data-act=full]')){
+  if(!el.querySelector('svg'))el.textContent=fullLabel()
+  el.title=fullLabel()+' · Alt + Enter';el.setAttribute('aria-label',el.title)
+ }
+})
 function dialog(html,cinema=false){
+ look.release()
  voiceMenu(true,prefs)
  cancel();keys.clear();dlg.classList.toggle('cinema',cinema)
  dlg.innerHTML=html+(mandatory()?'':b('close',icon('close'),'exit'))
@@ -73,9 +93,10 @@ function journal(){
  dialog(orn('旅途手记')+'<h2>四执之庭</h2>'+relic.map((r,i)=>'<div class="noteCard"><h3>'+names[i]+'　·　'+(i<s.done?r:'空槽')+'</h3><p>'+titles[i]+(s.visits.includes(i)?'\n'+oracle[i]:'')+(s.log.includes(i)?'\n「'+ask[i]+'」':'')+(i<s.done?'\n'+reply[i]+'\n'+detail[i]:'')+'</p></div>').join('')+'<h3>故国的记忆</h3>'+memories.map(([n,l],i)=>'<p>'+(s.mem.includes(i)?n+'　'+l:titles[i]+'　·　尚未拾起')+'</p>').join('')+(s.k==='sanctuary'&&s.d.stage>=9||s.k==='shore'||s.k==='sort'||s.k==='send'||s.done===4?'<h3>湖畔证言</h3>'+echoes.filter((_,i)=>s.k==='sanctuary'?(s.d.stage>9||s.d.p.heard.includes(i)):s.k!=='shore'||s.d.picked.includes(i)).map(e=>'<p>'+e+'</p>').join(''):'')+'<h3>结局图鉴</h3><p>'+['永恒的坎瑞亚','未织之世'].map((x,i)=>s.ends.includes(i)?x:'未揭晓').join('　·　')+'</p>'+row(b('gallery','角色图鉴'),b('close','合上手记')))
 }
 function settings(){
- dialog(orn('四执之庭')+'<h2>设置</h2>'+Object.entries({music:'音乐',fx:'音效',voice:'对白',speed:'镜头灵敏度',scale:'文字大小'}).map(([k,n])=>'<label class="list">'+n+'<input type="range" min="'+(k==='scale'?90:k==='speed'?30:0)+'" max="'+(k==='speed'?170:k==='scale'?130:100)+'" value="'+prefs[k]+'" data-opt="'+k+'"></label>').join('')+Object.entries({reduced:'减少动态效果',flash:'白屏闪光',sub:'环境字幕',hd:'高清渲染'}).map(([k,n])=>'<div class="list">'+n+b('set-'+k,prefs[k]?'开启':'关闭')+'</div>').join('')+'<p>拖动环视，双击回正。WASD 行走，按住 F 观察，J 手记，G 图鉴。键盘牵线可用 Tab 选中起点和终点，分别按回车。长按用空格。<br>对白使用内置录音。'+(stored?'进度自动保存。':'当前浏览器未允许存档。')+'</p>'+row(s.journey?b('classic','旧版冒险'):returnStory?b('backStory','返回原进度'):b('preview','回看王城兴亡')+b('trialPreview','体验四执试炼'))+row(!s.journey?b('story','命运牌旅'):'',b('duel','独立牌局'),b('full','全屏'),returnStory?'':b('restart','重新开始'),light('close','继续')))
+ dialog(orn('四执之庭')+'<h2>设置</h2>'+Object.entries({music:'音乐',fx:'音效',voice:'对白',speed:'镜头灵敏度',scale:'文字大小'}).map(([k,n])=>'<label class="list">'+n+'<input type="range" min="'+(k==='scale'?90:k==='speed'?30:0)+'" max="'+(k==='speed'?170:k==='scale'?130:100)+'" value="'+prefs[k]+'" data-opt="'+k+'"></label>').join('')+Object.entries({bob:'行走时轻微晃动',reduced:'减少动态效果',flash:'白屏闪光',sub:'环境字幕',hd:'高清渲染'}).map(([k,n])=>'<div class="list">'+n+b('set-'+k,prefs[k]?'开启':'关闭')+'</div>').join('')+'<p>WASD 行走，Shift 疾跑。单击场景空白处或按 Q 环视，移动鼠标转向，右键或 Q 恢复指针。触屏用摇杆，推到外圈疾跑，右手滑动转向。H 回正，Alt + Enter 全屏，F 观察，J 手记，G 图鉴。键盘牵线可用 Tab 选中起点和终点，分别按回车。长按用空格。<br>对白使用内置录音。'+(stored?'进度自动保存。':'当前浏览器未允许存档。')+'</p>'+row(s.journey?b('classic','旧版冒险'):returnStory?b('backStory','返回原进度'):b('preview','回看王城兴亡')+b('trialPreview','体验四执试炼'))+row(!s.journey?b('story','命运牌旅'):'',b('duel','独立牌局'),b('full',fullLabel()),returnStory?'':b('restart','重新开始'),light('close','继续')))
 }
 function go(k,d=init(k)){
+ look.release()
  stopVoice();close();cancel();keys.clear();chosen=help='';hover=-1;history=[];still=0
  s.k=k;s.d=d;toast.classList.remove('on');veil.style.opacity=0
  save();view=createView(s,tex);renderer.shadowMap.needsUpdate=true
@@ -202,13 +223,13 @@ function objective(){
  if(k==='prize')return [gods[c]+'　·　'+names[c]+'的认可',relic[c]]
  return [titles[c]||'未织之世',steps[k]?.[0]||'']
 }
-const travelTip='WASD 行走　·　拖动环视　·　双击回正'
+const travelTip='WASD 行走　·　Shift 疾跑　·　Q 环视'
 function bottom(){
  if(s.k==='haven')return b('survivors','拜访故人')+'<button id="speak" class="light" hidden>交谈 · E</button>'+b('afterword','返回尾声')
  if(s.journey&&s.k==='fall')return s.d.age<12?'':b('survivors','离城名册')+light('depart','五百年后 · 四执遗境')
  if(s.journey&&s.k==='kingdom'){
   const n=Journey.winsInCity(s.journey)
-  return '<span class="roam">WASD 行走　·　拖动环视</span>'+b('atlas','王城地图 · M')+b('roster','牌手名册',n<2?'light':'dark')+'<button class="light" id="greet" data-act="greet" hidden></button>'+(s.ring?light('travel','返回遗境'):s.d.siege?light('fronts',repelled(s.journey)===4?'迎战天钉':'征讨地图'):'')
+  return '<span class="roam">Shift 疾跑　·　Q 环视</span>'+b('atlas','王城地图 · M')+b('roster','牌手名册',n<2?'light':'dark')+'<button class="light" id="greet" data-act="greet" hidden></button>'+(s.ring?light('travel','返回遗境'):s.d.siege?light('fronts',repelled(s.journey)===4?'迎战天钉':'征讨地图'):'')
  }
  if(s.journey&&s.k==='judge')return light('invite-law','挑战天理')
  if(s.k==='sanctuary')return stationFoot(s.d)
@@ -216,7 +237,7 @@ function bottom(){
  if(royal(k)){
   const back=returnStory?b('backStory','返回原进度'):s.replay?b('end','结束回看'):''
   if(k==='fall')return d.age<12?back:(returnStory?'':back)+light('depart',returnStory?'返回原进度':'离开王城')
-  return back+(d.trip||d.step===3?'':'<span class="roam">WASD 行走　·　拖动环视</span>'+b('atlas','王城地图 · M')+'<button class="light" id="greet" data-act="greet" hidden></button>'+b('visit',prompt(d)))
+  return back+(d.trip||d.step===3?'':'<span class="roam">Shift 疾跑　·　Q 环视</span>'+b('atlas','王城地图 · M')+'<button class="light" id="greet" data-act="greet" hidden></button>'+b('visit',prompt(d)))
  }
  if(k==='night')return (d.mode==='warn'||d.mode==='after'?'从黑日盘按住拖向白环，在门上松开':d.mode==='pull'?'按住城门，缓慢拉回黑日盘':'')+(s.replay?b('end','结束回看'):'')
  if(k==='hub')return (s.pilgrim?b('end','回到结局')+b('pilgrim','选择神坛'):'')+light('altar'+s.done,s.done===4?'前往天门':'进入'+names[s.done]+'的试炼')
@@ -252,7 +273,7 @@ function render(){
   return
  }
  let [label,task]=objective()
- let nav=circle('settings','设置','settings')
+ let nav=circle('full',fullLabel()+' · Alt + Enter','screen')+circle('settings','设置','settings')
  if(!isNight)nav=circle('gallery','角色图鉴 · G','eye')+circle('book','手记 · J','book')+nav
  if(s.journey?.rescue&&k!=='haven'&&k!=='fall')nav=b('survivors','离城信笺','journeyBtn')+nav
  if(s.journey)nav=b('my-deck','牌匣 · '+s.journey.deck.length,'journeyBtn')+nav
@@ -272,7 +293,7 @@ function render(){
  if(k==='night'&&['cut','white'].includes(d.mode))nav=''
  ui.innerHTML='<div class="shade"></div>'+extra+'<header><div><small>'+label+'</small><h1>'+task+'</h1></div></header><nav>'+nav+'</nav><div class="foot">'+bottom()+'</div>'+
  (trial?'<div class="tools">'+circle('hub','回中庭','back')+circle('hint','提示','hint')+circle('undo','撤回 · Z','undo')+circle('reset','重置本节 · R','reset')+'</div>':'')+
- (view.walk?'<div class="joystick"><i></i></div>':'')+'<div id="caption"></div><div id="progress"></div>'
+ (view.walk?'<div class="joystick"><i></i></div><i class="reticle"></i><span class="lookTip">左键互动　·　右键或 Q 恢复指针</span>':'')+'<div id="caption"></div><div id="progress"></div>'
  if(k==='prize')$('.hand').src=art.hand
  if(k in board){
   $('#cells').innerHTML=d.p.map((_,i)=>k==='beam'&&'XP'.includes(tiles[i])?'':b('cell'+i,k==='clock'?['外环','中环','内环'][i]:String(i+1),'cell')).join('')
@@ -523,6 +544,7 @@ function updateField(d){
  const obj=view.focus
  $('#fieldUse').hidden=!obj||near&&!g.kind
  if(obj)replace('#fieldUse',(obj.kind==='key'?(s.journey?'挑战':'拾取'):'调查')+' · E')
+ if(look.active()&&!canLook())look.release()
  $('#stationControls').hidden=!near
  $('.ringStatus').hidden=!near
  $('#bearing').hidden=near
@@ -531,7 +553,7 @@ function updateField(d){
   $('#bearing i').hidden=searching(d)
   $('#bearing i').style.transform='rotate('+delta+'rad)'
   const bearing=g.label+'　'+Math.ceil(distance(g,p))+' m'
-  const guidance=distance(g,p)<8?'附近有微光　·　靠近调查':'寻找「'+g.label+'」　·　拖动环视'
+  const guidance=distance(g,p)<8?'附近有微光　·　靠近调查':'寻找「'+g.label+'」　·　Q 环视'
   replace('#bearing span',view.requirement||(searching(d)?guidance:bearing))
  }
  if(g.kind==='fault'&&near)replace('.ringStatus',powers[c]+'　·　'+d.field.paths[c]+' / '+spells[c].length)
@@ -560,6 +582,7 @@ function resumeJourney(){
  else if(Journey.branching(s))dialog(Story.fork())
 }
 function enterBattle(){
+ look.release()
  inBattle=true
  close();stopVoice();keys.clear();cancel();save()
  ui.inert=tags.inert=canvas.inert=true
@@ -687,7 +710,7 @@ function act(a){
  if(['story','duel','classic','solo'].includes(a)){save();location.search=a==='story'?'':a==='classic'?'?classic':'?duel';return}
  if(a==='settings'){settings();return}
  if(a.startsWith('set-')){let opt=a.slice(4);prefs[opt]=!prefs[opt];save();resize();settings();return}
- if(a==='full'){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{});return}
+ if(a==='full'){toggleScreen(msg);return}
  if(a==='restart'){dialog('<h2>重新开始？</h2><p>会清除本版的故事与巡礼记录。</p>'+row(b('close','取消'),light('confirm','重新开始')));return}
  if(a==='confirm'){s=fresh();go(s.k,s.d);return}
  if(a==='trialPreview'&&!returnStory){returnStory=s;s=fresh();go('sanctuary',beginTrial());return}
@@ -827,9 +850,10 @@ function drop(from,to,duration,moved){
 const pen=document.createElement('canvas');pen.id='pen';document.body.append(pen)
 const ctx=pen.getContext('2d')
 const hand=new Image();hand.src=art.hand;hand.id='finger';document.body.append(hand)
-function cancel(){
+function cancel(stop=true){
  if(drag)s.d.hold=0
- drag=null;chosen='';ctx.clearRect(0,0,pen.width,pen.height);hand.hidden=true;keys.clear()
+ drag=null;chosen='';ctx.clearRect(0,0,pen.width,pen.height);hand.hidden=true
+ if(stop){keys.clear();swipe=null;pace=1}
 }
 function start(id,x,y,keyboard=false){
  if(!id||drag||s.d.wait||s.d.silence)return
@@ -863,6 +887,21 @@ function draggable(id){return id==='m11-release'||['night','midnight','border','
 window.addEventListener('pointerdown',e=>{
  if(inBattle)return
  startAudio();mix(prefs,s,paused)
+ if(look.active()){
+  if(e.button===2)look.release()
+  else if(e.button===0){
+   const id=pinAt(innerWidth/2,innerHeight/2)
+   if(id)keyboardPin(id)
+   else if(view.threat)invite(view.threat)
+   else if(s.k==='kingdom'&&view.focus)act('greet')
+   else if(s.k==='haven'&&view.friend)act('speak-'+view.friend)
+   else if(s.k==='sanctuary'&&view.focus)act('interact')
+  }
+  return
+ }
+ if(e.pointerType==='touch'&&drag?.id==='stick'&&e.target===canvas){
+  swipe={id:e.pointerId,x:e.clientX,y:e.clientY};return
+ }
  if(!dlg.open&&s.k==='script'&&s.d.rub&&e.target.closest('.ink')){
   const id=e.target.closest('.ink').dataset.act
   playMove(id);return
@@ -879,7 +918,11 @@ window.addEventListener('pointerdown',e=>{
 })
 window.addEventListener('pointermove',e=>{
  if(inBattle)return
- if(!view||dlg.open)return
+ if(!view||dlg.open||look.active())return
+ if(swipe?.id===e.pointerId){
+  turnView(e.clientX-swipe.x,e.clientY-swipe.y)
+  swipe.x=e.clientX;swipe.y=e.clientY;return
+ }
  if(s.k==='script'&&s.d.rub&&e.buttons===1){
   const a=document.elementFromPoint(e.clientX,e.clientY)?.closest('.ink')?.dataset.act
   if(a)playMove(a)
@@ -888,15 +931,22 @@ window.addEventListener('pointermove',e=>{
  if(!drag){if(s.k in board)hover=boardAt(e.clientX,e.clientY);return}
  if(e.pointerId!==drag.pointer)return
  let x=e.clientX,y=e.clientY
- if(drag.id==='look')view.tilt((x-drag.u)*prefs.speed*.01,(y-drag.v)*prefs.speed*.01)
+ if(drag.id==='look')turnView(x-drag.u,y-drag.v)
  drag.u=x;drag.v=y
 })
 window.addEventListener('pointerup',e=>{
  if(inBattle)return
+ if(swipe?.id===e.pointerId){swipe=null;return}
  if(!drag||drag.pointer!==e.pointerId)return
  const {id,cell,x,y,start,button}=drag,duration=id==='m11-release'?(performance.now()-drag.wall)/1000:now-start,dist=Math.hypot(x-e.clientX,y-e.clientY)
  const to=pinAt(e.clientX,e.clientY)
- cancel()
+ cancel(id!=='look'&&id!=='stick')
+ if(id==='look'&&button===0&&e.pointerType==='mouse'&&dist<5&&canLook()){look.toggle();return}
+ if(id==='stick'){
+  const knob=$('.joystick i');if(knob)knob.style.transform=''
+  if(swipe){start('look',swipe.x,swipe.y);if(drag)drag.pointer=swipe.id;swipe=null}
+  return
+ }
  if(id==='look'&&view.overview&&dist<13){if(!view.mapWalk(x,y))msg('此处暂时无法抵达。');return}
  if(id==='look'||id==='stick')return
  if(id==='board'){
@@ -904,9 +954,10 @@ window.addEventListener('pointerup',e=>{
  }else if(draggable(id))drop(id,to,duration,dist>12||id==='gold'&&duration>=1.45)
  else if(dist<30&&e.target===canvas)act(id)
 })
-window.addEventListener('pointercancel',cancel)
+window.addEventListener('pointercancel',e=>{if(swipe?.id===e.pointerId)swipe=null;else cancel()})
+window.addEventListener('blur',()=>{if(!inBattle)cancel()})
 window.addEventListener('contextmenu',e=>e.preventDefault())
-canvas.ondblclick=()=>view.home()
+canvas.ondblclick=()=>{if(!look.active())view.home()}
 function keyboardPin(id){
  const p=view.pins.find(x=>x.id===id)
  if(!p||p.el.hidden)return
@@ -933,11 +984,14 @@ window.addEventListener('keydown',e=>{
  if(inBattle)return
  startAudio()
  if(!view||$('#load'))return
+ if(screenKey(e)){e.preventDefault();toggleScreen(msg);return}
  mix(prefs,s,paused)
  if(dlg.open)return
  const k=e.key.toLowerCase()
  if(k===' '&&e.target.dataset.pin){e.preventDefault();if(!e.repeat&&!drag)keyboardPin(e.target.dataset.pin);return}
  if(e.repeat)return
+ if(k==='q'&&view.walk){look.toggle();return}
+ if(k==='escape'&&look.active()){look.release();return}
  if(k==='escape'){if(drag)cancel();else settings();return}
  if(k==='g'&&s.k!=='night')gallery()
  if(k==='j'&&s.k!=='night')journal()
@@ -964,7 +1018,7 @@ window.addEventListener('keydown',e=>{
   else view.home()
  }
  if(k==='e'&&s.k==='hub')enter(s.done)
- if(k==='f'||'wasd'.includes(k)||k.startsWith('arrow'))keys.add(k)
+ if(k==='shift'||k==='f'||'wasd'.includes(k)||k.startsWith('arrow'))keys.add(k)
  if(s.k==='cube'&&'xy'.includes(k))act(k.toUpperCase())
  if(s.k in board&&/^[1-9]$/.test(k)&&+k<=s.d.p.length)act('cell'+(+k-1)+(e.shiftKey?'r':''))
  if(s.k==='night'&&['warn','pull'].includes(s.d.mode)&&/^[1-4]$/.test(k)){
@@ -984,6 +1038,7 @@ window.addEventListener('keyup',e=>{
 })
 document.addEventListener('visibilitychange',()=>{
  paused=document.hidden;if(inBattle)return
+ if(paused)look.release()
  cancel();mix(prefs,s,paused);lastTime=performance.now();save()
 })
 window.addEventListener('pagehide',save)
@@ -1067,15 +1122,29 @@ function update(dt){
   const n=a=>keys.has(a)?1:0
   view.tilt((n('arrowright')-n('arrowleft'))*dt*380,0)
   let dx=n('d')-n('a'),dz=n('s')-n('w')+n('arrowdown')-n('arrowup')
-  if(drag?.id==='stick'){dx=(drag.u-drag.x)/36;dz=(drag.v-drag.y)/36}
+  const stick=drag?.id==='stick'
+  if(stick){
+   const knob=$('.joystick i')
+   dx=(drag.u-drag.x)/36;dz=(drag.v-drag.y)/36
+   const radius=23/Math.max(1,Math.hypot(dx,dz))
+   if(knob)knob.style.transform='translate('+dx*radius+'px,'+dz*radius+'px)'
+  }
   if(d.autoWalk){view.player.yaw=0;view.player.pitch=.07;dz=-.66;dx=0}
-  const speed=dt*(k==='sanctuary'?6.1:3.72)/Math.max(1,Math.hypot(dx,dz))
+  const magnitude=Math.hypot(dx,dz)
+  const sprint=magnitude>0&&!d.autoWalk&&(keys.has('shift')||stick&&magnitude>1.13)
+  pace+=((sprint?1.78:1)-pace)*(1-Math.exp(-dt*14))
+  view.running=sprint;view.bob=prefs.bob
+  ui.classList.toggle('running',sprint)
+  const speed=Math.min(.1,dt)*pace*(k==='sanctuary'?6.1:3.72)/Math.max(1,magnitude)
   if(d.to){
    let p=view.player
    p.yaw=0;p.pitch=.06;p.x*=.87;p.z=Math.max(d.to,p.z-dt*2.67)
    p.y=1.74+Math.max(0,(-p.z-5.7)*.44)
    if(p.z<=d.to){delete d.to;playMove('cross',true)}
-  }else view.move(dx*speed,dz*speed,d)
+  }else{
+   const steps=Math.max(1,Math.ceil(magnitude*speed/.18))
+   for(let i=0;i<steps;i++)view.move(dx*speed/steps,dz*speed/steps,d)
+  }
   if(k==='kingdom')rememberCity(view.player,d)
   if(k==='vine'&&d.grown){
    d.growth=Math.min(1,d.growth+dt*.6)

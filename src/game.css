@@ -359,3 +359,9 @@ body[data-k=sanctuary] .pin.label span{pointer-events:none}
 body[data-k=sanctuary] .surveying h1{font-size:1.4em}
 body[data-k=sanctuary] .surveying nav{display:none}
 @media(max-height:520px){#bearing{margin:0;padding:.38em 1.2em}#stationControls{gap:.29em}}
+.reticle,.lookTip{display:none}
+.looking .reticle{display:block;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:5px;height:5px;border-radius:50%;background:#fff3c7;box-shadow:0 0 0 1px #251608aa,0 0 7px 2px #ffdc8a88}
+.looking .lookTip{display:block;position:absolute;bottom:12.5%;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;letter-spacing:.12em;font-size:.8em;color:#ffedc9;text-shadow:0 1px 4px #000;background:linear-gradient(90deg,transparent,#0d1625ba 20% 80%,transparent);padding:.45em 3em}
+.looking .roam{visibility:hidden}
+.running .joystick{border-color:#f3ce7a;box-shadow:0 0 10px #e6b95985}
+.running .joystick i{background:#ffe4ad}

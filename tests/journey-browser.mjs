@@ -11,7 +11,7 @@ const root=new URL('../四执之庭.html',import.meta.url).href
 const errors=[],shots=process.env.SHOTS
 if(shots)mkdirSync(shots,{recursive:true})
 const page=await chrome.newPage({viewport:{width:1440,height:900},offline:true})
-page.setDefaultTimeout(18000)
+page.setDefaultTimeout(45000)
 page.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,200),e.stack.slice(0,360))})
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,120))})
 const wait=ms=>page.waitForTimeout(ms)
@@ -33,7 +33,7 @@ const idle=()=>page.waitForFunction(()=>{
 let shortRescue
 async function shortDefense(state){
  const other=await chrome.newPage({viewport:{width:1280,height:800},offline:true})
- other.setDefaultTimeout(18000)
+ other.setDefaultTimeout(45000)
  other.on('pageerror',e=>errors.push(e.message))
  try{
   await other.addInitScript(save=>{

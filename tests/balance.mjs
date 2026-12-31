@@ -3,7 +3,7 @@ import {pathToFileURL} from 'node:url'
 // One-ply player: prefer clean trades and lethal damage, with no knowledge of future draws.
 function copy(g){
  const b=g.fight
- return {...g,fight:{...b,hand:b.hand.slice(),pile:b.pile.slice(),log:[],ours:b.ours.map(c=>c&&{...c}),theirs:b.theirs.map(c=>c&&{...c})}}
+ return {...g,fight:{...b,hand:b.hand.slice(),pile:b.pile.slice(),log:[],reactions:[],ours:b.ours.map(c=>c&&{...c}),theirs:b.theirs.map(c=>c&&{...c})}}
 }
 function score(g){
  const b=g.fight
@@ -24,7 +24,7 @@ export function best(g,allowMove=true){
  }
  for(let k=0;k<g.fight.hand.length;k++)for(const i of legal(g,k))test('play',k,i)
  if(g.fight.rot>2&&g.fight.mana&&!g.fight.purged&&(!action||g.fight.mana===1))return ['purge']
- if(allowMove&&g.fight.moves)g.fight.ours.forEach((c,i)=>{if(c)for(let j=0;j<4;j++)if(!g.fight.ours[j])test('move',i,j)})
+ if(allowMove&&g.fight.moves&&g.fight.mana)g.fight.ours.forEach((c,i)=>{if(c)for(let j=0;j<4;j++)if(j!==i&&(!g.fight.ours[j]||i<j))test('move',i,j)})
  return action
 }
 export function auto(g,allowMove=true){
