@@ -24,6 +24,11 @@ try{
  const ready=()=>page.waitForSelector('#load',{state:'detached'})
  await page.goto(root+'?duel');await ready()
  await shot('01-蒙德初局')
+ // Element marks use the supplied UI icons rather than rendered characters.
+ await click('rules')
+ assert.equal(await page.locator('.panel .emblem').count(),12)
+ assert.deepEqual(await page.locator('.panel .emblem').first().evaluate(el=>[el.naturalWidth,el.naturalHeight]),[64,64])
+ await click('close')
  await click('options');await click('sound');await click('close')
  await click('room');await wait(1000);await shot('02-四执星室')
  await click('site:3');assert.equal(await page.locator('#shell').getAttribute('data-view'),'-1')

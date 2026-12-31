@@ -27,4 +27,4 @@
 - 原始 UI 的 64×64 PNG 来自 Enka 的公开游戏资源路径；`cryo.png` 在 Enka 当前路径返回 404，改用 Yatta 的同一资源名。
 - 描边版来自 [GrasscutterCommandGenerator 的 Elements 目录](https://github.com/jie65535/GrasscutterCommandGenerator/blob/main/Source/GrasscutterTools/Resources/Images/Elements/SOURCE.md)。
 - SVG 来自 [Sacr3d/genshin-icons](https://github.com/Sacr3d/genshin-icons) 的 `Elements/SVG` 目录；其中风元素原文件名为 `elementAmeno.svg`，本目录已改为 `anemo.svg`。
-- 整理日期：2026-12-31。仅收集素材，尚未接入游戏 UI。
+- 整理日期：2026-12-31。星夜牌局与命运牌旅已用「原始UI」版接入火、水、冰、雷四种伤害元素的牌面徽记、附着标记、战术预告、规则表与交锋记录；其余图标供后续元素扩展使用。

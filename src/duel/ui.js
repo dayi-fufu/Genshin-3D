@@ -1,16 +1,21 @@
-import {element,ink,reactions} from './elements.mjs'
+import {element,reactions} from './elements.mjs'
 import {tactics,choices} from './tactics.mjs'
+import {elementIcon} from './element-art.mjs'
 import {fullLabel} from '../controls.js'
 import {people} from '../exodus.mjs'
 import {face} from './paint.js'
 import {cards,stats,foes,describe,prize,forecast,opponent,burn} from './rules.mjs'
 import {locks} from './locks.mjs'
 
-const colors=tags=>[...tags].map(tag=>'<strong style="color:'+ink[tag]+'">'+tag+'</strong>').join(' / ')
+const colors=tags=>[...tags].map(tag=>elementIcon(tag)).join(' / ')
+const rich=text=>text
+ .replace(/\{([火水冰雷])\}/g,(_,tag)=>elementIcon(tag))
+ .replace(/([火水冰雷]) \+ ([火水冰雷])/g,(_,a,b)=>elementIcon(a)+' + '+elementIcon(b))
+ .replace(/([火水冰雷])击我方/g,(_,tag)=>elementIcon(tag)+'击我方')
 function intent(plan,b){
  if(!plan)return ''
  const tags=choices(plan,b.turn+1)
- const recent=(b.orders||[]).map(line=>'<span>'+line+'</span>').join('')
+ const recent=(b.orders||[]).map(line=>'<span>'+rich(line)+'</span>').join('')
  return button('tactics','<small>下回合 · '+plan.name+'　›</small><div>'+colors(tags)+(tags.length>1?' 择一':'击')+'</div>'+recent,'intent','查看敌方战术')
 }
 
@@ -55,8 +60,8 @@ function health(h,max){
 }
 export function detail(c){
  const tag=element(c)
- const status=[c.aura&&'附着 · '+c.aura,c.frozen&&'冻结',c.weakened&&'超导 −1'].filter(Boolean)
- return '<div class="detail"><h3>'+(tag?'<span style="color:'+ink[tag]+'">'+tag+' · </span>':'')+c.name+(c.lv?' +'+c.lv:'')+'</h3><strong style="color:'+c.color+'">'+c.skill+'　·　'+(cards[c.id].hp?'随从':'术法')+'</strong><p>'+describe(c)+'</p>'+(status.length?'<small>'+status.join('　')+'</small>':'')+'</div>'
+ const status=[c.aura&&'附着 · '+elementIcon(c.aura),c.frozen&&'冻结',c.weakened&&'超导 −1'].filter(Boolean)
+ return '<div class="detail"><h3>'+(tag?elementIcon(tag)+' · ':'')+c.name+(c.lv?' +'+c.lv:'')+'</h3><strong style="color:'+c.color+'">'+c.skill+'　·　'+(cards[c.id].hp?'随从':'术法')+'</strong><p>'+describe(c)+'</p>'+(status.length?'<small>'+status.join('　')+'</small>':'')+'</div>'
 }
 export function hud(g,pick,moving,info){
  const b=g.fight,f=opponent(g),n=b.hand.length,hand=b.hand.map((v,i)=>{
@@ -111,7 +116,7 @@ export function panel(g,kind,tab=0){
     '<p><b>调位</b>　敌方可在'+(plan.range===1?'相邻两路':'任意两路')+'之间移动或交换一次。本轮新兵留在原路。</p>'+
     '<p><b>元素击</b>　敌方可对我方一名随从造成 1 点元素伤害。若命中后随从存活，可触发反应。没有随从时跳过。</p>'+
     '<p>随后由你出牌、调位。结束回合仍由你先攻。</p></article>'+
-    '<p><b>应对</b>　'+plan.hint+'</p>'+go('close','返回牌桌')
+    '<p><b>应对</b>　'+rich(plan.hint)+'</p>'+go('close','返回牌桌')
   }
   case 'forecast':return head('前排空出时进场','敌方预备栏')+
    (plan?'<p><b>'+plan.name+'</b>　'+colors(choices(plan,b.turn+1))+'　援军就位后，旧部可调位并由对手施放一次元素击。</p>':'')+
@@ -127,13 +132,13 @@ export function panel(g,kind,tab=0){
    <p>敌方预备栏按路线预告下一回合的援军，前排被占时原地等待。点击预备栏查看详情。准备时每回合可花 1 点星辉调位一次。点己方随从，再点空位移动或点另一名己方随从交换，也可直接拖动。结束回合时，我方四路先攻，存活敌军再反击。空路直击主将，击败敌方主将立即获胜。</p>
    <p>从深渊魔物开始，敌方在第二回合起可于援军到场后调位一次，再对一名随从施放一次元素击。右侧显示下轮可用元素与本轮行动，点击查看应对方法。居民与判罚之钉保留原规则。</p>
    <h3>元素反应</h3><p>牌名旁是伤害元素，场上左上角是附着。元素伤害击中存活随从时，同元素刷新，异元素反应并清除。无元素伤害不改变附着，侵蚀单独结算。</p>
-   <div class="elements">${reactions.map(([pair,name,,rule])=>'<p><b style="color:'+ink[pair[0]]+'">'+pair[0]+'</b> + <b style="color:'+ink[pair[1]]+'">'+pair[1]+'</b>　<strong>'+name+'</strong>　'+rule+'</p>').join('')}</div>
+   <div class="elements">${reactions.map(([pair,name,,rule])=>'<p>'+elementIcon(pair[0])+' + '+elementIcon(pair[1])+'　<strong>'+name+'</strong>　'+rule+'</p>').join('')}</div>
    <p>出牌时立即结算。交锋只响应开始时的附着，每个目标至多反应一次。交锋中新产生的冻结与超导在下一次交锋生效。反应伤害不连锁。</p>
    <h3>星辉与抽牌</h3><p>每回合恢复全部星辉，上限从 3 增至 5。每回合抽 2 张，手牌上限 7 张。抽完牌堆自动重洗整套牌。第 13 回合起，双方每轮失去 1、2、3… 点生命。交锋预估仅显示这一轮正面交战造成的主将损伤。</p>
    <h3>旅途</h3><p>${g.contract?'战胜牌手可收取对应的卡牌，战胜眷属还会获得开启机关的道具。离席后可在场景中整理牌组。':'点左侧「探索星室」解谜，秘牌立即加入手牌及永久牌组，可暂时突破手牌上限。战后选新牌或强化。'}点击对手头像可读能力。每次强化使随从交替增加生命和攻击，术法增加伤害，最高 +4。</p>
    <p>数字键选牌，再按 1–4 选路。空格结束回合，Esc 返回。点击或拖放均可出牌。</p></article>`
   case 'road':return head('第 '+g.cycle+' 周目 · 累计获胜 '+g.wins+' 场','挑战路线')+'<div class="route">'+foes.map((o,i)=>'<div class="'+(i===g.stage?'now':'')+'"><b>'+numeral[i]+'　'+o.name+'</b><span>'+o.place+'</span><small>'+(i<g.stage||i===g.stage&&camp?'胜利':i===g.stage?'当前':'◇')+'</small></div>').join('')+'</div>'
-  case 'log':return head(f.name,'交锋记录')+'<article>'+b.log.map(([turn,t])=>'<p><b>第 '+turn+' 回合</b>　'+t+'</p>').join('')+'</article>'
+  case 'log':return head(f.name,'交锋记录')+'<article>'+b.log.map(([turn,t])=>'<p><b>第 '+turn+' 回合</b>　'+rich(t)+'</p>').join('')+'</article>'
   case 'options':return head('进度自动保存在本机','设置')+'<div class="stack">'+item('sound',g.muted?'开启声音':'关闭声音')+item('full',fullLabel())+item('motion',g.reduced?'开启动画':'减少动态效果')+item('rules','玩法说明')+(g.contract?(b.nail?'':item('leave','离席返回场景')):item('story','进入命运牌旅')+item('classic','进入旧版 · 未织之世')+item('restart','重置牌局进度'))+'</div>'
   case 'restart':return head('清空本地牌局存档','重新启程？')+'<p>当前战役、收藏、强化和解谜进度都将清空。旧版冒险存档不受影响。</p><div class="row">'+item('options','取消')+go('new','确认重置')+'</div>'
   case 'deck':{

@@ -1,9 +1,17 @@
 import {element,ink,powerOf} from './elements.mjs'
 import {cards} from './rules.mjs'
 import {illustration} from './illustration.js'
+import {glyphs} from './element-art.mjs'
 let art
 const portraits=new Map()
+const glyphImages={}
 export function initArt(images){art=images}
+export async function prepareGlyphs(){
+ await Promise.all(Object.entries(glyphs).map(async([tag,url])=>{
+  if(glyphImages[tag])return
+  const img=new Image();img.src=url;await img.decode();glyphImages[tag]=img
+ }))
+}
 function paint(w,h,fn){
  const c=document.createElement('canvas')
  c.width=w;c.height=h
@@ -27,6 +35,11 @@ function title(p,x,y,t,size,color,w=380){
  p.shadowBlur=7;p.shadowColor='#000';p.shadowOffsetY=3
  p.fillStyle=color;p.fillText(t,x,y,w)
  p.restore()
+}
+function emblem(p,tag,x,y,size){
+ const img=glyphImages[tag]
+ if(img)p.drawImage(img,x-size/2,y-size/2,size,size)
+ else title(p,x,y+1,tag,size*.72,ink[tag],size)
 }
 function star(p,x,y,r,c,edge){
  p.save();p.translate(x,y);p.scale(r,r)
@@ -86,7 +99,7 @@ export function face(c,board=false){
   const tag=element(c)
   if(tag){
    path(p,'M76 354L117 394L76 434L35 394Z','#091822',ink[tag],5)
-   title(p,76,398,tag,46,ink[tag],48)
+   emblem(p,tag,76,394,60)
   }else star(p,62,394,12,c.color)
   star(p,338,394,12,c.color)
   title(p,tag?218:200,396,c.name,50,'#fff3cb',tag?202:241)
@@ -104,7 +117,7 @@ export function face(c,board=false){
   if(c.frozen){p.fillStyle='#7edcff66';p.fillRect(16,18,368,337);title(p,200,185,'✧',130,'white')}
   if(board&&c.aura){
    path(p,'M12 16H94V91L53 111L12 91Z','#091521',ink[c.aura],5)
-   title(p,53,57,c.aura,59,ink[c.aura],66)
+   emblem(p,c.aura,53,57,64)
   }
  })
  if(portraits.size>90)portraits.clear()

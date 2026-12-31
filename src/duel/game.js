@@ -1,10 +1,9 @@
 import {toggleScreen,screenEvents,screenKey} from '../controls.js'
-import {face} from './paint.js'
+import {face,initArt,prepareGlyphs} from './paint.js'
 import {fresh,start,play,move,pass,stats,legal,claim,advance,swap,discover,rewind,purge,restoreQueue} from './rules.mjs'
 import {initial,melody,turn} from './locks.mjs'
 import {hud,roomHud,panel,detail,drawFaces,button,icon} from './ui.js'
 import {illustration} from './illustration.js'
-import {initArt} from './paint.js'
 import {table} from './table.js'
 import {startAudio,mix,ding} from '../sound.js'
 
@@ -286,6 +285,7 @@ export async function prepareArt(tex={}){
   const img=new Image();img.src=assets[key];await img.decode()
   images[key]=img
  }))
+ await prepareGlyphs()
  initArt(images)
 }
 function setup(){

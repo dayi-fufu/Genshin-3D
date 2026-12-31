@@ -17,7 +17,7 @@ if(mode.has('duel')){
  document.body.innerHTML=${JSON.stringify(classic)}
  require('./src/main.js')
 }`
-const js=(await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,write:false,minify:true,target:'es2020',legalComments:'inline'})).outputFiles[0].text
+const js=(await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,write:false,minify:true,target:'es2020',legalComments:'inline',loader:{'.png':'dataurl'}})).outputFiles[0].text
 // A checkout contains the verified, compressed media. The production workspace
 // may also have the original paintings and recordings for re-encoding.
 function packedImages(){
