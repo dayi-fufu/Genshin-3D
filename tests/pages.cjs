@@ -7,12 +7,12 @@ const folder=path.resolve(__dirname,'../docs')
 async function main(){
  const host=http.createServer((req,res)=>{
   const p=new URL(req.url,'http://localhost').pathname
-  if(!p.startsWith(base)||!(p===base||/^assets\/[a-z0-9]+\.(mp3|avif)$/i.test(p.slice(base.length)))){
+  if(!p.startsWith(base)||!(p===base||/^assets\/[a-z0-9]+\.(mp3|avif|jpg|webp)$/i.test(p.slice(base.length)))){
    res.writeHead(404).end();return
   }
   const file=path.join(folder,p.slice(base.length)||'index.html')
   if(!fs.existsSync(file)){res.writeHead(404).end();return}
-  const mime={'.avif':'image/avif','.mp3':'audio/mpeg','.html':'text/html'}
+  const mime={'.webp':'image/webp','.jpg':'image/jpeg','.avif':'image/avif','.mp3':'audio/mpeg','.html':'text/html'}
   res.setHeader('Content-Type',mime[path.extname(file)])
   res.end(fs.readFileSync(file))
  })
@@ -27,6 +27,7 @@ async function main(){
    window.loadSamples=[]
    document.addEventListener('DOMContentLoaded',()=>{
     const meter=document.querySelector('#load [role=progressbar]')
+    if(!meter)return
     const sample=()=>window.loadSamples.push(Number(meter.getAttribute('aria-valuenow')))
     sample()
     new MutationObserver(sample).observe(meter,{attributeFilter:['aria-valuenow']})
@@ -41,7 +42,14 @@ async function main(){
   page.on('pageerror',e=>{console.error(e.message.slice(0,160));errors.push(e.message.slice(0,160))})
   page.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url().slice(0,120)])})
   page.setDefaultTimeout(60000)
-  const response=await page.goto(url,{waitUntil:'domcontentloaded'})
+  await page.goto(url+'?duel',{waitUntil:'domcontentloaded'})
+  await page.waitForSelector('#hud .hand .card')
+  await page.waitForSelector('#load',{state:'detached'})
+  await page.locator('[data-do="pick:0"]').click()
+  await page.mouse.click(366,452)
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage['court.duel.1']).fight.ours[0].id),0)
+  console.log('PASS new game, first play on Pages')
+  const response=await page.goto(url+'?classic',{waitUntil:'domcontentloaded'})
   assert.equal(response.status(),200)
   if(!published){
    await page.waitForFunction(()=>window.loadSamples.at(-1)>65&&document.querySelector('#load img'))
@@ -89,6 +97,12 @@ async function main(){
    assert.deepEqual(errors,[])
    console.log('PASS failed texture, retry and restored save')
   }
+  await page.goto(url,{waitUntil:'domcontentloaded'})
+  await page.locator('[data-act="begin"]').click()
+  await page.locator('[data-act="roster"]').click()
+  assert.equal(await page.locator('.who').count(),5)
+  assert.deepEqual(errors,[])
+  console.log('PASS campaign roster on Pages')
  }finally{
   if(browser)await browser.close()
   if(host.listening)host.close()

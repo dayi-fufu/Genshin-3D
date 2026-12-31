@@ -8,7 +8,7 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),p
  page.on('pageerror',e=>{errors.push(e.message.slice(0,100));console.log(errors.at(-1))})
  page.setDefaultTimeout(18000)
  await page.addInitScript(()=>{
-  const [k,c,idx]=location.search.slice(1).split(','),wave=Number(idx)
+  const [k,c,idx]=location.search.replace(/^\?classic&?/,'').split(','),wave=Number(idx)
   const d={age:k==='night'?(wave===9?2.7:6.7):0,hints:0,hold:0,mode:'warn',wave,lines:[0,1,2,3],lost:[],active:[],hit:[],shock:0,ratio:1,power:0,blank:[],p:[0,0,7]}
   if(k==='sanctuary'){
    d.stage=wave
@@ -28,9 +28,9 @@ const assert=require('node:assert/strict'),{pathToFileURL}=require('node:url'),p
    }
   }
  })
- const url=pathToFileURL(path.resolve(__dirname,'../四执之庭.html')).href
+ const url=pathToFileURL(path.resolve(__dirname,'../四执之庭.html')).href+'?classic'
  const go=async(k,c=0,i=0)=>{
-  await page.goto(url+'?'+k+','+c+','+i)
+  await page.goto(url+'&'+k+','+c+','+i)
   await page.waitForSelector('#load',{state:'detached'})
   await page.keyboard.press('Shift')
  }

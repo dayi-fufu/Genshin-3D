@@ -1,0 +1,123 @@
+import {people} from '../exodus.mjs'
+import {face} from './paint.js'
+import {cards,stats,foes,describe,prize,forecast,opponent,burn} from './rules.mjs'
+import {locks} from './locks.mjs'
+
+const shapes={
+ audio:'M3 10h4l5-5v14l-5-5H3z M15 8q4 4 0 8 M18 5q7 7 0 14',
+ mute:'M3 10h4l5-5v14l-5-5H3z M16 9l6 6m0-6-6 6',
+ book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14 M6 9l3 1m6 0 3-1M6 13l3 1m6 0 3-1',
+ settings:'M10 2h4l.6 2.7 2 .9L19 4l2 3-1.4 2.3.6 1.6 2 .6v3l-2.5.7-.8 1.5.9 2.6-2.9 1.9-2.2-1.7-1.3.4-.7 2.1H10l-.7-2.4-1.8-.8-2.3 1.3-2.1-2.8 1.6-2.4-.6-1.7-2.1-.7V10l2.6-.8.8-1.6-1-2.3 2.8-1.9L9 4.9Z M15.7 12a3.7 3.7 0 1 1-7.4 0 3.7 3.7 0 0 1 7.4 0',
+ cross:'M5 5l14 14M19 5 5 19',
+ arrow:'M5 12h14m-6-7 7 7-7 7M4 9l3 3-3 3',
+ back:'M20 12H4m7-7-7 7 7 7',
+ eye:'M2 12Q12-3 22 12 12 27 2 12Z M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ cards:'M9 4h11v16H9z M6 6 2 8l4 12 M14.5 8l3 4-3 4-3-4z',
+ map:'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3z M9 3v15m6-12v15',
+ log:'M5 3h14v18H5z M9 8h6m-6 4h6m-6 4h4',
+ compass:'M2 12a10 10 0 1 1 20 0 10 10 0 1 1-20 0 M17 6l-3 8-7 4 3-8Z M10 10l4 4',
+ star:'M12 1 15 9 23 12 15 15 12 23 9 15 1 12 9 9Z M5 5 12 3 19 5 21 12 19 19 12 21 5 19 3 12Z',
+ heart:'M12 21C-8 8 6-1 12 7 18-1 32 8 12 21Z',
+ swords:'M3 3l4 1 13 14-2 2L4 7z M3 21l6-6m6-6 5-6 1 1-4 6M14 20l6-6M4 14l6 6'
+}
+export const icon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+shapes[id]+'"/></svg>'
+export const button=(key,html,cls='',title='')=>'<button type="button" data-do="'+key+'" class="'+cls+'" '+(title?'title="'+title+'" aria-label="'+title+'"':'')+'>'+html+'</button>'
+const round=(id,pic,label)=>button(id,icon(pic),'round',label)
+const numeral=['一','二','三','四','五','六','七','八','九']
+export const faceButton=(c,key,cls='')=>button(key,'<canvas width="400" height="540" data-portrait="'+c.id+':'+c.lv+'"></canvas>','card '+cls,c.name+' · '+c.cost+' 点星辉 · '+describe(c))
+export function drawFaces(dom){
+ for(const cv of dom.querySelectorAll('[data-portrait]')){
+  const [id,lv,atk,hp]=cv.dataset.portrait.split(':').map(Number)
+  const card=stats({id,lv})
+  if(hp!==undefined)Object.assign(card,{atk,hp})
+  cv.getContext('2d').drawImage(face(card),0,0)
+ }
+}
+function avatar(who){
+ const name=['smith','scholar'].includes(who)?'citizens':who
+ const style=typeof name==='number'?'--pic:var(--mask'+name+');background-size:cover':name==='law'?'':'--pic:var(--'+name+')'
+ return '<i class="avatar"><i class="face '+(typeof who==='number'?'':who)+'" style="'+style+'">'+(name==='law'?icon('star'):'')+'</i></i>'
+}
+function health(h,max){
+ return '<div class="health"><i style="width:'+Math.max(0,h/max*100)+'%"></i><span>'+icon('heart')+' '+Math.max(0,h)+' <small>/ '+max+'</small></span></div>'
+}
+export function detail(c){
+ return '<div class="detail"><h3>'+c.name+(c.lv?' +'+c.lv:'')+'</h3><strong style="color:'+c.color+'">'+c.skill+'　·　'+(cards[c.id].hp?'随从':'术法')+'</strong><p>'+describe(c)+'</p></div>'
+}
+export function hud(g,pick,moving,info){
+ const b=g.fight,f=opponent(g),n=b.hand.length,hand=b.hand.map((v,i)=>{
+  const c=stats(v),a=(i-(n-1)/2),rot=a*Math.min(4,18/n)
+  return '<div class="leaf" style="--angle:'+rot+'deg;--step:'+a+';--drop:'+(rot*rot*.021)+'cqh">'+faceButton(c,'pick:'+i,(i===pick?'selected ':'')+(b.mana<c.cost?'low':''))+'</div>'
+ }).join('')
+ const hero='<div class="hero">'+avatar('lumine')+'<div><h2>荧 <small>旅行者</small></h2>'+health(b.hp,b.max)+'</div></div>'
+ const foe=b.nail?button('foe',icon('star')+' 判罚之钉　·　回合 '+b.turn+' / '+b.convoy.length,'enemy verdict'):button('foe',avatar(f.face)+'<div><h2>'+f.name+' <small>'+f.title+'</small></h2>'+health(b.enemy,b.target)+'</div>','enemy','查看对手与能力')
+ const mana='<div class="mana">'+Array.from({length:b.cap},(_,k)=>'<i class="'+(k<b.mana?'lit':'')+'"></i>').join('')+'<span>星辉 <b>'+b.mana+'</b> / '+b.cap+'</span></div>'
+ const brand=b.nail?button('foe','<div><h1>坚守王城</h1><small>每直击 4 点抵消 1 点判罚</small></div>','brand'):g.contract?button('leave',icon('back')+'<div><h1>'+g.contract.kind+'</h1><small>'+f.place+'　·　离席</small></div>','brand','返回场景'):button('road',icon('star')+'<div><h1>四执之庭</h1><small>第'+numeral[g.stage]+'局　·　'+f.place+'　›</small></div>','brand','查看挑战路线')
+ const nav='<nav>'+round('log','log','交锋记录')+round('rules','book','玩法说明')+round('sound',g.muted?'mute':'audio',g.muted?'开启声音':'静音')+round('options','settings','设置')+'</nav>'
+ const action='<div class="action"><div class="turn"><i></i>第 '+b.turn+' 回合<i></i></div>'+button('pass','结束回合 '+icon('arrow'),'primary')+'</div>'
+ const {give,take}=forecast(g)
+ const loss=x=>x?'−'+x:'0'
+ const prompt=pick>=0?(cards[b.hand[pick].id].hp?'选择下排亮起的空位':'选择上排敌军施放术法'):moving>=0?'选择空位调动随从 · 每回合一次':b.turn===1&&g.wins===0&&!b.ours.some(Boolean)?'选择手牌，放入下方空位':b.nail?'本轮直击 '+(b.target-b.enemy+give)+'　·　预计自身 '+loss(take):'交锋预估　敌方 '+loss(give)+'　我方 '+loss(take)
+ const room=g.contract?button(b.hourglass?'hourglass':'foe',icon(b.hourglass?'star':'eye')+(b.hourglass?'时之助力':f.skill+' · 规则'),'explore'):button('room',icon('compass')+'探索星室'+(g.solved.length<Math.min(4,g.cycle>1?4:1+(g.stage>>1))?'<i class="dot"></i>':''),'explore')
+ const deck=button('deck',icon('cards')+' 牌堆　'+b.pile.length,'draw-pile','查看牌组 · 本轮牌堆剩余 '+b.pile.length+' 张')
+ const standby=button('forecast','预备栏　↓<small>下一回合</small>','standby')
+ const polluted=g.deck.some(c=>c.id>=23)||b.rot||b.foeRot||f.abyss
+ const rot=polluted?'<aside class="taint">'+button('rot','侵蚀　我 '+b.rot+' · 敌 '+b.foeRot+'<small>反噬　−'+burn(b.rot)+' / −'+(b.nail?0:burn(b.foeRot))+'</small>','rot')+(b.rot?button('purge',b.purged?'本轮已净化':b.nail?'净化回血　◆1':'净化 −2　◆1','clean'):'')+'</aside>':''
+ return brand+nav+foe+hero+mana+room+standby+rot+deck+action+'<div id="hint">✦　'+prompt+'　✦</div><div class="hand" style="--spacing:'+Math.min(15.25,79/n)+'cqh">'+hand+'</div><aside id="info">'+(info?detail(info):'')+'</aside>'
+}
+export function roomHud(g,id,hint,playing){
+ const back=button('back',icon('back')+(id<0?'返回牌桌':'退回星室'),'secondary return')
+ if(id<0){
+  return back+'<div class="roomTitle"><h1>四执星室</h1><p>查看机关，取得秘牌　·　'+g.solved.length+' / 4</p></div><div class="sites">'+locks.map(([title],i)=>{
+   const state=g.solved.includes(i)?'已取回 · '+cards[i+12].name:g.stage<i*2&&g.cycle===1?'第'+numeral[i*2]+'局开启':'调查机关　›'
+   return button('site:'+i,'<h3>'+title+'</h3><span>'+state+'</span>','site')
+  }).join('')+'</div>'
+ }
+ const [name,rule,tip]=locks[id]
+ return back+'<div class="puzzle"><small>秘牌　/　'+cards[12+id].name+'</small><h2>'+name+'</h2><p>'+rule+'</p>'+
+ (id===3?'<p>'+(playing?'正在示范…':'已敲响 '+g.locks[id].length+' / 5')+'　'+button('listen','重听','plain')+'</p>':'')+
+ (hint?'<p class="clue">'+tip+'</p>':'')+'<div class="row">'+button('hint',hint?'收起提示':'查看提示','secondary')+button('resetLock','复原','secondary')+'</div></div>'
+}
+const head=(label,t)=>'<small class="kicker">✦　'+label+'　✦</small><h2>'+t+'</h2>'
+const next=g=>g.stage+1
+export function panel(g,kind,tab=0){
+ const b=g.fight,f=opponent(g),camp=['camp','ending','lost'].includes(g.phase)
+ const go=(id,t)=>button(id,t,'primary')
+ const item=(id,t)=>button(id,t,'secondary')
+ const story=who=>avatar(who.face)+'<h3>'+who.title+' · '+who.name+'</h3><p>「'+who.line+'」</p><p><b>'+who.skill+'</b>　'+who.rule+'</p>'
+ switch(kind){
+  case 'forecast':return head('前排空出时进场','敌方预备栏')+
+   '<p>每回合开始，预备牌沿原路进入空位。前排仍有守军时，预备牌留在原位等待。无法直接攻击预备牌。</p><div class="reserveList">'+b.queue.map((c,i)=>'<div><b>第 '+(i+1)+' 路</b>'+(c?'<canvas width="400" height="540" data-portrait="'+[c.id,c.lv||0,c.atk,c.hp].join(':')+'"></canvas><strong>'+c.name+'　'+c.atk+' / '+c.hp+'</strong><p>'+(b.theirs[i]?'等待空位':'下回合进场')+'</p>':'<p>空位</p>')+'</div>').join('')+'</div>'+go('close','返回牌桌')
+  case 'rot':return head('侵蚀在对局结束后清零','深渊侵蚀')+'<p>深渊随从和术法会积攒侵蚀。交锋后，超过 2 层的部分每层令己方主将失去 1 点生命。反噬后层数保留。判罚之钉无视生命损失。坚守战中，撤离车队会送来药品，每主动净化一层还可恢复 2 点生命。</p><p>每回合可花 1 点星辉净化 2 层。也可以把侵蚀交给空壳旗令回血、霜落使徒强化或浸礼者清场。灾中征讨与坚守战每 3 回合额外侵蚀你 1 层。</p>'+go('close','明白了')
+  case 'ruin':return head('坚守 '+b.saved.length+' 回合　·　救下 '+b.saved.length+' 人','最后一班车')+'<p>王桥之后，再没有灯火了。离开王城的车上，仍有人在一个个地念着名字。</p><p class="savedNames">'+b.saved.map(id=>people[id][0]).join('　·　')+'</p>'+go('receive','回望故国')
+  case 'foe':return head((g.contract?.kind||'第'+numeral[g.stage]+'局')+' · '+f.place,'对手')+story(f)
+  case 'hourglass':return head('时之执政 · 每局一次','借一刻钟')+'<p>回满星辉，恢复本回合的调位次数，再抽一张牌。手牌已满时不抽牌。</p>'+go('rewind','借用时间')
+  case 'victory':return head('第 '+b.turn+' 回合 · '+g.contract.kind,'战胜了'+f.name)+avatar(f.face)+'<p>'+(g.contract.item?'取得「'+g.contract.item+'」　·　':'')+'专属牌「'+cards[g.contract.card].name+'」</p>'+go('receive','收下战利品')
+  case 'leave':return head(f.name,'暂时离席？')+'<p>本场对局将结束，下次从第一回合重新挑战。已获得的卡牌和道具保留。</p><div class="row">'+item('close','继续对局')+go('withdraw','返回场景')+'</div>'
+  case 'rules':return head('星夜牌局','玩法说明')+`<article>
+   <h3>四路交锋</h3><p>选手牌，再点下排空位。左上蓝晶是星辉费用，剑是攻击，红心是生命。术法直接点上排敌军。点场上的牌可读技能。</p>
+   <p>敌方预备栏按路线预告下一回合的援军，前排被占时原地等待。点击预备栏查看详情。每回合可调位一次，点己方随从再点空位。结束回合时，同路双方同时出手，无人阻挡就攻击主将。敌方生命归零即胜，同归于尽算败。</p>
+   <h3>星辉与抽牌</h3><p>每回合恢复全部星辉，上限从 3 增至 5。每回合抽 2 张，手牌上限 7 张。抽完牌堆自动重洗整套牌。第 13 回合起，双方每轮失去 1、2、3… 点生命。交锋预估仅显示这一轮正面交战造成的主将损伤。</p>
+   <h3>旅途</h3><p>${g.contract?'战胜牌手可收取对应的卡牌，战胜眷属还会获得开启机关的道具。离席后可在场景中整理牌组。':'点左侧「探索星室」解谜，秘牌立即加入手牌及永久牌组，可暂时突破手牌上限。战后选新牌或强化。'}点击对手头像可读能力。每次强化使随从交替增加生命和攻击，术法增加伤害，最高 +4。</p>
+   <p>数字键选牌，再按 1–4 选路。空格结束回合，Esc 返回。点击或拖放均可出牌。</p></article>`
+  case 'road':return head('第 '+g.cycle+' 周目 · 累计获胜 '+g.wins+' 场','挑战路线')+'<div class="route">'+foes.map((o,i)=>'<div class="'+(i===g.stage?'now':'')+'"><b>'+numeral[i]+'　'+o.name+'</b><span>'+o.place+'</span><small>'+(i<g.stage||i===g.stage&&camp?'胜利':i===g.stage?'当前':'◇')+'</small></div>').join('')+'</div>'
+  case 'log':return head(f.name,'交锋记录')+'<article>'+b.log.map(([turn,t])=>'<p><b>第 '+turn+' 回合</b>　'+t+'</p>').join('')+'</article>'
+  case 'options':return head('进度自动保存在本机','设置')+'<div class="stack">'+item('sound',g.muted?'开启声音':'关闭声音')+item('motion',g.reduced?'开启动画':'减少动态效果')+item('rules','玩法说明')+(g.contract?(b.nail?'':item('leave','离席返回场景')):item('story','进入命运牌旅')+item('classic','进入旧版 · 未织之世')+item('restart','重置牌局进度'))+'</div>'
+  case 'restart':return head('清空本地牌局存档','重新启程？')+'<p>当前战役、收藏、强化和解谜进度都将清空。旧版冒险存档不受影响。</p><div class="row">'+item('options','取消')+go('new','确认重置')+'</div>'
+  case 'deck':{
+   const row=tab?g.archive:g.deck
+   return head('已得秘牌 '+g.solved.length+' / 4','我的牌组')+'<div class="row">'+item('deck','出战 '+g.deck.length)+item('archive','收藏 '+g.archive.length)+'</div><p>'+(camp?'点牌可'+(tab?'加入出战牌组':'放回收藏')+'，至少保留 10 张牌和 2 张低费随从。':'战后可整理牌组。当前牌堆剩 '+b.pile.length+' 张。')+'</p><div class="collection">'+row.map((v,i)=>'<div>'+faceButton(stats(v),'swap:'+i)+'<p>'+describe(stats(v))+'</p></div>').join('')+'</div>'+(row.length?'':'<p>收藏暂时为空。</p>')
+  }
+  case 'lost':return head('第 '+b.turn+' 回合 · '+f.name,'星火暂熄')+'<p>'+(b.enemy<=0?'双方主将一同倒下。':'')+f.rule+'</p><p>重新洗牌再战，已获秘牌和强化保留。</p><div class="row">'+item('deck','整理牌组')+item('assist','借灯再战 · 生命 +4')+go('retry','重新挑战')+'</div>'+(g.contract?button('withdraw','离席返回场景','plain'):'')
+  case 'reward':return head('战胜 '+f.name+' · 第 '+b.turn+' 回合','择一带走')+'<div class="rewards">'+g.offers.map((o,i)=>{
+   const c=stats(prize(g,i))
+   return '<div><h3>'+(o.k!=null?'强化 · '+(c.hp&&c.lv%2?'生命':'攻击')+' +1':'获得新牌')+'</h3>'+faceButton(c,'claim:'+i)+'<p>'+describe(c)+'</p></div>'
+  }).join('')+'</div>'
+  case 'camp':return head('下一局 · '+foes[next(g)].place,'迎接挑战')+story(foes[next(g)])+'<div class="row">'+item('deck','整理牌组')+go('continue','开始对局')+'</div>'
+  case 'ending':return head('第 '+g.cycle+' 周目 · 九战告捷','万家灯火')+'<p>天理放开了最后一枚印记。牌背上的星，原来是坎瑞亚一扇扇亮着灯的窗。你把它们带回了人间。</p><p>秘牌 '+g.solved.length+' / 4　·　累计胜场 '+g.wins+'</p><p>下一周目保留收藏、解谜与强化。敌军与新牌将逐周目增强，至第五周目达到上限。</p><div class="row">'+item('deck','整理牌组')+go('continue','进入第 '+(g.cycle+1)+' 周目')+'</div>'
+  case 'found':{
+   const c=stats({id:12+tab})
+   return head('已加入本局手牌与永久牌组','获得秘牌')+faceButton(c,'returnTable')+detail(c)+go('returnTable','带回牌桌')
+  }
+ }
+}

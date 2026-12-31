@@ -30,7 +30,7 @@ function embers(v,c,rng){
  const ash=new T.Points(pts,new T.PointsMaterial({color:0xff8632,size:.108,transparent:true,depthWrite:false,blending:T.AdditiveBlending,map:soft}))
  ash.frustumCulled=false;dust.add(ash)
  v.animate((t,d)=>{
-  const age=c.fall?d.age:d.step===3?d.age-1.6:-1
+  const age=c.fall?d.age:d.siege?d.age+1:d.step===3?d.age-1.6:-1
   dust.visible=age>0
   if(!dust.visible)return
   ash.material.opacity=ease(age/4)
@@ -40,12 +40,12 @@ function embers(v,c,rng){
   }
   a.needsUpdate=true
   for(const [start,h,f] of lights){
-   const k=c.fall?ease((age-start)*1.6):0
+   const k=c.fall||d.siege?ease((age-start)*1.6):0
    h.material.opacity=k*(.67+.09*sin(11*t+start));f.material.opacity=k*(.82+.13*cos(16*t+start))
   }
   for(const {p,start,smoke,phase,x,z} of plumes){
    const u=(phase+t*(smoke?.173:.751))%1,b=smoke?u*6:1.95*u,w=(smoke?2.7+u*4:1.15-.68*u)
-   p.visible=c.fall&&age>start
+   p.visible=(c.fall||d.siege)&&age>start
    if(!p.visible)continue
    p.position.set(x+sin(x*9+3*u)*.34+b*.211,b+.186,z)
    p.scale.set(w,smoke?w:1.46*w,1)
@@ -140,13 +140,13 @@ export function disaster(v,c){
  embers(v,c,rng)
  v.animate((t,d)=>{
   const age=c.fall?d.age:-1
-  const alarm=c.fall?1:d.step===3?ease((d.age-2.18)/4):0
-  const destruction=ease((age-1.89)/6.05)
+  const alarm=c.fall?1:d.siege?ease(d.age/2.6):d.step===3?ease((d.age-2.18)/4):0
+  const destruction=d.siege?.24*alarm:ease((age-1.89)/6.05)
   const flash=Math.exp(-(((age-1.93)/.66)**2))
   scene.fog.color.copy(day).lerp(night,alarm);scene.fog.density=.018+.008*alarm+.012*destruction
   scene.environmentIntensity=.38-.31*alarm
   sky.material.uniforms.danger.value=alarm
-  sky.material.uniforms.ruin.value=ease((age-2)/2.72)
+  sky.material.uniforms.ruin.value=d.siege?.35*alarm:ease((age-2)/2.72)
   sun.position.set(-6,14,6);sun.intensity=3.4-alarm*1.14
   sun.color.copy(amber).lerp(red,alarm)
   fill.intensity=1.12-.71*alarm
@@ -156,7 +156,7 @@ export function disaster(v,c){
   c.lamp.color.copy(cityLight).lerp(off,destruction)
   c.flux.color.copy(rift).lerp(off,ease((age-4.69)/1.35))
   star.visible=alarm>.04
-  star.position.y=c.fall?22-22*ease(age/2.18):26-9*alarm
+  star.position.y=c.fall?22-22*ease(age/2.18):d.siege?26-18*alarm:26-9*alarm
   star.rotation.y=t*.64
   hit.material.opacity=.83-.69*destruction
   quake.material.opacity=.18*alarm+.92*flash

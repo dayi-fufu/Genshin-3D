@@ -1,6 +1,6 @@
 const {chromium}=require(process.env.PLAYWRIGHT_CORE||'playwright-core')
 const {pathToFileURL}=require('node:url'),path=require('node:path'),assert=require('node:assert/strict')
-const url=pathToFileURL(path.resolve(__dirname,'../四执之庭.html')).href
+const url=pathToFileURL(path.resolve(__dirname,'../四执之庭.html')).href+'?classic'
 ;(async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader']})
  try{

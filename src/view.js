@@ -1,3 +1,4 @@
+import {invasion,village} from './aftermath.js'
 import {sanctuary} from './sanctuary.js'
 import {moveCity,district,warp,recallCity} from './city-map.js'
 import {kingdom} from './kingdom.js'
@@ -12,7 +13,7 @@ import {createTrial,genesis} from './trials.js'
 import {createWorld,spots} from './world.js'
 import {board,relic,titles} from './chapters.js'
 import {colors} from './rules.mjs'
-export const walking=['sanctuary','kingdom','fall','hub','city','wall','freeze','loop','old','spring','vine']
+export const walking=['haven','sanctuary','kingdom','fall','hub','city','wall','freeze','loop','old','spring','vine']
 let garden,prev
 function loom(v){
  const {root,pin,animate}=v
@@ -117,11 +118,15 @@ export function createView(s,tex){
   for(const [i,[x,z]] of spots.slice(0,5).entries())if(i===s.done||s.pilgrim&&i<4)pin('altar'+i,group(root,x,1.78,z),i===4?'创世天门':titles[i],'altar',1)
   animate(t=>base.update(t,s,s.done===4?.8:0))
  }else if(!base){
-  const bg=royal(k)||k==='night'||k==='old'?'capital':['weave','bless','stars'].includes(k)?'moon':k==='spring'?'dawn':['sanctum','fold','grove','moon','horizon'][ch]
+  const bg=royal(k)||k==='night'||k==='old'?'capital':['weave','bless','stars'].includes(k)?'moon':k==='spring'||k==='haven'?'dawn':['sanctum','fold','grove','moon','horizon'][ch]
   if(!walk){scene.background=tex[bg].clone();scene.background.needsUpdate=true}
   sunlight(v,k,tex[bg])
   cam.position.z=13.74
-  if(royal(k))kingdom(v,k==='fall')
+  if(royal(k)){
+   kingdom(v,k==='fall')
+   if(s.journey&&k==='kingdom'&&!s.ring)invasion(v,s)
+  }
+  else if(k==='haven')village(v,s)
   else if(k==='night')night(v)
   else realm(v,k)
   const sparks=motes(group(root,0,-5,-.5),k==='night'?125:225,10,10,2,ch===3?0xbddaff:0xffde95)
@@ -133,6 +138,10 @@ export function createView(s,tex){
  function home(){
   if(v.weaving){yaw=pitch=0;return}
   if(v.homeField){v.player=player;v.homeField();return}
+  if(k==='haven'){
+   Object.assign(player,{x:0,z:1.8,y:1.72,yaw:0,pitch:0},!initialised&&s.d.pose)
+   return
+  }
   if(k==='kingdom'&&initialised&&!s.d.trip&&s.d.step<3){warp(player,district(player.x,player.z));return}
   yaw=pitch=0
   Object.assign(player,{x:0,z:k==='hub'?11.45:k==='vine'?8.91:k==='spring'?8.3:8.6,y:2,yaw:0,pitch:k==='hub'?.05:k==='vine'?.086:-.04})
@@ -171,6 +180,11 @@ export function createView(s,tex){
   let u=p.x+dx*cos(p.yaw)+dz*sin(p.yaw),z=p.z+dz*cos(p.yaw)-dx*sin(p.yaw)
   const limit=T.MathUtils.clamp
   if(v.moveField)v.moveField(p,u,z,d)
+  else if(k==='haven'){
+   const scale=Math.max(1,Math.hypot(u,z)/8.02)
+   p.x=u/scale;p.z=z/scale
+   d.pose={...p}
+  }
   else if(k==='kingdom')moveCity(p,u,z)
   else if(k==='fall'){
    p.z=limit(z,-3.93,15.45);p.x=limit(u,-2.78,2.78);p.y=streetHeight(p.z)

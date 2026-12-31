@@ -1,0 +1,412 @@
+// Numeric ids correspond to the scene layers in illustration.js.
+export const cards = [
+ // name, cost, power, life (0 = spell), ability, colour
+ ['逐风旅人',1,2,1,'轻羽','#77dfca'],
+ ['铸火匠',2,2,2,'突袭','#ffa560'],
+ ['王城卫士',2,1,4,'坚守','#ffc469'],
+ ['天星',4,4,5,'贯穿','#86c5ff'],
+ ['报春人',3,2,4,'复苏','#b9ec85'],
+ ['司雷使',3,3,2,'落雷','#c99afa'],
+ ['霜刃',2,4,0,'斩击','#82e8ff'],
+ ['掌心星',1,1,1,'引路','#9bf4d4'],
+ ['裂隙刃',2,3,1,'追猎','#c3a8ff'],
+ ['赤焰面具',4,3,5,'突袭','#ff8660'],
+ ['遗迹核心',3,2,5,'坚守','#ffbf65'],
+ ['寒渊面具',3,2,3,'霜缚','#83c9ff'],
+ ['昨日之砂',2,2,3,'回溯','#ffdc92'],
+ ['虚界方匣',2,6,0,'崩解','#ff8b65'],
+ ['黄金之种',3,3,5,'繁生','#d3ff83'],
+ ['归夜蝶',3,4,3,'引渡','#ff8093'],
+ ['风车菊',1,1,2,'花信','#c7f98c'],
+ ['百货行囊',2,2,2,'补给','#fcd18e'],
+ ['炉心重锤',3,3,3,'锻火','#ff975a'],
+ ['蔷薇雷书',3,2,3,'连锁','#dea1ff'],
+ ['风印吊坠',2,1,3,'顺风','#88ffcb'],
+ ['破浪之刃',2,4,0,'潮汐','#94dbff'],
+ ['无主星河',3,3,4,'自由','#ffdf93'],
+ ['噬隙幼兽',1,2,2,'蚀牙','#dca5ff'],
+ ['嗜雷猎犬',2,3,3,'狂噬','#cc8aff'],
+ ['空壳旗令',2,1,4,'净旗','#9de8e9'],
+ ['霜落使徒',3,3,3,'噬霜','#96d7ff'],
+ ['渊火咏唱',2,5,0,'灼蚀','#ff887d'],
+ ['浸礼者',4,3,5,'涤罪','#edaafa'],
+ ['空壳破阵',3,3,4,'裂甲','#cf9eff']
+].map(([name,cost,atk,hp,skill,color],id)=>({id,name,cost,atk,hp,skill,color}))
+
+export const effects={
+ 轻羽:'只需 1 点星辉。适合突击空路。',
+ 突袭:'登场时，对正前方的敌军造成 1 点伤害。',
+ 坚守:'每次受到的伤害若大于 1，减免 1 点。',
+ 贯穿:'交锋时，超出敌军剩余生命的伤害打向对手。',
+ 复苏:'登场时，为己方主将恢复 3 点生命。',
+ 落雷:'登场时，对所有敌军各造成 1 点伤害。',
+ 斩击:'指定一名敌军，造成 {n} 点伤害。',
+ 引路:'由旅行者打出时，额外抽 1 张牌。',
+ 追猎:'攻击空路时，对主将额外造成 1 点伤害。',
+ 霜缚:'登场时，使正前方的敌军本回合无法攻击。',
+ 回溯:'登场时，返还 2 点星辉并抽 1 张牌。',
+ 崩解:'指定一名敌军，造成 {n} 点伤害，再对敌方主将造成 2 点伤害。',
+ 繁生:'登场时，所有其他友军获得 1 点攻击和 2 点生命。',
+ 引渡:'登场时，若正前方有敌军，直接消灭它。',
+ 花信:'登场时，为己方主将恢复 2 点生命。',
+ 补给:'登场时，抽 1 张牌，返还 1 点星辉。',
+ 锻火:'登场时，重击正前方的敌军，造成 2 点伤害。',
+ 连锁:'登场时，对正前方和相邻两路的敌军各造成 2 点伤害。',
+ 顺风:'登场时，相邻的友军各获得 1 点攻击。',
+ 潮汐:'对一名敌军造成 {n} 点伤害，再抽 1 张牌。',
+ 自由:'登场时，解除所有友军的冻结并使其攻击 +1。',
+ 蚀牙:'登场时，己方侵蚀 +1。',
+ 狂噬:'登场时，己方侵蚀 +2。',
+ 净旗:'消耗最多 2 层己方侵蚀，每层为主将恢复 2 点生命。',
+ 噬霜:'有至少 2 层己方侵蚀时消耗 2 层，攻击 +2 并冻结前方敌军。',
+ 灼蚀:'对一名敌军造成 {n} 点伤害。己方侵蚀 +2。',
+ 涤罪:'消耗最多 3 层己方侵蚀，每层对所有敌军造成 1 点伤害。',
+ 裂甲:'登场时，己方侵蚀 +1，对正前方敌军造成 1 点伤害。'
+}
+export const describe=c=>effects[c.skill].replace('{n}',c.atk)
+export const entry=(id,lv=0)=>({id,lv})
+export function stats({id,lv=0}){
+ const c=cards[id]
+ return {...c,lv,atk:c.atk+(c.hp?Math.floor(lv/2):lv),hp:c.hp?c.hp+Math.ceil(lv/2):0}
+}
+
+// The foe's formation is already visible before the player spends energy.
+export const foes=[
+ ['布兰琪','蒙德百货','蒙德城','citizens',15,[7,0,2,1,0,7],'开市','每回合派出一名随从。','货架上多了一副会自己洗牌的牌。赢了我，它就归你。'],
+ ['瓦格纳','铁匠铺','蒙德城','smith',17,[2,0,1,2,10,1],'锻造','偶数回合，新登场的随从生命 +1。每 3 回合增援逐风旅人。','这花纹可不是打上去的。看，铜片背后还藏着一道星轨。'],
+ ['水深渊法师','深渊教团','风龙废墟',11,19,[8,11,0,2,11,8],'水幕','偶数回合，额外派出裂隙刃。','你在找那四枚印记？水面之下，倒映着早已沉没的国度。'],
+ ['深渊咏者','渊火','层岩巨渊',9,20,[8,1,9,0,5,1],'渊火','第 3 回合起，每个奇数回合灼烧你的主将 2 点。偶数回合增援铸火匠。','牌上记录的是旧世界的名字。只要烧干净，就没有人再记得。'],
+ ['伊斯塔露','时之执政','千风神殿','istaroth',22,[8,9,5,11,3,1],'回响','每 3 回合的后两回合，各增援一名逐风旅人。','我把坎瑞亚最后一夜折成了牌。再走一次，你会留下谁？'],
+ ['阿斯莫代','空之执政','悬星之门','asmoday',24,[11,9,1,5,8,3],'移界','每回合开始时，你的阵列向右轮转一格。从第 2 回合起，除 3 的倍数回合外，每轮增援裂隙刃。','国境可以封闭，记忆却总在缝隙间流动。守好你的每条路。'],
+ ['莱茵多特','生之执政','黄金苗圃','rhinedottir',24,[9,8,5,8,3,4],'蔓生','每回合开始时，存活的敌军生命 +1。偶数回合增援裂隙刃。','我从一张空白的牌里培育出了春天。你想带它去哪里？'],
+ ['若娜瓦','死之执政','无名陵','ronova',25,[8,9,5,11,9,3],'挽歌','每次交锋后，若有你的随从阵亡，你的主将失去 1 点生命。偶数回合增援裂隙刃。','死去的人不必永远守城。让他们走，也是一种回答。'],
+ ['天理','至高法则','天空岛','law',27,[9,11,5,3,10,8],'裁定','每回合增援一名随从。第 4、8、12… 回合轮转你的阵列，并对主将造成 2 点伤害。','用九场胜利换回一座城的名字。旅行者，落下最后一张牌吧。']
+].map(([name,title,place,face,hp,order,skill,rule,line],id)=>({id,name,title,place,face,hp,order,skill,rule,line}))
+
+export function fresh(seed=Date.now()){
+ return {version:1,seed:seed>>>0||1,stage:0,cycle:1,deck:[0,1,2,5,6,7,0,3,4,1].map(id=>entry(id)),
+  archive:[],solved:[],locks:{},wins:0,losses:0,phase:'play',fight:null,muted:false,reduced:false}
+}
+function random(g){
+ let x=g.seed
+ x^=x<<13;x^=x>>>17;x^=x<<5
+ g.seed=x>>>0
+ return g.seed/4294967296
+}
+function shuffle(g,list){
+ const a=list.slice()
+ for(let i=a.length-1;i>0;i--){
+  const j=Math.floor(random(g)*(i+1));[a[i],a[j]]=[a[j],a[i]]
+ }
+ return a
+}
+export function note(b,text){
+ b.log.unshift([b.turn,text])
+ if(b.log.length>40)b.log.pop()
+}
+function draw(g,n){
+ const b=g.fight
+ for(let i=0;i<n&&b.hand.length<7;i++){
+  if(!b.pile.length)b.pile=shuffle(g,g.deck)
+  b.hand.push(b.pile.shift())
+ }
+}
+export const opponent=g=>g.contract?.foe??foes[g.stage]
+export function start(g,aid=false){
+ const boss=opponent(g)
+ const extra=Math.min(4,g.cycle-1)
+ const max=15+(aid?4:0),target=boss.hp+extra*2
+ g.phase='play'
+ g.fight={turn:1,max,hp:max,target,enemy:target,mana:3,cap:3,hand:[],pile:[],ours:Array(4).fill(null),theirs:Array(4).fill(null),moves:1,log:[],wave:0,aid}
+ const b=g.fight
+ // A curated tutorial hand, then seeded shuffles with a cheap unit guarantee.
+ if(!g.wins&&!g.losses)b.pile=g.deck.slice()
+ else{
+  b.pile=shuffle(g,g.deck)
+  const j=b.pile.findIndex(c=>cards[c.id].cost<=2&&cards[c.id].hp)
+  if(j>=5)[b.pile[0],b.pile[j]]=[b.pile[j],b.pile[0]]
+ }
+ draw(g,5)
+ if(g.contract&&g.route==='create'){
+  const sand=g.deck.find(c=>c.id===12)
+  if(sand&&!b.hand.some(c=>c.id===12)){
+   b.pile.splice(b.pile.findIndex(c=>c.id===12),1)
+   b.hand.push(sand)
+  }
+  b.hourglass=true
+ }
+ b.rot=0;b.foeRot=0;b.purged=false
+ if(boss.nail){
+  b.nail=true;b.saved=[];b.convoy=boss.convoy.slice()
+ }
+ arrive(g)
+ return g
+}
+function damage(c,power){
+ return c?.skill==='坚守'&&power>1?power-1:power
+}
+function hit(row,i,power){
+ const c=row[i]
+ if(!c||!power)return 0
+ c.hp-=damage(c,power)
+ if(c.hp<=0)row[i]=null
+ return Math.max(0,-c.hp)
+}
+function deploy(b,ours,i,c,g){
+ const mine=ours?b.ours:b.theirs,other=ours?b.theirs:b.ours
+ mine[i]=c
+ const key=ours?'rot':'foeRot'
+ const consume=n=>{const k=Math.min(b[key],n);b[key]-=k;return k}
+ switch(c.skill){
+  case '蚀牙':b[key]++;break
+  case '狂噬':b[key]+=2;break
+  case '净旗':{
+   const aid=consume(2)*2
+   if(ours)b.hp=Math.min(b.max,b.hp+aid)
+   else b.enemy=Math.min(b.target,b.enemy+aid)
+   break
+  }
+  case '噬霜':if(b[key]>=2){consume(2);c.atk+=2;if(other[i])other[i].frozen=true}break
+  case '涤罪':{const n=consume(3);other.forEach((_,j)=>hit(other,j,n));break}
+  case '裂甲':b[key]++;hit(other,i,1);break
+  case '突袭':hit(other,i,1);break
+  case '复苏':
+   if(ours)b.hp=Math.min(b.max,b.hp+3)
+   else b.enemy=Math.min(b.target,b.enemy+3)
+   break
+  case '落雷':other.forEach((_,j)=>hit(other,j,1));break
+  case '霜缚':if(other[i])other[i].frozen=true;break
+  case '回溯':b.mana+=2;draw(g,1);break
+  case '引路':if(ours)draw(g,1);break
+  case '繁生':mine.forEach(o=>{if(o&&o!==c){o.atk++;o.hp+=2}});break
+  case '引渡':other[i]=null;break
+  case '花信':b.hp=Math.min(b.max,b.hp+2);break
+  case '补给':draw(g,1);b.mana++;break
+  case '锻火':hit(other,i,2);break
+  case '连锁':for(let j=i-1;j<=i+1;j++)hit(other,j,2);break
+  case '顺风':for(const j of [i-1,i+1])if(mine[j])mine[j].atk++;break
+  case '自由':for(const o of mine)if(o){delete o.frozen;o.atk++}break
+ }
+}
+// Each full reserve slot belongs to a lane. Obstructed cards keep their
+// position, including their rolled stats, until that lane is free at upkeep.
+function plan(g,t){
+ const b=g.fight,boss=opponent(g),s=g.stage
+ const lanes=(!s&&t===1)?[1,3,2,0]:shuffle(g,[0,1,2,3])
+ const free=lanes.filter(i=>!b.queue[i])
+ free.sort((a,z)=>Number(!!b.theirs[a])-Number(!!b.theirs[z]))
+ const wave=[null]
+ if(t===1)wave.push(null)
+ else if(boss.nail){
+  if(t%2===0)wave.push(23)
+  if(t>=9)wave.push(24)
+ }else if(s===1&&t%3===0)wave.push(0)
+ else if(s===3&&!(t%2))wave.push(boss.abyss?23:1)
+ else if(s===5&&t%3!==0||[2,6,7].includes(s)&&!(t%2))wave.push(boss.abyss?23:8)
+ else if(s===4&&t%3!==1)wave.push(0)
+ else if(s===8)wave.push(t%2?8:0)
+ if(boss.elite>1&&t>=5&&t%2)wave.push(1)
+ for(const bonus of wave){
+  if(!free.length)break
+  const id=bonus??boss.order[b.wave++%boss.order.length]
+  const c=stats(entry(id)),level=Math.min(4,g.cycle-1)
+  c.hp+=(s===1&&!(t%2)||boss.elite?1:0)+Math.ceil(level/2)
+  c.atk+=Math.floor(level/3)
+  b.queue[free.shift()]=c
+ }
+}
+export function restoreQueue(g){
+ const b=g.fight
+ if(!b||b.queue)return
+ Object.assign(b,{rot:0,foeRot:0,purged:false,queue:Array(4).fill(null)})
+ if(g.phase==='play')plan(g,b.turn+1)
+}
+function arrive(g){
+ const {stage:s,fight:b}=g,t=b.turn,boss=opponent(g)
+ if(t===1){
+  b.queue=Array(4).fill(null)
+  plan(g,1)
+ }else{
+  if(s===5||(s===8&&t%4===0)){b.ours.unshift(b.ours.pop());note(b,'移界 · 我方阵列右移一格')}
+  if(s===6)b.theirs.forEach(c=>{if(c)c.hp++})
+  if((s===3&&t%2)||(s===8&&t%4===0)){b.hp-=2;note(b,boss.skill+' · 我方生命 −2')}
+  if(boss.abyss&&!(t%3)){b.rot++;note(b,'裂隙蔓延 · 侵蚀 +1')}
+  if(finish(g))return
+ }
+ const names=[]
+ b.queue.forEach((c,i)=>{
+  if(!c||b.theirs[i])return
+  b.queue[i]=null;deploy(b,false,i,c,g)
+  names.push((i+1)+'路 '+c.name)
+ })
+ if(names.length)note(b,'敌方登场 · '+names.join('、'))
+ if(!b.nail||t<b.convoy.length)plan(g,t+1)
+}
+export function legal(g,k){
+ if(g.phase!=='play')return []
+ const b=g.fight,v=b.hand[k]
+ if(!v||cards[v.id].cost>b.mana)return []
+ const spell=!cards[v.id].hp
+ return (spell?b.theirs:b.ours).flatMap((c,i)=>!!c===spell?[i]:[])
+}
+export function play(g,k,i){
+ if(!legal(g,k).includes(i))return false
+ const b=g.fight,c=stats(b.hand.splice(k,1)[0])
+ b.mana-=c.cost
+ if(c.hp)deploy(b,true,i,c,g)
+ else{
+  hit(b.theirs,i,c.atk)
+  if(c.skill==='崩解')b.enemy-=2
+  if(c.skill==='潮汐')draw(g,1)
+  if(c.skill==='灼蚀')b.rot+=2
+ }
+ note(b,'我方'+(i+1)+'路 · '+c.name+'（'+c.skill+'）')
+ finish(g)
+ return true
+}
+export function rewind(g){
+ const b=g.fight
+ if(g.phase!=='play'||!b.hourglass)return false
+ b.hourglass=false;b.mana=b.cap;b.moves=1;draw(g,1)
+ note(b,'伊斯塔露 · 回满星辉，恢复调位并抽一张牌')
+ return true
+}
+export function move(g,a,z){
+ const b=g.fight
+ if(g.phase!=='play'||!b.moves||!b.ours[a]||b.ours[z]!==null)return false
+ b.ours[z]=b.ours[a];b.ours[a]=null;b.moves--
+ note(b,'调位 · '+(a+1)+'路 → '+(z+1)+'路')
+ return true
+}
+// Both attacks use the units present at the beginning of combat, even if killed.
+export function combat(b){
+ const lanes=[]
+ let take=0,give=0,fallen=0
+ for(let i=0;i<4;i++){
+  const a=b.ours[i],d=b.theirs[i],strike=(c,target)=>{
+   if(!c||c.frozen)return 0
+   return c.atk+(!target&&c.skill==='追猎'?1:0)
+  }
+  const x=strike(a,d),y=strike(d,a)
+  const overflow=hit(b.theirs,i,x),back=hit(b.ours,i,y)
+  const out=!d?x:a?.skill==='贯穿'?overflow:0
+  const lost=!a?y:d?.skill==='贯穿'?back:0
+  if(a&&!b.ours[i])fallen++
+  if(a)delete a.frozen
+  if(d)delete d.frozen
+  lanes.push({x:damage(d,x),y:damage(a,y),out,lost})
+  give+=out;take+=lost
+ }
+ b.hp-=take;b.enemy-=give
+ return {take,give,lanes,fallen}
+}
+export function forecast(g){
+ const b=g.fight
+ const result=combat({...b,ours:b.ours.map(c=>c&&{...c}),theirs:b.theirs.map(c=>c&&{...c})})
+ if(g.stage===7&&result.fallen)result.take++
+ result.take+=burn(b.rot)
+ if(b.nail)result.take+=judgment(b,result.give)
+ else result.give+=burn(b.foeRot)
+ return result
+}
+export const burn=rot=>Math.max(0,(rot||0)-2)
+export const judgment=(b,give)=>Math.max(0,Math.floor(b.turn/2)-Math.floor((b.target-b.enemy+give)/4))
+export function purge(g){
+ const b=g.fight
+ if(g.phase!=='play'||!b.rot||b.purged||b.mana<1)return false
+ const layers=Math.min(2,b.rot)
+ const healed=b.nail?Math.min(b.max-b.hp,layers*2):0
+ b.mana--;b.rot-=layers;b.purged=true;b.hp+=healed
+ note(b,'净化 · 侵蚀 −'+layers+(healed?' · 生命 +'+healed:''))
+ return true
+}
+export function pass(g){
+ if(g.phase!=='play')return
+ const b=g.fight
+ const result=combat(b)
+ if(g.stage===7&&result.fallen){b.hp--;result.take++;note(b,'挽歌 · 我方生命 −1')}
+ const backlash=burn(b.rot),scorch=b.nail?0:burn(b.foeRot)
+ b.hp-=backlash;b.enemy-=scorch;result.take+=backlash;result.give+=scorch
+ if(backlash||scorch)note(b,'侵蚀反噬 · 我方 −'+backlash+'　敌方 −'+scorch)
+ if(b.nail){
+  const blow=judgment(b,0)
+  b.hp-=blow;result.take+=blow
+  b.saved.push(b.convoy[b.saved.length])
+  note(b,'判罚 −'+blow+' · 已护送 '+b.saved.length+' 人')
+  b.enemy=b.target
+ }
+ note(b,'交锋 · '+(b.nail?'削减钉势':'敌方 −')+result.give+'　我方 −'+result.take)
+ if(finish(g))return result
+ b.turn++;b.purged=false
+ if(b.turn>12){
+  const damage=b.turn-12
+  b.hp-=damage;b.enemy-=damage;note(b,'星夜将尽 · 双方生命 −'+damage)
+  if(finish(g))return result
+ }
+ b.cap=Math.min(5,2+b.turn);b.mana=b.cap;b.moves=1
+ draw(g,2)
+ arrive(g)
+ return result
+}
+function finish(g){
+ const b=g.fight
+ if(b.nail){
+  if(b.hp<=0||b.saved.length===b.convoy.length){g.phase='ruin';return true}
+  return false
+ }
+ if(b.hp<=0){g.phase='lost';g.losses++;return true}
+ if(b.enemy>0)return false
+ g.wins++
+ if(g.contract){g.phase='victory';return true}
+ g.phase='reward'
+ const ids=shuffle(g,[8,9,10,11,0,1,2,3,4,5,6,7])
+ const id=ids.find(id=>![...g.deck,...g.archive].some(e=>e.id===id))??ids[0]
+ const seen=new Set()
+ const upgrades=shuffle(g,g.deck.map((_,i)=>i)).filter(i=>{
+  const c=g.deck[i],key=c.id+':'+c.lv
+  if(c.lv>=4||seen.has(key))return false
+  seen.add(key)
+  return true
+ })
+ g.offers=[{id},...upgrades.slice(0,2).map(k=>({k}))]
+ while(g.offers.length<3)g.offers.push({id:ids.find(id=>!g.offers.some(o=>o.id===id))})
+ return true
+}
+export function prize(g,index){
+ const offer=g.offers[index]
+ if(offer.k!=null){
+  const c=g.deck[offer.k]
+  return entry(c.id,c.lv+1)
+ }
+ return entry(offer.id,Math.min(4,g.cycle-1))
+}
+export function claim(g,index){
+ if(g.phase!=='reward'||!g.offers[index])return false
+ const card=prize(g,index),k=g.offers[index].k
+ if(k!=null)g.deck[k]=card
+ else g.deck.push(card)
+ delete g.offers
+ g.phase=g.stage===foes.length-1?'ending':'camp'
+ return true
+}
+export function advance(g){
+ if(!['camp','ending'].includes(g.phase))return false
+ if(g.phase==='ending'){g.cycle++;g.stage=0}
+ else g.stage++
+ start(g)
+ return true
+}
+export function swap(g,active,i){
+ if(!['camp','ending','lost'].includes(g.phase))return false
+ const from=active?g.deck:g.archive,to=active?g.archive:g.deck
+ if(!from[i]||active&&(from.length<=10||from.filter((c,j)=>j!==i&&cards[c.id].cost<=2&&cards[c.id].hp).length<2))return false
+ to.push(from.splice(i,1)[0]);return true
+}
+export function discover(g,id){
+ if(g.phase!=='play'||g.solved.includes(id)||id<0||id>3||g.stage<id*2&&g.cycle===1)return false
+ const c=entry(id+12)
+ g.solved.push(id);g.deck.push(c)
+ g.fight.hand.push(c)
+ note(g.fight,'秘藏入手 · '+cards[c.id].name)
+ return true
+}

@@ -69,13 +69,13 @@ export function conversation(id,d){
  if(id==='runner'&&q.drive)text='炉火一亮，整条街都暖和了。师父说这回多亏你帮忙。'
  return {name,role,text,action}
 }
-function painted(v,g,role,h){
+export function painted(v,g,role,h){
  const plane=new T.PlaneGeometry(h*(edge[role+1]-edge[role])/887,h)
  const uv=plane.attributes.uv
  for(let i=0;i<uv.count;i++)uv.setX(i,(edge[role]+uv.getX(i)*(edge[role+1]-edge[role]))/1774)
  mesh(g,plane,new T.MeshBasicMaterial({map:v.tex.citizens,side:T.DoubleSide,alphaTest:.38,transparent:true,toneMapped:false}),0,h/2,0)
 }
-function figure(o,c,role){
+export function figure(o,c,role){
  const guard=role===3,m=guard?blue:role===1?c.wood:c.teal,body=group(o,0,1,0)
  // Hood, cheek guards and visor are separate forms so they remain legible from behind.
  cyl(body,m,0,.112,0,.226,.439,.159,12)

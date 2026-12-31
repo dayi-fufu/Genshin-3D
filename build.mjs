@@ -3,7 +3,21 @@ import {voiceAssets} from './voice-assets.mjs'
 import {compressedArt} from './compress.mjs'
 import {build} from 'esbuild'
 import {mkdirSync,existsSync,readFileSync as read,writeFileSync as write} from 'node:fs'
-const js=(await build({entryPoints:['src/main.js'],bundle:true,write:false,minify:true,target:'es2020',legalComments:'inline'})).outputFiles[0].text
+// The integrated story keeps the city mounted while a table is open.
+// Both standalone modes remain available with their existing saves.
+const classic=read('src/index.html','utf8').split('<body>')[1].split('<script>')[0]
+const entry=`const mode=new URLSearchParams(location.search)
+if(mode.has('duel')){
+ document.title='四执之庭 · 星夜牌局'
+ require('./src/duel/game.js').solo()
+}else{
+ document.title=mode.has('classic')?'四执之庭 · 未织之世':'四执之庭 · 命运牌旅'
+ window.tableTemplate={body:document.querySelector('#shell').outerHTML,css:document.querySelector('style').textContent}
+ document.querySelector('style').textContent=${JSON.stringify(read('src/game.css','utf8')+'\n'+read('src/journey.css','utf8'))}
+ document.body.innerHTML=${JSON.stringify(classic)}
+ require('./src/main.js')
+}`
+const js=(await build({stdin:{contents:entry,resolveDir:process.cwd()},bundle:true,write:false,minify:true,target:'es2020',legalComments:'inline'})).outputFiles[0].text
 // A checkout contains the verified, compressed media. The production workspace
 // may also have the original paintings and recordings for re-encoding.
 function packedImages(){
@@ -20,7 +34,9 @@ function packedImages(){
 const media=existsSync('art/horizon.png')?compressedArt():packedImages()
 media.voice=voiceAssets()
 media.garden='data:audio/mpeg;base64,'+read('art/garden.mp3').toString('base64')
-const template=read('src/index.html','utf8').replace('/*STYLE*/',()=>read('src/game.css','utf8'))
+for(let i=23;i<=30;i++)media['void'+i]='data:image/webp;base64,'+read('src/duel/abyss/void'+i+'.webp').toString('base64')
+media.table='data:image/jpeg;base64,'+read('src/duel/table.jpg').toString('base64')
+const template=read('src/duel/index.html','utf8').replace('/*STYLE*/',()=>read('src/duel/duel.css','utf8'))
 const license='\n<!--\n'+read('node_modules/three/LICENSE','utf8')+'\n-->'
 function game(assets){
  return template.replace('/*GAME*/',()=>('window.art='+JSON.stringify(assets)+';'+js.replaceAll('</script','<\\/script')))+license
@@ -41,7 +57,7 @@ for(const [key,value] of Object.entries(media)){
   for(const [id,clip] of Object.entries(value)){
    online.voice[id]={...clip,url:publish(id+'.mp3',clip.url)}
   }
- }else online[key]=publish(key+(key==='garden'?'.mp3':'.avif'),value)
+ }else online[key]=publish(key+(key==='garden'?'.mp3':value.startsWith('data:image/jpeg')?'.jpg':value.startsWith('data:image/webp')?'.webp':'.avif'),value)
 }
 write('docs/.nojekyll','')
-write('docs/index.html',game(online).replace('<title>', '<link rel="preload" as="image" crossorigin="anonymous" href="'+online.capital+'">\n<link rel="icon" href="data:,">\n<meta name="description" content="走过坎瑞亚的最后一夜，解开四位执政的试炼，用命运的织机开辟一个新世界。中文 3D 密室解谜同人游戏。">\n<title>'))
+write('docs/index.html',game(online).replace('<title>', '<link rel="preload" as="image" href="'+online.table+'">\n<title>'))

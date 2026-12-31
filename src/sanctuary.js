@@ -5,6 +5,9 @@ import {trailing,windowBay,spire,surface,filigree} from './detail.js'
 import {colors} from './rules.mjs'
 import {token,shine} from './objects.js'
 import {mechanism,keyModel} from './mechanisms.js'
+import {retainers,stationCards} from './journey.mjs'
+import {cards} from './duel/rules.mjs'
+import {gods} from './chapters.js'
 import {first,gifts} from './chain.mjs'
 import {land,sites,districts,fieldObjects,goal,searching,walkable,ground,stepPlayer,prepareField,distance,pathTo,opened} from './field.mjs'
 import {landscape,changingGround,scenery,prop} from './terrain.js'
@@ -178,6 +181,38 @@ function arcade(theme){
  }
  return bake(g,true)
 }
+// A floating mask guards the physical quest item until its contract is won.
+export function guardian(model,i,animate){
+ const mask=group(model,0,2.93,-1.65),rune=mat(colors[i],true)
+ // Leave the clock's suspended pendulum visible next to its sentinel.
+ if(i===0){mask.position.set(-1.08,2.49,-.9);mask.scale.setScalar(.63)}
+ const base=mask.position.y
+ const halo=group(mask,0,0,-.16)
+ ring(halo,gold,0,0,0,.86,.03)
+ for(let n=0;n<4+i;n++){
+  const a=group(halo)
+  a.rotation.z=n*tau/(4+i)
+  diamond(a,rune,0,.84,0,.069,.18,.072)
+ }
+ diamond(mask,dark,0,0,0,.56,.8,.29)
+ diamond(mask,metal,0,-.28,.12,.27,.55,.18)
+ diamond(mask,rune,0,.33,.22,.095,.21,.06)
+ for(const side of [-1,1]){
+  const wing=group(mask)
+  wing.scale.x=side
+  diamond(wing,gold,.45,.31,.04,.16,.66,.14).rotation.z=-.48
+  diamond(wing,rune,.19,0,.27,.15,.036,.044).rotation.z=.39
+  for(let n=0;n<3;n++){
+   diamond(wing,n===1?gold:metal,.84+.1*n,-.37+.21*n,0,.1,.46+.14*n,.11).rotation.z=-1.14+.18*n
+  }
+ }
+ glow(mask,colors[i],0,0,-.2,3,.5)
+ animate(t=>{
+  mask.position.y=base+.082*sin(t*2+i)
+  halo.rotation.z=t*.33
+  mask.rotation.y=.28*sin(t+i)
+ })
+}
 export function sanctuary(v,s,loom){
  const {root,scene,pin,animate,cam}=v,air=atmosphere(v)
  const d=s.k==='weave'?{stage:12,past:s.d.past}:s.d
@@ -197,6 +232,10 @@ export function sanctuary(v,s,loom){
   const model=prop(root,o)
   pin(o.id,group(model,0,1.8,0),o.label,'mechanic',.48)
   const control=v.pins.at(-1)
+  if(s.journey&&o.kind==='key'){
+   guardian(model,o.i,animate)
+   control.label='挑战 · '+retainers[o.i].name
+  }
   control.disabled=true
   return {o,model,control}
  })
@@ -316,7 +355,7 @@ export function sanctuary(v,s,loom){
    p.x=x;p.z=z;p.y=ground(d,x,z)+1.98
    if(r===1){
     route.shift()
-    if(!route.length){p.yaw=goal.yaw;p.pitch=goal.kind==='fault'?-.14:goal.kind?-.23:.041}
+    if(!route.length){p.yaw=goal.yaw;p.pitch=s.journey&&goal.kind==='key'?.085:goal.kind==='fault'?-.14:goal.kind?-.23:.041}
    }
   }
   v.travelling=!!route.length
@@ -372,6 +411,7 @@ export function sanctuary(v,s,loom){
    const close=distance(p,b.o)<34||rise>0
    b.beacon.visible=active
    b.device.visible=close
+   if(won&&s.journey)b.collect.label=d.throne?'挑战 · '+gods[c]:'领取 · '+cards[stationCards[j]].name
    b.prize.visible=won
    b.prize.position.y=2.36+.047*sin(t*2);b.prize.rotation.y=.37*sin(t)
    b.device.scale.setScalar(lerp(b.device.scale.x,won?.001:1,Math.min(1,dt*6)))

@@ -55,7 +55,7 @@ export function spire(g,x,y,z,h,r,m){
 export function sunlight(v,k,sky){
  const {scene,walk,animate,cam}=v
  if(!walk){lights(scene,true);return}
- const sun=lights(scene),forest=k==='vine'||k==='spring'
+ const sun=lights(scene),forest=k==='vine'||k==='spring'||k==='haven'
  sun.position.set(-7,13,-5);sun.color.setHex(forest?0xfff0ca:0xffd198)
  sun.intensity=forest?3.5:3.1
  scene.fog=new T.FogExp2(forest?0x96bbaf:0xbf9580,forest?.026:.022)

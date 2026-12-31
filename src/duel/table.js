@@ -1,0 +1,201 @@
+import * as T from 'three'
+import {add,group,mesh,box,cyl,ring,sphere,glow,mat,star,bake,pi,sin,cos,motes} from '../model.js'
+import {face,inlay} from './paint.js'
+import {chamber} from './chamber.js'
+
+const gild=0xe1a255,wood=0x4b2515,ink=0x0e151d
+export function table(canvas,images,press){
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+ const camera=new T.PerspectiveCamera(31.5,1,.1,100)
+ const scene=new T.Scene(),desk=group(scene),ray=new T.Raycaster()
+ scene.background=new T.Color(0x100d0e)
+ scene.add(new T.HemisphereLight(0xffeed9,0xb68e59,1.7))
+ add(scene,new T.DirectionalLight(0xffedd0,2.1),-6,9,4)
+ add(scene,new T.DirectionalLight(0x96c4ff,1.3),6,2,5)
+ const texture=img=>{
+  const tx=new T.Texture(img)
+  tx.colorSpace=T.SRGBColorSpace;tx.needsUpdate=true;tx.anisotropy=4;return tx
+ }
+ function print(gr,img,x,y,z,w,d,alpha=false){
+  const m=new T.MeshBasicMaterial({map:texture(img),transparent:alpha,alphaTest:alpha?.05:0})
+  const o=mesh(gr,new T.PlaneGeometry(w,d),m,x,y,z);o.rotation.x=-pi/2;return o
+ }
+ const surface=print(desk,images.table,0,0,-.45,18.45,11.7)
+ box(desk,wood,0,-.32,0,30,.6,13.4)
+ const flames=[]
+ function candle(gr,x,z,h,y=0){
+  const g=group(gr,x,y,z),fixed=group(g)
+  const w=.185+h*.038
+  cyl(fixed,wood,0,.07,0,w+.1,.12,w+.15)
+  cyl(fixed,gild,0,.145,0,w+.14,.058,w+.1)
+  cyl(fixed,0xebbd81,0,h*.5+.16,0,w,h,w+.01)
+  cyl(fixed,0xffe5a5,0,h+.16,0,w,.024)
+  for(let i=0;i<12;i++){
+   const a=i*2.4,d=(1+sin(i*6.67+h*4))*.09+.026
+   sphere(fixed,0xffde9e,cos(a)*w,h+.16-d*.72,sin(a)*w,.041,d,.044)
+  }
+  cyl(fixed,0x481e15,0,h+.216,0,.016,.15)
+  bake(fixed)
+  const wick=group(g,0,h+.22,0)
+  sphere(wick,mat(0xffb133,true),0,.135,0,.082,.186,.082)
+  sphere(wick,mat(0xfffee0,true),0,.09,.033,.064,.116,.056)
+  const aura=glow(wick,0xff9a28,0,.16,0,2.78,.76)
+  glow(wick,0xffdb7c,0,.14,0,.9,1)
+  flames.push({wick,aura})
+ }
+ const sides=group(desk)
+ for(const d of [-1,1]){
+  const bunch=group(sides,6.24*d,0,-2.67)
+  candle(bunch,0,0,1.25);candle(bunch,.64*d,.12,.79);candle(bunch,-.44*d,.56,.54)
+  add(bunch,new T.PointLight(0xffae41,1.25,4),0,1.75,.28)
+  glow(bunch,0xff760f,0,.16,0,4.6,.33)
+ }
+ const drawPile=group(sides,5.87,.015,.95)
+ drawPile.rotation.y=-.14
+ for(let i=0;i<12;i++){
+  box(drawPile,i%2?0x8f5c2d:0xf2c783,0,i*.036,0,1.3,.035,1.8).rotation.y=.016*sin(i)
+ }
+ print(drawPile,inlay('back'),0,.42,0,1.36,1.84,true)
+ const deco=group(desk,0,.035,-.46)
+ for(const d of [-1,1]){
+  box(deco,gild,2.23*d,0,0,3.93,.014,.018)
+  for(let j=0;j<3;j++)box(deco,gild,(4.24+j*.16)*d,0,0,.08-j*.018,.018,.08-j*.018).rotation.y=pi/4
+ }
+ const seal=group(deco)
+ cyl(seal,ink,0,.01,0,.335,.036)
+ for(const r of [.27,.34])ring(seal,gild,0,.047,0,r,.014).rotation.x=-pi/2
+ star(seal,mat(0xffe4a0,true),0,.062,0,.267,.28,4,.01).rotation.x=-pi/2
+ bake(seal)
+ glow(seal,0xffb13b,0,.09,0,1.2,.48)
+ const slots=[],slotMaps=['base','ok'].map(mode=>texture(inlay(mode)))
+ for(let s=0;s<3;s++)for(let i=0;i<4;i++){
+  const x=(i-1.5)*2.01,z=[-1.79,.87,-3.73][s]
+  const well=mesh(desk,new T.PlaneGeometry(1.73,2.35),new T.MeshBasicMaterial({map:slotMaps[0],transparent:true}),x,.022,z)
+  well.rotation.x=-pi/2
+  const card=group(desk,x,.045,z)
+  box(card,0x896338,0,.026,0,1.607,.047,2.174)
+  const pic=mesh(card,new T.PlaneGeometry(1.675,2.263),new T.MeshBasicMaterial({alphaTest:.35}),0,.06,0)
+  pic.rotation.x=-pi/2
+  const scale=[.88,.94,.57][s]
+  well.scale.setScalar(scale);card.scale.setScalar(scale)
+  if(s===2){
+   well.material.color.set(0x9ebada)
+   box(desk,mat(0xf6ce7e,true),x,.036,z+.764,.114,.008,.114).rotation.y=pi/4
+  }
+  slots.push({well,card,pic,x,z,s,i,scale})
+ }
+ const dust=motes(desk,98,8,2.1,5,0xffda84)
+ let vault,view=-2,g,travel,hitAt=-5000,locked=false
+ const look=new T.Vector3(),endEye=new T.Vector3(),endLook=new T.Vector3()
+ let ratio=1.77
+ function destination(){
+  const dist=16*Math.max(1,1.43/ratio)
+  if(view===-2){
+   endLook.set(0,0,0);endEye.set(0,dist*.89,dist*Math.sqrt(1-.89**2))
+  }else if(view===-1){
+   const z=18/ratio/.56
+   endLook.set(0,2.9,-12);endEye.set(0,4.9,z-12)
+  }else{
+   const x=vault.offset(view)+Math.min(2.05,1.07*ratio)
+   endLook.set(x,3,-12);endEye.set(x-.42,3.56,-12+Math.max(9,12/ratio))
+  }
+ }
+ function snap(){
+  camera.position.copy(endEye);look.copy(endLook);camera.lookAt(look);camera.updateMatrixWorld()
+ }
+ function resize(){
+  const w=canvas.clientWidth,h=canvas.clientHeight
+  if(!w||!h)return
+  ratio=w/h;camera.aspect=ratio
+  camera.updateProjectionMatrix()
+  renderer.setPixelRatio(Math.min(2,devicePixelRatio,2400/w))
+  renderer.setSize(w,h,false)
+  sides.scale.x=Math.max(.8,Math.min(ratio/1.77,1.16))
+  surface.scale.x=Math.max(.88,ratio/1.77)
+  destination();travel=null;snap()
+ }
+ new ResizeObserver(resize).observe(canvas);resize()
+ function update(state,mode,targets=[],flash=-1){
+  g=state
+  if(mode!==view){
+   if(!vault)vault=chamber(scene,images,candle)
+   view=mode;destination()
+   travel={start:performance.now(),eye:camera.position.clone(),look:look.clone()}
+  }
+  if(view!==-2)vault.update(g,view,flash)
+  for(const slot of slots){
+   const {well,card,pic,s,i}=slot
+   const unit=[g.fight.theirs,g.fight.ours,g.fight.queue][s][i]
+   well.material.map=slotMaps[+targets.includes(s*4+i)]
+   card.visible=!!unit
+   card.userData.still=!!unit?.frozen
+   if(unit){
+    const cv=face(unit,true)
+    if(pic.material.map?.image!==cv){
+     pic.material.map?.dispose();pic.material.map=texture(cv);pic.material.needsUpdate=true
+     slot.arrival=performance.now()
+    }
+    pic.material.color.set(s===2&&g.fight.theirs[i]?0xc6b8d4:targets.includes(s*4+i)?0xffbca9:0xffffff)
+   }
+  }
+ }
+ function locate(e){
+  if(!g||locked||travel&&!g.reduced)return -1
+  const r=canvas.getBoundingClientRect()
+  let u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height
+  if(innerHeight>innerWidth)[u,v]=[v,1-u]
+  ray.setFromCamera({x:u*2-1,y:1-v*2},camera)
+  if(view!==-2)return vault.pick(ray.ray,view)
+  const p=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-.06),new T.Vector3())
+  if(!p)return -1
+  if(Math.abs(p.x-5.87*sides.scale.x)<.88&&Math.abs(p.z-.95)<1.16)return 8
+  const slot=slots.findIndex(o=>Math.abs(o.x-p.x)<.96&&Math.abs(o.z-p.z)<1.29*o.scale)
+  return slot>=8?slot+1:slot
+ }
+ canvas.addEventListener('click',e=>{const i=locate(e);if(i>=0)press(i);else if(view===-2)press(-1)})
+ canvas.addEventListener('pointermove',e=>{canvas.style.cursor=locate(e)>=0?'pointer':'default'})
+ let last=-100,paused=false
+ renderer.setAnimationLoop(t=>{
+  if(!g||paused||document.hidden)return
+  if(!travel&&!locked&&t-last<(g.reduced?70:28))return
+  last=t
+  if(travel){
+   const f=g.reduced?1:Math.min(1,Math.max(0,(t-travel.start)/740)),k=f*f*(3-2*f)
+   camera.position.lerpVectors(travel.eye,endEye,k);look.lerpVectors(travel.look,endLook,k)
+   camera.lookAt(look)
+   if(f===1)travel=null
+  }
+  if(vault)vault.room.visible=!!travel||view!==-2
+  desk.visible=!!travel||view===-2
+  const time=g.reduced?0:t*.001
+  dust(time)
+  flames.forEach(({aura,wick},i)=>{
+   const wave=sin(time*9+i*12)*.08+cos(time*16+i)*.053
+   aura.material.opacity=.69+wave;wick.rotation.z=wave;wick.scale.y=1+wave
+  })
+  for(const {card,z,s,arrival} of slots)if(card.visible){
+   const slide=g.reduced?0:Math.pow(Math.max(0,1-(t-arrival)/310),2)
+   const strike=s===2||g.reduced||card.userData.still?0:Math.max(0,1-Math.abs(t-hitAt-220)/220)
+   card.position.z=z+(s?1:-1)*(slide*.96-strike*.57)
+   card.position.y=.045+slide*.46+strike*.32
+   card.rotation.x=(s?1:-1)*(slide*.28-strike*.21)
+  }
+  renderer.render(scene,camera)
+ })
+ function impact(lanes){
+  for(const {x,z,i,s} of slots){
+   if(s===2)continue
+   const power=s?lanes[i].y:lanes[i].x
+   if(!power)continue
+   const pt=new T.Vector3(x,.25,z).project(camera)
+   const pulse=document.createElement('div')
+   pulse.className='impact '+(s?'red':'')
+   pulse.style.left=(.5+.5*pt.x)*100+'%'
+   pulse.style.top=(.5-.5*pt.y)*100+'%'
+   pulse.textContent='−'+power
+   canvas.parentElement.append(pulse)
+   setTimeout(()=>pulse.remove(),700)
+  }
+ }
+ return {update,impact,pause(value){paused=value;if(!paused)resize()},strike(){hitAt=performance.now();locked=true},release(){locked=false},locate}
+}

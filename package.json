@@ -4,9 +4,12 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node tests/chain.mjs && node tests/rules.mjs && node tests/flow.mjs && node tests/scenes.mjs",
-    "test:browser": "node tests/play.cjs",
-    "compress": "node compress.mjs"
+    "test": "node tests/duel.mjs && node tests/exodus.mjs && node tests/journey.mjs && node tests/chain.mjs && node tests/rules.mjs && node tests/flow.mjs && node tests/scenes.mjs",
+    "test:browser": "node tests/duel-browser.mjs",
+    "test:journey": "node tests/journey-browser.mjs",
+    "compress": "node compress.mjs",
+    "balance": "node tests/balance.mjs",
+    "balance:journey": "node tests/journey.mjs"
   },
   "dependencies": {
     "esbuild": "^0.25.10",

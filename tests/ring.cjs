@@ -8,7 +8,7 @@ const errors=[]
 page.on('pageerror',e=>{errors.push(e.message.slice(0,200));console.log('ERR',errors.at(-1))})
 page.on('console',e=>{if(e.type()==='error')console.log('ERRLOG',e.text().slice(0,120)),errors.push(e.text().slice(0,120))})
 page.setDefaultTimeout(18000)
-const url=process.argv.includes('--live')?'https://dayi-fufu.github.io/Genshin-3D/?ring='+Date.now():pathToFileURL(path.resolve(__dirname,'../四执之庭.html')).href
+const url=process.argv.includes('--live')?'https://dayi-fufu.github.io/Genshin-3D/?classic&ring='+Date.now():pathToFileURL(path.resolve(__dirname,'../四执之庭.html')).href+'?classic'
 const shot=async n=>{await page.waitForTimeout(390);if(process.env.SHOTS)await page.screenshot({path:path.join(process.env.SHOTS,'ring-'+n+'.png')})}
 const wait=async k=>{await page.waitForSelector('body[data-k="'+k+'"]',{timeout:40000,state:'attached'});console.log(k)}
 const click=async a=>page.locator('[data-act="'+a+'"]').last().click()
