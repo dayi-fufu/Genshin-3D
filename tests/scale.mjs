@@ -1,10 +1,44 @@
 import assert from 'node:assert/strict'
+import {Mesh,Vector3} from 'three'
+import {stone,colors,seat,landingPose,fall} from '../src/duel/crystal.js'
 import {entry,stats,fresh,start,pass,play,forecast,GOD_SLOT,combat} from '../src/duel/rules.mjs'
 import {facets,margin,decided,drops} from '../src/duel/scale.mjs'
 import {heal,hurt} from '../src/duel/divine.mjs'
 import {inflict} from '../src/duel/elements.mjs'
 import {rivalFor,draft} from '../src/duel/rivals.mjs'
 import {roster,profile,begin,replay,preset} from '../src/duel/arena.mjs'
+
+{
+ const points=stone.getAttribute('position'),edges=new Set(),vertices=new Set()
+ assert.equal(points.count,8*3)
+ for(let i=0;i<points.count;i++){
+  const a=new Vector3().fromBufferAttribute(points,i)
+  const b=new Vector3().fromBufferAttribute(points,i%3===2?i-2:i+1)
+  assert(Math.abs(a.distanceToSquared(b)-2)<1e-6)
+  vertices.add(a.toArray().join())
+  edges.add([a.toArray().join(),b.toArray().join()].sort().join('/'))
+ }
+ assert.equal(vertices.size,6)
+ assert.equal(edges.size,12)
+ assert.deepEqual(Object.keys(colors),Object.keys(facets))
+ const gem=new Mesh(stone,colors.火)
+ for(const count of [1,5,9,10,16,25,40]){
+  const spots=new Set()
+  for(let i=0;i<count;i++){
+   seat(gem,i,count)
+   spots.add(gem.position.toArray().join())
+   const pose=landingPose(gem)
+   assert(pose.y>=pose.radius && Math.hypot(pose.x,pose.z)+pose.radius<.7)
+   for(const k of [0,.35,.7,1]){
+    fall(gem,pose,k)
+    assert(gem.scale.x>0&&gem.scale.x===gem.scale.y&&gem.scale.y===gem.scale.z)
+   }
+   const end=landingPose(gem)
+   for(const key in end)assert(Math.abs(end[key]-pose[key])<1e-6)
+  }
+  assert.equal(spots.size,count)
+ }
+}
 
 const unit=id=>stats(entry(id))
 function table(){

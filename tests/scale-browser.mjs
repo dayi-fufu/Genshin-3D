@@ -11,6 +11,7 @@ try{
  const page=await browser.newPage({viewport:{width:1440,height:900},offline:true})
  page.setDefaultTimeout(8500)
  page.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,260))})
+ page.on('console',m=>{if(m.type()==='error'&&/THREE.WebGLProgram|Shader Error/.test(m.text()))errors.push(m.text())})
  const url=new URL('../四执之庭.html',import.meta.url).href+'?duel'
  const click=k=>page.locator('[data-do="'+k+'"]').last().click()
  const shot=async name=>{

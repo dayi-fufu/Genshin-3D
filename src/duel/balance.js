@@ -3,22 +3,8 @@ import {group,mesh,ring,glow,shadow,pi,cos,sin} from '../model.js'
 import {facets,limit,lead,drops} from './scale.mjs'
 import {elementIcon} from './element-art.mjs'
 import {forge,pivot,span,hook,chain} from './balance-model.js'
+import {stone,colors,seat,landingPose,fall} from './crystal.js'
 
-// A narrow girdle breaks up the highlights between the two pointed ends.
-const stone=new T.LatheGeometry([
- new T.Vector2(0,-1),new T.Vector2(.97,-.12),new T.Vector2(1,.05),new T.Vector2(.72,.46),new T.Vector2(0,1)
-],6)
-const seats=[[0,.18,0],[-.38,.14,0],[.38,.14,0],[-.19,-.23,.048],[.19,-.23,.048],
- [-.19,.17,.29],[.19,.17,.29],[0,-.19,.337],[0,.16,.58]]
-function seat(gem,i,count){
- const [x,z,h]=seats[i%9],tier=Math.floor(i/9)
- const squeeze=Math.min(1,1.12/(.8+Math.floor((count-1)/9)*.85))
- gem.scale.set(.18,.225*squeeze,.18)
- gem.position.set(x,(.224+h+tier*.85)*squeeze,z)
- gem.rotation.set(.09*cos(i),i*.73,-x*.64)
-}
-const colors=Object.fromEntries(Object.entries(facets).map(([tag,color])=>[tag,
- new T.MeshPhongMaterial({color,emissive:new T.Color(color).multiplyScalar(.22),flatShading:true,shininess:16,specular:0xeefaff})]))
 const smooth=u=>u*u*(3-2*u)
 const clamp=T.MathUtils.clamp
 
@@ -44,10 +30,13 @@ export function balance(desk,canvas){
  const pans=trays.map((tray,side)=>{
   const label=overlay('button','panCount '+(side?'near':'far'))
   label.dataset.do='balance'
-  const gleam=glow(tray,0xffffff,0,.18,-.12,1.65,0)
+  const gleam=glow(tray,0xffffff,0,.31,-.12,1.42,0)
   const shade=shadow(base,0,.012,0,3.2)
   shade.material.color.set(0x08030a)
-  return {tray,side,label,gleam,shade,gems:[],flash:-1000}
+  const spot=shadow(tray,0,0,0,1)
+  spot.renderOrder=-1
+  spot.material.color.set(0x050927)
+  return {tray,side,label,gleam,shade,gems:[],contacts:[spot],flash:-1000}
  })
  const comet=glow(base,0xffffff,0,0,0,1,.9)
  comet.visible=false
@@ -58,7 +47,17 @@ export function balance(desk,canvas){
   goal=clamp(diff/limit,-1,1)*.43
   for(const p of pans){
    p.label.textContent=(p.side?'我 ':'敌 ')+p.gems.length
-   p.gems.forEach((gem,i)=>seat(gem,i,p.gems.length))
+   for(const spot of p.contacts)spot.visible=false
+   p.gems.forEach((gem,i)=>{
+    seat(gem,i,p.gems.length)
+    if(!gem.userData.onTray)return
+    const {x,z}=gem.position,r=gem.scale.x
+    const spot=p.contacts[i]??=p.contacts[0].clone()
+    if(!spot.parent)p.tray.add(spot)
+    spot.visible=true
+    spot.position.set(x,.025,z)
+    spot.scale.setScalar(3.2*r)
+   })
   }
   return lead(diff)
  }
@@ -100,20 +99,17 @@ export function balance(desk,canvas){
     caption.textContent=measure()
     continue
    }
-   const gem=mesh(p.tray,stone,colors[tag]),height=1.27
+   const gem=mesh(p.tray,stone,colors[tag])
    const j=p.gems.length
    seat(gem,j,j+1)
-   const {x,y,z}=gem.position
+   const landing=landingPose(gem)
    let landed=false
    caption.innerHTML='<span style="color:'+facets[tag]+'">'+(tag==='无'?'◇':elementIcon(tag))+(side?'我方':'敌方')+' +1</span><b></b>'
    caption.querySelector('b').textContent=lead(pans[0].gems.length-pans[1].gems.length)
    comet.material.color.set(facets[tag])
    await tween(steps.length>8?345:415,u=>{
     if(u<.73){
-     const k=u/.73
-     gem.position.set(x*k,y+height*(1-k*k),z*k+.36*(1-k))
-     gem.scale.set(.235,.33,.235).multiplyScalar(.55+.65*sin(pi*k)+.18*k)
-     gem.rotation.set(.09*cos(j)*k,j*.73+pi*(k-1),.34*sin(pi*k)-x*.64*k)
+     fall(gem,landing,u/.73)
      comet.position.copy(gem.position).add(p.tray.position)
      comet.position.y+=.14;comet.visible=true
     }else{
@@ -124,7 +120,7 @@ export function balance(desk,canvas){
       flash(p,tag);chime(side)
       speed+=side?-.22:.22
      }
-     gem.position.y=y+.094*sin(pi*(u-.73)/.27)
+     gem.position.y=landing.y+.094*sin(pi*(u-.73)/.27)
     }
    })
   }
