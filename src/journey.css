@@ -17,6 +17,9 @@ body.story .origins h2{font-size:3em;letter-spacing:.22em;margin:.17em 0 .05em;t
 body.story .origins>p{font-size:1.02em;margin:.24em 0 1.7em;color:#f6e5c6;letter-spacing:.12em}
 .modes{position:absolute;right:3.35vw;top:4.6vh;display:flex;gap:1.5em}
 .subtle,.inspectDeck{background:none;color:#e5cca0;border-bottom:1px solid #e5cca052;font:1em/1.9 var(--serif);letter-spacing:.1em}
+.families{display:flex;gap:.4em;margin:-.8em 0 2.25em;border-bottom:1px solid #f6d58a44}
+.families button{background:none;color:#c2cbd2;border-bottom:2px solid transparent;padding:.48em 2.1em;font:1.08em var(--serif);letter-spacing:.16em}
+.families [aria-pressed=true]{color:#ffe2a1;border-color:#ffd889;background:linear-gradient(transparent,#d9a44e21)}
 .starterGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.45em;max-width:90vw;width:65em}
 .starterGrid button,.forks .path{color:var(--ivory);border:1px solid #bba17099;background:linear-gradient(#11263766,#0a1b29ee 54%,#091720 87%),var(--scene) 20% center/cover;border-radius:.7em;position:relative;padding:1.4em 1.25em 1.18em;transition:transform .25s,border-color .22s;box-shadow:0 .8em 2.3em #0006,inset 0 0 0 .25em #071524a1,inset 0 0 0 .32em #f6de9b59}
 .starterGrid button[aria-pressed=true]{border-color:#ffdb84;box-shadow:0 0 1.4em #efba4b3a,inset 0 0 0 .22em #563722,inset 0 0 0 .32em #ffe0a0,inset 0 0 2.5em #daa34224;transform:translateY(-.38em)}
@@ -104,8 +107,12 @@ body.story .end p{max-width:90vw}
  body.story .starterGrid p{margin:.3em auto}
  body.story .origins h2{font-size:2.1em}
  .origins .modes{margin-bottom:.6em}
+ .families{margin-bottom:1em}
 }
-@media(max-height:600px) and (orientation:landscape){.starterGrid .fan{height:10em}}
+@media(max-height:600px) and (orientation:landscape){.starterGrid .fan{height:9em}
+ .families{margin-bottom:1.7em}.families button{padding-block:.2em}
+ .origins .modes{top:3vh}
+}
 body.story dialog:has(.register){width:min(44em,92vw)}
 .register .noteCard{position:relative}.register small,.nailOffer b{color:#ffdf9b}
 .letterHome p{font-family:var(--serif);font-size:1.1em;text-align:left}

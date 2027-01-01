@@ -90,7 +90,7 @@ function divineTrim(p,c,gold){
  p.restore()
 }
 export function face(c,board=false,resting=false){
- const key=[board,resting,c.id,c.atk,c.hp,c.lv,c.frozen,c.aura,c.weakened,c.fury,c.seed].join('-')
+ const key=[board,resting,c.id,c.atk,c.hp,c.lv,c.frozen,c.aura,c.weakened,c.fury,c.seed,c.burning,c.cores?.join('.')].join('-')
  if(portraits.has(key))return portraits.get(key)
  const result=paint(400,540,p=>{
   const spec=cards[c.id]
@@ -132,9 +132,10 @@ export function face(c,board=false,resting=false){
    title(p,345,47,'+'+c.lv,43,'#ffdfa1')
   }
   if(c.frozen){p.fillStyle='#7edcff66';p.fillRect(16,18,368,337);title(p,200,185,'✧',130,'white')}
-  if(board&&(c.seed||c.fury)){
+  if(board&&(c.seed||c.fury||c.burning||c.cores?.length)){
    path(p,'M235 24H382V88H235L214 56Z','#0c1725',gold,3)
-   title(p,304,57,c.seed?'蕴种 '+c.seed:'战意 '+c.fury,36,c.seed?'#c4ff95':c.color,142)
+   const state=c.seed?['蕴种 '+c.seed,'#c4ff95']:c.fury?['战意 '+c.fury,c.color]:c.burning?['燃烧 '+c.burning,'#ffb56b']:['核 '+c.cores.length,'#b9ed7d']
+   title(p,304,57,state[0],36,state[1],142)
   }
   if(resting){
    path(p,'M174 12H218L235 29V74L218 91H174L157 74V29Z','#0b1925f5','#e7bf89',4)
@@ -145,7 +146,8 @@ export function face(c,board=false,resting=false){
    emblem(p,c.aura,53,57,64)
   }
  })
- if(portraits.size>90)portraits.clear()
+ // Keep a full library page cached when adding a card re-renders the editor.
+ if(portraits.size>cards.length+32)portraits.clear()
  portraits.set(key,result)
  return result
 }

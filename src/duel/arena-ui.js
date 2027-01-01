@@ -1,10 +1,11 @@
-import {roster,groups,starters,catalog,deckName,deckError,preset} from './arena.mjs'
+import {roster,groups,starters,firstFaction,catalog,deckName,deckError,preset} from './arena.mjs'
 import {cards,stats,describe} from './rules.mjs'
 import {button,icon,avatar,detail} from './ui.js'
 import {rivalFor} from './rivals.mjs'
 import {tactics} from './tactics.mjs'
 import {fullLabel} from '../controls.js'
-import {lifeIds} from './life.mjs'
+import {factions} from './powers.mjs'
+import {elementIcon} from './element-art.mjs'
 
 const btn=(id,title,cls='',hint='')=>button('a-'+id,title,cls,hint)
 const check=(id,label,on)=>btn(id,'<i>'+(on?'✓':'')+'</i>'+label,'tick'+(on?' on':''))
@@ -22,7 +23,9 @@ function rival(contract){
 }
 function lobby(p){
  const tier=groups.findIndex(([,ids])=>ids.includes(p.foe)),deck=forDeck(p)
- const sets=starters.map((d,i)=>`<button class="preset" data-do="a-deck:${i}" aria-pressed="${p.deck===i}" style="--hue:${d.hue};--art:var(--${d.art})" title="${d.text}">
+ const powers=p.deck>=firstFaction
+ const family=(active,index,label)=>btn('family:'+(active?p.deck:index),label,active?'chosen':'')
+ const sets=starters.map((d,i)=>(i>=firstFaction)!==powers?'':`<button class="preset" data-do="a-deck:${i}" aria-pressed="${p.deck===i}" style="--hue:${d.hue};--art:var(--${d.art})" title="${d.text}">
  <span class="spread">${d.fan.map(id=>canvas({id})).join('')}</span>
  <strong>${d.name}</strong><small>${d.motto}</small></button>`).join('')
  const tabs=groups.map(([title],i)=>btn('tier:'+i,title,tier===i?'chosen':'')).join('')
@@ -39,6 +42,7 @@ function lobby(p){
  ${button('story','返回主界面')}</div></header>
  <div class="setupGrid"><section class="deckBox">
  <h2>出战牌组<small>${deckName(p.deck)} · ${deck.length} 张</small></h2>
+ <div class="tabs familyTabs">${family(powers,firstFaction,'四执权能')}${family(!powers&&p.deck>=0,0,'经典牌组')}</div>
  <div class="presetGrid">${sets}</div>
  <div class="customLine">${extra}${btn('edit:life','元素生命试组','lifeTrial','预览十张元素生命牌，保存后选用')}${btn('edit',icon('cards')+' 自由组牌　›')}</div></section>
  <section class="matchBox"><h2>选择对手<small>每轮抽 1 张　·　天平差 8 颗判负</small></h2>
@@ -59,7 +63,9 @@ function editor(a){
  const error=deckError(draft)
  const count=id=>draft.filter(c=>c.id===id).length
  const show=id=>stats(draft.find(c=>c.id===id)||{id})
- const library=catalog(filter).map(c=>{
+ const factionTabs=btn('faction:all','全部派系',!a.faction?'chosen':'')+factions.map(f=>
+  btn('faction:'+f.key,[...f.tags].map(elementIcon).join('')+' '+f.name,a.faction===f.key?'chosen':'')).join('')
+ const library=catalog(filter,a.faction).map(c=>{
   const n=count(c.id)
   return btn('add:'+c.id,canvas(show(c.id))+'<span>'+(n?'× '+n:'＋')+'</span>',(n?'owned ':'')+(selected===c.id?'focused':''),c.name+' · '+describe(show(c.id)))
  }).join('')
@@ -68,10 +74,11 @@ function editor(a){
  ${btn('down:'+i,'−','','降低强化')}<span>+${lv}</span>${btn('up:'+i,'＋','','提升强化')}
  ${btn('remove:'+i,icon('cross'),'','移除'+cards[id].name)}</div>`).join('')
  const tabs=['全部','1 费','2 费','3 费','4 费','术法'].map((txt,i)=>btn('filter:'+i,txt,filter===i?'chosen':'')).join('')
-  +btn('filter:life','元素生命 · '+lifeIds.size,'lifeFilter'+(filter==='life'?' chosen':''))
+  +btn('filter:life','元素生命 · '+catalog('life',a.faction).length,'lifeFilter'+(filter==='life'?' chosen':''))
  return `<header><h1>自由组牌</h1><small>10–20 张　·　同名至多 2 张　·　至少 2 张低费随从　·　神明使用独立神位</small>${btn('home','取消')}</header>
  <div class="editGrid"><section class="library">
- <div class="tabs">${tabs}</div><div class="catalog">${library}</div>
+ <div><div class="tabs factions">${factionTabs}</div><div class="tabs">${tabs}</div></div>
+ <div class="catalog">${library}</div>
  <div class="cardRead">${detail(a.draft[a.focusIndex]?.id===selected?stats(a.draft[a.focusIndex]):show(selected))}</div></section>
  <section class="listBox"><h2>自选牌组 · ${draft.length}${btn('clear','清空')}</h2>
  <div class="deckList">${rows||'<p>点击左侧卡牌加入牌组</p>'}</div>

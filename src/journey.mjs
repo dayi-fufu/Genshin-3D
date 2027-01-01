@@ -4,16 +4,19 @@ import {fresh,entry,foes,cards,start,restoreQueue,lawRule} from './duel/rules.mj
 import {trial,collect,gifts} from './chain.mjs'
 import {districts,goal,records,prepareField} from './field.mjs'
 import {gods} from './chapters.js'
+import {factions} from './duel/powers.mjs'
 
 export const starters=[
  {name:'长风逐日',motto:'抢攻 · 追猎',text:'用低费随从抢占空路，让裂隙刃直击对手。',ids:[0,8,1,6,7,0,1,8,2,5],art:'horizon',fan:[1,0,8],hue:'#80e8d8'},
  {name:'磐岩守誓',motto:'坚守 · 复苏',text:'用卫士拦下攻势，再让天星打穿敌阵。',ids:[2,1,7,4,3,2,0,4,6,10],art:'sanctum',fan:[4,2,3],hue:'#ffce85'},
  {name:'霜雷织夜',motto:'霜缚 · 落雷',text:'冻结强敌，配合落雷与霜刃清空战线。',ids:[11,5,7,0,6,1,6,2,5,7],art:'moon',fan:[6,5,11],hue:'#ccaaff'},
- {name:'蚀夜行军',motto:'侵蚀 · 转化',text:'幼兽积攒侵蚀，交给使徒爆发或由浸礼者清场。',ids:[23,24,25,26,27,23,25,28,29,7],art:'fold',fan:[24,28,26],hue:'#ee99ff'}
+ {name:'蚀夜行军',motto:'侵蚀 · 转化',text:'幼兽积攒侵蚀，交给使徒爆发或由浸礼者清场。',ids:[23,24,25,26,27,23,25,28,29,7],art:'fold',fan:[24,28,26],hue:'#ee99ff'},
+ ...factions
 ]
+export const firstFaction=starters.indexOf(factions[0])
 // Poses lie on walkable ground in front of the original city residents.
 export const guests={
- girl:{name:'芙萝拉',title:'花店店主',place:'集市 · 苹果摊',pose:[-1.42,9.62,.385,.095],stage:0,card:16,face:'girl',order:[7,4,0,1,7],line:'让这朵花跟着你吧。等它在别处开花，就有人记得这座城。'},
+ girl:{name:'芙萝拉',title:'花店店主',place:'集市 · 苹果摊',pose:[-2.61,8.85,-.077,.16],stage:0,card:16,face:'girl',order:[7,4,0,1,7],line:'让这朵花跟着你吧。等它在别处开花，就有人记得这座城。'},
  vendor:{name:'布兰琪',title:'蒙德百货',place:'集市 · 西摊',pose:[-2.48,8.57,1.14,.105],stage:0,card:17,face:'citizens',order:[7,0,1,2,4],line:'我只收一件东西做赌注。要是你赢了，就把大家的故事带出去。'},
  smith:{name:'瓦格纳',title:'铁匠',place:'熔铸厅',pose:[20.1,-4.33,.014,.083],stage:1,card:18,face:'smith',order:[2,1,0,10,1],line:'刚淬过火。挡住这柄锤，它就归你了。'},
  scholar:{name:'丽莎',title:'图书管理员',place:'书屋',pose:[-29.48,8.9,.925,.08],stage:2,card:19,face:'scholar',order:[7,5,11,0,1],line:'书页之间藏着一道雷光。想借走这本书，就来赢我一次。'},

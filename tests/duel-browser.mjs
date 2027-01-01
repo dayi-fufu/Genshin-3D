@@ -3,7 +3,6 @@ import {createRequire} from 'node:module'
 import {mkdirSync} from 'node:fs'
 import {best} from './balance.mjs'
 import {stats} from '../src/duel/rules.mjs'
-import {reactions} from '../src/duel/elements.mjs'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE||'playwright-core')
 const chrome=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 const root=new URL('../四执之庭.html',import.meta.url).href
@@ -28,7 +27,7 @@ try{
  // Element marks use the supplied UI icons rather than rendered characters.
  await click('rules')
  const tags=await page.locator('.elements .emblem').evaluateAll(items=>items.map(el=>el.dataset.element))
- assert.deepEqual(tags,reactions.flatMap(([pair])=>[...pair]))
+ assert.deepEqual([...new Set(tags)].sort(),['火','水','冰','雷','草','风','岩'].sort())
  assert.deepEqual(await page.locator('.panel .emblem').first().evaluate(el=>[el.naturalWidth,el.naturalHeight]),[64,64])
  await click('close')
  await click('options');await click('sound');await click('close')

@@ -293,7 +293,7 @@ function practice(id,param){
  }
  save();sync();render()
  if(warning)toast(next)
- if(id==='filter')$('.catalog').scrollTop=0
+ if(id==='filter'||id==='faction')$('.catalog').scrollTop=0
  if(id==='add'&&!warning)$('.deckList').scrollTop=$('.deckList').scrollHeight
 }
 function act(action){

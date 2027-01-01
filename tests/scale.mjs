@@ -125,13 +125,13 @@ for(const [id,tag] of [[0,'无'],[1,'火'],[28,'水'],[5,'雷'],[11,'冰'],[34,'
  const g=table(),b=g.fight
  b.ours[2]={...unit(3),aura:'雷'}
  inflict(b,1,2,1,unit(28))
- assert.deepEqual(b.pans[1],['雷','雷'])
+ assert.deepEqual(b.pans[1],[])
  b.theirs[0]={...unit(9),aura:'草'}
  inflict(b,0,0,1,unit(1))
- assert.deepEqual(b.pans[0],['火'])
+ assert.deepEqual(b.pans[0],[]);assert.equal(b.theirs[0].burning,2)
  b.moon=3;b.theirs[0].aura='水'
  inflict(b,0,0,1,unit(5))
- assert.deepEqual(b.pans[0],['火','雷','雷','雷','雷'])
+ assert.deepEqual(b.pans[0],['雷','雷','雷','雷'])
 }
 {
  const g=table(),b=g.fight

@@ -272,7 +272,7 @@ export function table(canvas,images,press){
   setTimeout(()=>pulse.remove(),cls==='reaction'?1250:g.reduced?510:720)
  }
  function react(events=[],step=0,lane){
-  for(const {side,i,tag,text,step:phase} of events)if(phase===step&&(lane==null||i===lane))
+  for(const {side,i,tag,text,step:phase} of events)if(phase===step&&i>=0&&(lane==null||i===lane))
    float(slots[side*4+i],text,'reaction',elementInk[tag])
  }
  function land(i,side,tag){

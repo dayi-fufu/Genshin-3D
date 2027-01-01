@@ -50,8 +50,8 @@ assert.equal(choices(tactics(8),2).length,4)
  assert.equal(b.ours[1],null)
 }
 {
- // Same aura, different health. Melt removes the first unit, but freezing
- // the second is the only way to prevent an otherwise lethal opening hit.
+ // With the ordered multiplier, a 1-point melt no longer kills these units.
+ // Freezing either one is now the best way to stop the opening hit.
  for(const id of [4,3]){
   const b=table().fight
   b.enemy=1;b.ours[2]={...unit(id),aura:'冰'}
@@ -59,13 +59,14 @@ assert.equal(choices(tactics(8),2).length,4)
   Object.defineProperty(b,'pile',{get(){throw Error('read future draws')}})
   respond(b,tactics(8),[])
   assert.equal(b.reactions.length,1)
-  if(id===4){assert.match(b.reactions[0].text,/融化/);assert.equal(b.ours[2],null)}
-  else{assert.match(b.reactions[0].text,/冻结/);assert(b.ours[2].frozen)}
+  assert.match(b.reactions[0].text,/冻结/)
+  assert(b.ours[2].frozen)
  }
 }
 // Preserve an old multi-slot forecast on load and enter just one card.
-// Against the sturdier defender the final opponent anticipates a player move.
-for(const [id,reaction] of [[2,'感电'],[10,'超导']]){
+// With the new Electro-Charged (no main damage), the same Ice strike is the
+// best calculated answer for both surviving health totals: Superconduct.
+for(const [id,reaction] of [[2,'超导'],[10,'超导']]){
  const g=table(),b=g.fight
  b.turn=1;b.ours[1]=unit(id);b.theirs[0]=unit(10)
  b.queue[0]=unit(11);b.queue[2]=unit(5)

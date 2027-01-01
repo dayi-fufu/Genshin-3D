@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node tests/card-art.mjs && node tests/life.mjs && node tests/scale.mjs && node tests/arena.mjs && node tests/duel.mjs && node tests/elements.mjs && node tests/divine.mjs && node tests/tactics.mjs && node tests/exodus.mjs && node tests/journey.mjs && node tests/chain.mjs && node tests/rules.mjs && node tests/flow.mjs && node tests/scenes.mjs",
+    "test": "node tests/card-art.mjs && node tests/life.mjs && node tests/powers.mjs && node tests/scale.mjs && node tests/arena.mjs && node tests/duel.mjs && node tests/elements.mjs && node tests/divine.mjs && node tests/tactics.mjs && node tests/exodus.mjs && node tests/journey.mjs && node tests/chain.mjs && node tests/rules.mjs && node tests/flow.mjs && node tests/scenes.mjs",
     "test:feedback": "node tests/feedback-browser.mjs",
     "test:scale": "node tests/scale-browser.mjs",
     "test:arena": "node tests/arena-browser.mjs",

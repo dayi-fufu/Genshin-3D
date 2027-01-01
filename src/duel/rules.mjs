@@ -1,6 +1,7 @@
 import {divines,divine,heal,hurt,bringGod,prepareGods,expireFields,summon,logEffect} from './divine.mjs'
-import {combat,element,ink,inflict,clearMarks,copyField} from './elements.mjs'
+import {combat,element,ink,inflict,inflictMain,burnRound,clearMarks,copyField} from './elements.mjs'
 import {life,lifeEffects} from './life.mjs'
+import {powerCards,powerEffects} from './powers.mjs'
 import {tactics,reserveChoice,respond} from './tactics.mjs'
 import {changes,limit,decided,margin} from './scale.mjs'
 import {rivalFor,draft} from './rivals.mjs'
@@ -41,12 +42,12 @@ export const cards = [
 ].map(([name,cost,atk,hp,skill,color],id)=>({id,name,cost,atk,hp,skill,color}))
 
 cards.push(...divines)
-for(const {id,name,tag,cost,atk,hp,skill} of life){
- if(id!==cards.length)throw Error('元素生命卡牌编号冲突 '+name)
+for(const {id,name,tag,cost,atk,hp,skill} of [...life,...powerCards]){
+ if(id!==cards.length)throw Error('卡牌编号冲突 '+name)
  cards.push({id,name,cost,atk,hp,skill,color:ink[tag]})
 }
 export const effects={
- ...lifeEffects,
+ ...lifeEffects,...powerEffects,
  ...Object.fromEntries(divines.map(c=>[c.skill,c.text])),
  轻羽:'只需 1 点星辉。适合突击空路。',
  突袭:'登场时，对正前方的敌军造成 1 点伤害。',
@@ -79,6 +80,7 @@ export const effects={
 }
 export function describe(c,scaled=true){
  const text=effects[c.skill].replace('{n}',c.atk)
+ if(!scaled&&['借风','瞬行'].includes(c.skill))return '本场没有入场等待，随从登场当回合即可攻击。'
  if(!scaled)return text
  if(c.id===32)return '落后至少 3 颗时，歌者为每个友方随从恢复 1 点生命并移走我方 1 颗结晶。其余情况召唤沙龙成员，对本路敌军造成 1 点水伤。均在交锋后触发 2 次。普世欢腾持续 2 回合，我方主将每次受伤或治疗积攒 1 点狂欢，下次伤害消耗全部层数，每层 +1。'
  if(c.id===35)return text.replace('以 2 点生命存活','移走结晶至只落后 6 颗')
@@ -193,6 +195,14 @@ function deploy(b,ours,i,c,g){
   if(!o||o===c)return
   o.maxHp=(o.maxHp??o.hp)+n;o.hp+=n
  }
+ const has=tag=>mine.some(o=>o&&o!==c&&element(o)===tag)
+ const mirror=3-i
+ const freeze=j=>{if(other[j])other[j].frozen=true}
+ const strikeKills=n=>{
+  if(!other[i])return false
+  strike(i,n)
+  return !other[i]
+ }
  if(ours&&divine(c.id))return bringGod(b,c,i,strike)
  switch(c.skill){
   case '蚀牙':b[key]++;break
@@ -238,7 +248,72 @@ function deploy(b,ours,i,c,g){
   case '水镜':mine.forEach(o=>grow(o,1));if(ours)draw(g,1);break
   case '雷暴':other.forEach((_,j)=>strike(j,1));strike(i,1);break
   case '涌浪':strike(i,2);break
-  case '镜霜':strike(i,2);if(other[i])other[i].frozen=true;break
+  case '镜霜':strike(i,2);freeze(i);break
+
+  // Death rewards a confirmed defeat, including a kill from a reaction.
+  case '锅巴':if(strikeKills(1)&&mine[i-1])mine[i-1].atk++;break
+  case '焰硝':if(!other[i])c.atk++;break
+  case '夜巡':if(has('火'))strike(i,1);break
+  case '星移':if(strikeKills(1)&&ours)b.mana++;break
+  case '蝶引':if(strikeKills(2))c.atk+=2;break
+  case '狐雷':{
+   const before=other.filter(Boolean).length
+   for(let j=i-1;j<=i+1;j++)strike(j,1)
+   if(ours&&before>other.filter(Boolean).length)draw(g,1)
+   break
+  }
+  case '烬收':if(strikeKills(3))inflictMain(b,ours?0:1,1,'火');break
+  case '断罪':if(other[i]?.hp<=3)strike(i,3);break
+
+  case '水环':
+   heal(b,1,ours?1:0)
+   for(const o of [mine[i-1],mine[i+1]])if(o)o.hp=Math.min(o.maxHp??o.hp,o.hp+1)
+   break
+  case '飞叶':strike(i,1);break
+  case '雨帘':strike(i,1);shield(1);break
+  case '月桂':grow(mine[i-1],1);grow(mine[i+1],1);if(ours&&has('水'))draw(g,1);break
+  case '丰穰':
+   strike(i,1)
+   if(has('草'))for(const o of mine)if(o&&o!==c){o.atk++;grow(o,1)}
+   break
+  case '花箭':strike(i,2);if(has('水')){strike(i-1,1);strike(i+1,1)}break
+  case '海月':
+   heal(b,2,ours?1:0)
+   for(const o of mine)if(o&&o!==c)o.hp=Math.min(o.maxHp??o.hp,o.hp+2)
+   break
+  case '琢光':strike(i,1+mine.filter(o=>o&&o!==c&&['水','草'].includes(element(o))).length);break
+
+  case '风试':if(other[i])strike(i,1);else if(ours)draw(g,1);break
+  case '猫爪':if(other[i])freeze(i);else shield(1);break
+  case '霜袭':strike(i,1);freeze(i);break
+  // Remove only the arrival delay. A frozen unit still misses its attack.
+  case '借风':for(const j of [i-1,i+1])if(mine[j]?.arrived===b.turn)delete mine[j].arrived;break
+  case '瞬行':if(!other[i]||other[i].frozen)delete c.arrived;break
+  case '霜华':freeze(i);strike(i-1,1);strike(i+1,1);break
+  case '晨风':
+   for(const o of mine)if(o){delete o.frozen;delete o.weakened}
+   if(ours)draw(g,1)
+   break
+  case '霜灭':strike(i,other[i]?.frozen?4:2);freeze(i);break
+
+  case '筑基':shield(1);break
+  case '列阵':if(mine[mirror])mine[mirror].atk++;break
+  case '护心':grow(mine[mirror],2);break
+  case '璇玑':strike(i,b[ours?'shield':'enemyShield']?2:1);break
+  case '对缀':strike(i,2);if(mine[mirror])strike(mirror,2);break
+  case '阳华':shield(mine[mirror]?3:1);break
+  case '破阵':if(mine[mirror])c.atk+=2;break
+  case '晶炮':{
+   if(!other[i])break
+   const field=ours?'shield':'enemyShield',spent=Math.min(2,b[field]||0)
+   if(spent){
+    b[field]-=spent
+    if(!b[field])delete b[field]
+    logEffect(b,'晶炮 · 消耗 '+spent+' 点护盾')
+   }
+   strike(i,2+spent)
+   break
+  }
  }
 }
 // A scheduled unit spends the same deployment as the regular deck.
@@ -339,7 +414,9 @@ function arrive(g,hits){
  }else{
   if(s===5||(s===8&&t%4===0)){b.ours.unshift(b.ours.pop());note(b,'移界 · 我方阵列右移一格')}
   if(s===6)b.theirs.forEach(c=>{if(c)c.hp++})
-  if((s===3&&t%2)||(s===8&&t%4===0)){hurt(b,1,2,s===3?'火':'无');note(b,boss.skill+' · 主将受击 2')}
+  if(s===3&&t%2)inflictMain(b,1,2,'火')
+  else if(s===8&&t%4===0)hurt(b,1,2,'无')
+  if((s===3&&t%2)||(s===8&&t%4===0))note(b,boss.skill+' · 主将受击 2')
   if(boss.abyss&&!(t%3)){b.rot++;note(b,'裂隙蔓延 · 侵蚀 +1')}
   if(finish(g))return
  }
@@ -387,6 +464,14 @@ export function play(g,k,i){
   if(c.skill==='崩解')hurt(b,0,2)
   if(c.skill==='潮汐')draw(g,1)
   if(c.skill==='灼蚀')b.rot+=2
+  if(c.skill==='余烬'&&!b.theirs[i])draw(g,1)
+  if(c.skill==='追电'&&!b.theirs[i])for(const j of [i-1,i+1])inflict(b,0,j,1,c)
+  if(c.skill==='润泽')heal(b,1)
+  if(c.skill==='抽枝'&&b.ours.some(o=>o&&element(o)==='水'))draw(g,1)
+  if(c.skill==='流转'){b.moves++;b.mana++}
+  if(c.skill==='凝时')for(let j=i-1;j<=i+1;j++)if(b.theirs[j])b.theirs[j].frozen=true
+  if(c.skill==='垒壁')b.shield=(b.shield||0)+1
+  if(c.skill==='地鸣')inflict(b,0,3-i,2,c)
  }
  note(b,'我方'+(i+1)+'路 · '+c.name+'（'+c.skill+'）')
  finish(g)
@@ -439,6 +524,7 @@ function settle(b,stage,strikes){
   result.blow=judgment(b,0)
   hurt(b,1,result.blow)
  }
+ burnRound(b)
  if(b.pans)result.stages.push(b.pans)
  Object.assign(result,changes(b,hp,enemy,pans))
  expireFields(b)

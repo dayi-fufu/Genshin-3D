@@ -18,7 +18,11 @@
 .desk section{background:var(--glass);border:var(--edge);box-shadow:inset 0 0 0 .24em #0b162244,0 1em 3em #01081150;border-radius:.65em;padding:3.3cqh min(2.2cqw,3.6cqh);min-width:0;min-height:0}
 .setupGrid,.editGrid{display:grid;grid-template-columns:1fr 1.14fr;gap:2.6cqh;min-height:0}
 .deckBox,.matchBox,.library,.listBox{display:grid;gap:2.1cqh}
-.deckBox{grid-template-rows:auto 1fr auto}
+.deckBox{grid-template-rows:auto auto 1fr auto;gap:1.6cqh}
+.familyTabs button{letter-spacing:.15em}
+.factions button{white-space:nowrap}
+.tabs.factions button:first-child{flex:.78}
+.factions .emblem{width:1.15em;height:1.15em;vertical-align:-.23em}
 .presetGrid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1.7cqh}
 .preset{background:linear-gradient(to top,#081320 0%,#09141ff0 24%,#1024364d 76%,#16263480),var(--art) center/cover;border:1px solid #aacada47;position:relative;border-radius:.42em;overflow:hidden;text-shadow:0 2px 5px #000}
 .preset[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 .18em #806340,0 0 1.1em #ffcd661f}
@@ -26,7 +30,7 @@
 .preset strong,.preset small{position:absolute;left:0;width:100%;bottom:4.7cqh;letter-spacing:.13em;font-size:1.27em}
 .preset small{bottom:1.65cqh;font-size:.9em;color:var(--hue)}
 .spread{position:absolute;inset:0 0 30%;display:flex;justify-content:center;align-items:center}
-.spread canvas{height:min(15.6cqh,10.3cqw);position:absolute;transform:translate(-53%,6%) rotate(-14deg);filter:drop-shadow(0 2px 3px #000a);transition:transform .2s}
+.spread canvas{height:min(13.7cqh,10.3cqw);position:absolute;transform:translate(-53%,6%) rotate(-14deg);filter:drop-shadow(0 2px 3px #000a);transition:transform .2s}
 .spread canvas:last-child{transform:translate(53%,6%) rotate(14deg)}
 .spread canvas:nth-child(2){transform:translateY(-4%);z-index:1}
 .preset:hover .spread canvas:nth-child(2){transform:translateY(-9%) scale(1.06)}
@@ -75,7 +79,7 @@
 .catalog .focused,.catalog button:hover{border-color:var(--gold)}
 .cardRead .detail{box-shadow:none;border:0;background:#08142180;padding:.8em 1em;height:100%}
 .cardRead h3,.cardRead strong{display:inline;margin-right:.8em;font-size:1em}
-.cardRead p{font-size:.93em}
+.cardRead p{font-size:.93em;line-height:1.46;margin-top:.45em}
 .listBox{grid-template-rows:auto 1fr auto auto}
 .slot{border-bottom:1px solid #64869645;gap:.5em}
 .slot button{padding:.55em .25em;min-width:1.6em}

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {roster,profile,restoreProfile,preset,pool,deckError,validSeed,begin,takeAction,undo,replay,resumeAt} from '../src/duel/arena.mjs'
+import {starters,roster,profile,restoreProfile,preset,pool,deckError,validSeed,begin,takeAction,undo,replay,resumeAt} from '../src/duel/arena.mjs'
 import {GOD_SLOT,fresh,start,legal,entry,forecast} from '../src/duel/rules.mjs'
 import {divines} from '../src/duel/divine.mjs'
 import {tactics} from '../src/duel/tactics.mjs'
@@ -8,11 +8,11 @@ import {practiceAction} from '../src/duel/practice.js'
 
 const clone=p=>restoreProfile(JSON.parse(JSON.stringify(p)))
 assert.equal(Object.keys(roster).length,18)
-assert.equal(pool.length,65)
+assert.equal(pool.length,105)
 assert.equal(roster.law.foe.hp,27)
 for(const s of ['','-1',0,1.5,'1e3',4294967296])assert(!validSeed(s))
 for(const s of ['1',4294967295])assert(validSeed(s))
-for(const i of [0,1,2,3])assert.equal(deckError(preset(i)),'')
+for(const i of starters.keys())assert.equal(deckError(preset(i)),'')
 assert(deckError(preset(0).slice(1)))
 assert(deckError([...preset(0),entry(0)]))
 assert(deckError([...preset(0),entry(31)]))
@@ -72,7 +72,7 @@ let won=0,lost=0,actions=0,purges=0
 const a=profile()
 for(const [id,c] of Object.entries(roster)){
  assert.equal(!!tactics(c.foe.stage,c),c.kind!=='居民')
- for(let deck=0;deck<4;deck++){
+ for(const deck of starters.keys()){
   Object.assign(a,{foe:id,deck,seed:String(10705+deck)})
   const state=begin(a),opening=structuredClone(state)
   assert.equal(state.fight.cap,3)
@@ -134,4 +134,4 @@ practiceAction(ui,same,'repeat','0')
 assert(ui.pending)
 practiceAction(ui,same,'cancel')
 assert.deepEqual(a.match,pending)
-console.log('Arena: 18 opponents × 4 presets,',won,'wins,',lost,'losses,',actions,'actions replayed and checked')
+console.log('Arena: 18 opponents × '+starters.length+' presets,',won,'wins,',lost,'losses,',actions,'actions replayed and checked')

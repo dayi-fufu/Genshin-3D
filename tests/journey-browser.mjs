@@ -4,13 +4,13 @@ import {mkdirSync} from 'node:fs'
 import {best} from './balance.mjs'
 import sequence from './sequence.cjs'
 import {spells} from '../src/chain.mjs'
-import {guests,conclude} from '../src/journey.mjs'
+import {guests,conclude,firstFaction,starters} from '../src/journey.mjs'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE||'playwright-core')
 const chrome=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 const root=new URL('../四执之庭.html',import.meta.url).href
 const errors=[],shots=process.env.SHOTS
 if(shots)mkdirSync(shots,{recursive:true})
-const page=await chrome.newPage({viewport:{width:1440,height:900},offline:true})
+const page=await chrome.newPage({viewport:{width:1440,height:900},offline:true,deviceScaleFactor:shots?1:.65})
 page.setDefaultTimeout(45000)
 page.on('pageerror',e=>{errors.push(e.message);console.log(e.message.slice(0,200),e.stack.slice(0,360))})
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,120))})
@@ -30,9 +30,9 @@ const idle=()=>page.waitForFunction(()=>{
  const root=document.querySelector('#arena')?.shadowRoot
  return root&&(!root.querySelector('#hud').inert||!root.querySelector('#overlay').hidden)
 })
-let shortRescue
+let defenseStart
 async function shortDefense(state){
- const other=await chrome.newPage({viewport:{width:1280,height:800},offline:true})
+ const other=await chrome.newPage({viewport:{width:1280,height:800},offline:true,deviceScaleFactor:.65})
  other.setDefaultTimeout(45000)
  other.on('pageerror',e=>errors.push(e.message))
  try{
@@ -106,7 +106,7 @@ async function fight(id){
   await shot('journey-tactics-'+id);await duel('close')
   assert.deepEqual((await read()).journey.fight,before.journey.fight)
  }
- if(id==='nail')shortRescue=await shortDefense(await read())
+ if(id==='nail')defenseStart=await read()
  if(id==='guard1'){
   await duel('hourglass');await duel('rewind')
   assert.equal((await read()).journey.fight.hourglass,false)
@@ -221,6 +221,12 @@ try{
  await page.addInitScript(()=>{localStorage['court.journey.1.settings']=JSON.stringify({reduced:true,hd:false})})
  await page.goto(root);await ready()
  await control('begin').waitFor();await page.keyboard.press('Escape');await shot('journey-start')
+ for(let i=firstFaction;i<starters.length;i++){
+  await click('starter-'+i);await click('preview-deck')
+  assert.deepEqual(await page.locator('.cardList canvas').evaluateAll(els=>els.map(el=>Number(el.dataset.portrait.split(':')[0]))),starters[i].ids)
+  await click('pick-again')
+ }
+ await click('family-0')
  await click('starter-3');await click('preview-deck')
  assert.equal(await page.locator('.cardList canvas').count(),10)
  await click('pick-again');await click('starter-3');await click('begin')
@@ -255,15 +261,16 @@ try{
  assert.equal((await read()).k,'fall')
  const rescue=(await read()).journey.rescue
  assert.deepEqual(rescue.saved.slice(0,2),['girl','vendor'])
- assert(shortRescue.turns<rescue.turns)
- assert.deepEqual(rescue.saved.slice(0,shortRescue.turns),shortRescue.saved)
  console.log('evacuated',rescue.saved)
  await control('depart').waitFor({timeout:40000});await shot('journey-ruins')
  await click('depart')
  await page.locator('#dialog [data-act=survivors]').click();await shot('journey-mail');await click('close')
  await chapter(0)
  await shot('journey-fork')
- await page.reload();await ready();await click('route-defy')
+ const fork=await read()
+ await page.reload();await ready()
+ assert.deepEqual((await read()).journey,fork.journey)
+ await click('route-defy')
  await click('invite-law');await fight('law')
  assert.equal((await read()).ending,1);await shot('journey-freedom')
  await click('revisit');await click('route-create')
@@ -299,10 +306,18 @@ try{
  await click('afterword');await click('cycle');await click('starter-1');await click('begin')
  const g=(await read()).journey
  assert.equal(g.starter,1);assert.equal(g.cycle,2);assert(g.archive.length>10)
+ // Release the first 3D city and card table before loading the alternate
+ // rescue in an isolated browser context on memory-constrained machines.
+ await page.close()
+ const shortRescue=await shortDefense(defenseStart)
+ assert(shortRescue.turns<rescue.turns)
+ assert.deepEqual(rescue.saved.slice(0,shortRescue.turns),shortRescue.saved)
  assert.deepEqual(errors,[])
  console.log('PASS campaign, all trials, two endings, new cycle')
 }catch(e){
- console.log(await page.locator('body').innerText().then(s=>s.slice(0,560)))
- await shot('journey-error')
+ if(!page.isClosed()){
+  console.log(await page.locator('body').innerText().then(s=>s.slice(0,560)))
+  await shot('journey-error')
+ }
  throw e
 }finally{await chrome.close()}

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {mkdirSync,readFileSync} from 'node:fs'
-import {replay,arenaKey} from '../src/duel/arena.mjs'
+import {replay,arenaKey,firstFaction,catalog} from '../src/duel/arena.mjs'
+import {factions} from '../src/duel/powers.mjs'
 import {atlasKeys} from '../src/duel/illustration.js'
 import {life,lifeTrial} from '../src/duel/life.mjs'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE||'playwright-core')
@@ -40,6 +41,28 @@ try{
  const images=await page.evaluate(()=>Object.keys(window.art).filter(k=>/^(?:card|patron|void)/.test(k)))
  assert.deepEqual(images.sort(),atlasKeys.slice().sort())
  await shot('lobby')
+ await click('a-family:'+firstFaction)
+ await shot('powers')
+ for(const [i,f] of factions.entries()){
+  await click('a-deck:'+(firstFaction+i))
+  assert.match(await page.locator('.deckBox h2').innerText(),new RegExp(f.name))
+  await click('a-edit')
+  const ids=()=>page.locator('.catalog canvas').evaluateAll(els=>els.map(el=>Number(el.dataset.portrait.split(':')[0])))
+  assert.deepEqual((await ids()).slice(0,10),f.ids)
+  await click('a-filter:5')
+  assert.deepEqual(await ids(),catalog(5,f.key).map(c=>c.id))
+  await click('a-filter:life')
+  assert.deepEqual(await ids(),catalog('life',f.key).map(c=>c.id))
+  await click('a-filter:0')
+  await click('a-faction:all')
+  assert.equal((await ids()).length,105)
+  await click('a-faction:'+f.key)
+  await page.locator('.catalog button').first().hover()
+  assert.match(await page.locator('.cardRead').innerText(),new RegExp(f.name))
+  await shot(f.key+'-deck')
+  await click('a-home')
+ }
+ await click('a-family:0')
  await click('a-deck:3')
  await click('a-tier:3')
  await click('a-foe:god3')
@@ -53,7 +76,7 @@ try{
   return dst.toDataURL()
  }))
  const artwork=await collect('.catalog canvas')
- assert.equal(new Set(artwork).size,65)
+ assert.equal(new Set(artwork).size,105)
  await click('a-filter:life')
  assert.deepEqual(await page.locator('.catalog canvas').evaluateAll(els=>els.map(el=>el.ariaLabel)),life.map(c=>c.name))
  assert(await page.locator('.catalog').evaluate(el=>el.scrollHeight>el.clientHeight&&
@@ -90,7 +113,7 @@ try{
  const god=async()=>{
   await key('g');await click('inspect:34')
   const portraits=await collect('.godGrid canvas')
-  assert.equal(new Set([...artwork,...portraits]).size,73)
+  assert.equal(new Set([...artwork,...portraits]).size,113)
   await shot('gods')
   await click('invoke:34');await key('2')
   await page.locator('.altar.invoked').waitFor()
@@ -173,7 +196,14 @@ try{
  await click('story')
  await page.locator('[data-act=arena]').first().waitFor()
  await ready()
+ if(shots)await page.waitForTimeout(500)
  await shot('welcome')
+ assert.deepEqual(await page.locator('.starterGrid h3').allTextContents(),factions.map(f=>f.name))
+ if(shots){
+  await page.setViewportSize({width:844,height:390})
+  await shot('welcome-small')
+  await page.setViewportSize({width:1280,height:800})
+ }
  await page.locator('[data-act=arena]').first().click()
  await btn('a-resume').waitFor()
  assert(page.url().endsWith('?arena'))
@@ -204,6 +234,25 @@ try{
  await page.reload();await ready()
  await click('a-resume')
  assert.equal(replay(await state(),(await state()).match).fight.ours[0].id,hand[slot].id)
+ // Start each signature deck, commit a real play, and compare to the replay.
+ for(const [i,f] of factions.entries()){
+  await click('a-home')
+  if(i===0)await click('a-family:'+firstFaction)
+  await click('a-deck:'+(firstFaction+i))
+  await click('a-start');await click('a-yes')
+  const p=await state(),g=replay(p,p.match)
+  assert.deepEqual(p.match.setup.cards.map(c=>c.id),f.ids)
+  const k=g.fight.hand.findIndex(c=>f.ids.slice(0,4).includes(c.id))
+  assert(k>=0)
+  await key(String(k+1));await key('2')
+  const played=await state()
+  assert.deepEqual(played.match.actions,[['play',k,1]])
+  assert.equal(replay(played,played.match).fight.ours[1].id,g.fight.hand[k].id)
+  if(shots)await page.waitForTimeout(470)
+  await shot(f.key+'-play')
+  await click('a-undo')
+  assert.deepEqual((await state()).match.actions,[])
+ }
  assert.deepEqual(errors,[])
  console.log(web?'web':'offline','arena play, undo, resume, replay, fork, rematch and isolated saves OK')
 }finally{await browser.close()}

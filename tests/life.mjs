@@ -10,7 +10,7 @@ for(const key of ['name','id','art'])assert.equal(new Set(life.map(c=>c[key])).s
 const trial=lifeTrial.map(id=>entry(id))
 assert.equal(deckError(trial),'')
 assert.deepEqual(new Set(trial.map(element)),new Set('火水雷冰风岩草'))
-for(const id of [30,37,73,-1])assert(deckError([...trial,entry(id)]))
+for(const id of [30,37,cards.length,-1])assert(deckError([...trial,entry(id)]))
 function table(id){
  const g=start(fresh(57)),b=g.fight
  b.ours.fill(null);b.theirs.fill(null);b.queue.fill(null)

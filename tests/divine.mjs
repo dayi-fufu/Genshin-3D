@@ -45,7 +45,7 @@ for(const god of divines){
  assert.equal(b.ours[1].fury,6)
  b.ours[1].frozen=true;b.theirs[1]=unit(14,'冰')
  combat(b);assert.equal(b.ours[1].fury,6)
- combat(b);assert.equal(b.theirs[1].hp,1);assert.equal(b.ours[1].fury,0)
+ combat(b);assert.equal(b.theirs[1],null);assert.equal(b.ours[1].fury,0)
 }
 {
  const g=table(31),b=g.fight
@@ -86,7 +86,7 @@ for(const god of divines){
  spell(b,5);assert.equal(b.theirs[1].hp,9) // 1 + catalyze 2 + shrine 1 + seed 1
  assert.equal(b.theirs[1].seed,1)
  spell(b,1);spell(b,6);assert(!b.theirs[1].seed)
- assert.equal(b.theirs[1].hp,2)
+ assert.equal(b.theirs[1].hp,4)
  b.theirs[2]=unit();b.theirs[1].seed=1
  combat(b)
  assert.equal(b.theirs[2].seed,2)

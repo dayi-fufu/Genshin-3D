@@ -100,7 +100,8 @@ export function expireFields(b){
 }
 // A summon guards its original lane even if its summoner moves or falls.
 // Its final use can be extended by a lunar reaction on that very hit.
-export function afterClash(b,strike){
+export function afterClash(b,strike,mainHurt){
+ const hurtMain=mainHurt||((b,side,n,tag)=>hurt(b,side,n,tag))
  const events=[]
  if(!b.summons?.length)return events
  for(const s of b.summons){
@@ -118,7 +119,7 @@ export function afterClash(b,strike){
    events.push({i,id,heal:true})
   }else if(id===35)b.theirs.forEach((_,j)=>target(j,1))
   else if(id===31&&!b.theirs[i]){
-   const n=1+bonus(b,0);hurt(b,0,n,'雷');events.push({i,id,n,direct:true})
+   const n=1+bonus(b,0);hurtMain(b,0,n,'雷');events.push({i,id,n,direct:true})
   }else target(i,id===34?2:1)
   if(id===34){
    const row=b.theirs,first=row[0]

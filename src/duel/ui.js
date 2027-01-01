@@ -1,6 +1,7 @@
 import {lead,margin,facets,limit} from './scale.mjs'
 import {rivalFor} from './rivals.mjs'
 import {element,reactions} from './elements.mjs'
+import {factionFor} from './powers.mjs'
 import {divines,divine,statusList} from './divine.mjs'
 import {tactics,choices} from './tactics.mjs'
 import {elementIcon} from './element-art.mjs'
@@ -11,6 +12,11 @@ import {cards,stats,foes,describe,prize,forecast,opponent,burn,cardAt} from './r
 import {locks} from './locks.mjs'
 
 const colors=tags=>[...tags].map(tag=>elementIcon(tag)).join(' / ')
+const reactionPair=r=>{
+ const left=['火','水','冰','雷','草','岩','风'].includes(r.a)?elementIcon(r.a):r.a==='核'?'草原核':r.a
+ const right=r.b.replace(/[火水冰雷风岩草]/g,tag=>elementIcon(tag))
+ return left+(r.arrow?' → ':' + ')+right
+}
 const rich=text=>text
  .replace(/\{([火水冰雷草岩风])\}/g,(_,tag)=>elementIcon(tag))
  .replace(/([火水冰雷草岩风]) \+ ([火水冰雷草岩风])/g,(_,a,b)=>elementIcon(a)+' + '+elementIcon(b))
@@ -67,16 +73,21 @@ export function avatar(who){
 }
 function health(b,side){
  const h=side?b.hp:b.enemy,max=side?b.max:b.target
+ const badges=[]
+ if(b.masterAura?.[side])badges.push('<span title="主将附着">'+elementIcon(b.masterAura[side])+'</span>')
+ if(b.masterBurn?.[side])badges.push('<span title="主将燃烧">燃 '+b.masterBurn[side]+'</span>')
+ if(b.masterCores?.[side]?.length)badges.push('<span title="主将草原核">核 '+b.masterCores[side].length+'</span>')
+ const masterStatus=badges.length?'<span class="masterStatus">'+badges.join('')+'</span>':''
  if(b.pans){
   const shield=side?b.shield:b.enemyShield
-  return shield?'<div class="guard">'+icon('shield')+shield+'</div>':''
+  return masterStatus+(shield?'<div class="guard">'+icon('shield')+shield+'</div>':'')
  }
- return '<div class="health"><i style="width:'+Math.max(0,h/max*100)+'%"></i><span>'+icon('heart')+' '+Math.max(0,h)+' <small>/ '+max+'</small></span></div>'
+ return masterStatus+'<div class="health"><i style="width:'+Math.max(0,h/max*100)+'%"></i><span>'+icon('heart')+' '+Math.max(0,h)+' <small>/ '+max+'</small></span></div>'
 }
 export function detail(c,scaled=true){
- const tag=element(c)
- const status=[c.aura&&'附着 · '+elementIcon(c.aura),c.frozen&&'冻结',c.weakened&&'超导 −1',c.fury&&'战意 '+c.fury,c.seed&&'蕴种印 '+c.seed].filter(Boolean)
- return '<div class="detail"><h3>'+(tag?elementIcon(tag)+' · ':'')+c.name+(c.lv?' +'+c.lv:'')+'</h3><strong style="color:'+c.color+'">'+c.skill+'　·　'+(cards[c.id].hp?'随从':'术法')+'</strong><p>'+describe(c,scaled)+'</p>'+(status.length?'<small>'+status.join('　')+'</small>':'')+'</div>'
+ const tag=element(c),faction=factionFor(tag)
+ const status=[c.aura&&'附着 · '+elementIcon(c.aura),c.frozen&&'冻结',c.weakened&&'超导 −1',c.fury&&'战意 '+c.fury,c.seed&&'蕴种印 '+c.seed,c.burning&&'燃烧 '+c.burning,c.cores?.length&&'草原核 '+c.cores.length+'（余 '+c.cores.join('/')+' 次）'].filter(Boolean)
+ return '<div class="detail"><h3>'+(tag?elementIcon(tag)+' · ':'')+c.name+(c.lv?' +'+c.lv:'')+'</h3><strong style="color:'+c.color+'">'+c.skill+'　·　'+(cards[c.id].hp?'随从':'术法')+(faction?'　·　'+faction.name:'')+'</strong><p>'+describe(c,scaled)+'</p>'+(status.length?'<small>'+status.join('　')+'</small>':'')+'</div>'
 }
 function altar(g){
  const b=g.fight,c=divine(b.divine||g.patron)
@@ -140,7 +151,7 @@ export function inspect(g,key,label=''){
    const {give,take,reactions,blow}=forecast(g)
    const result=b.nail?'本轮直击 '+(b.target-b.enemy+give)+'　判罚 '+blow:
     b.pans?'交锋后预计'+lead(margin(b)+give-take):'敌方受伤 '+give+'　我方受伤 '+take
-   const extra=reactions.map(r=>(r.side?'我':'敌')+(r.i+1)+'路 '+r.text).join('<br>')
+   const extra=reactions.map(r=>(r.side?'我':'敌')+(r.main?'主将':(r.i+1)+'路')+' '+r.text).join('<br>')
    return wrap('第 '+b.turn+' 回合 · 我方先攻',result+(extra?'<br>'+extra:'')+'<br>'+(b.pans?'沙漏代表待命，下轮起普攻。':'')+'空格结束回合。')
   }
   case 'balance':return wrap('星衡天平 · '+lead(margin(b)),'右盘我方 '+b.pans[1].length+'　左盘敌方 '+b.pans[0].length+'<br>每受 1 点伤害落入 1 颗结晶，多出 8 颗的一方落败。点击查看明细。')
@@ -193,7 +204,7 @@ export function panel(g,kind,tab=0){
  switch(kind){
   case 'balance':return head(lead(margin(b)),'星衡天平')+
    b.pans.map((row,i)=>'<article class="panDetail"><h3>'+(i?'右盘 · 我方':'左盘 · 敌方')+'　'+row.length+' 颗</h3><div>'+row.map(tag=>'<i style="--gem:'+facets[tag]+'" title="'+tag+'"></i>').join('')+'</div></article>').join('')+
-   '<div class="legend">'+Object.entries(facets).map(([tag,c])=>'<span style="--gem:'+c+'"><i></i>'+(tag==='无'?'无元素':tag)+'</span>').join('')+'</div><p>'+weightRule+'</p><p>感电和月感电视为雷伤，燃烧视为火伤。没有元素的伤害使用灰晶。只有主将承伤会增加重量。</p>'+go('close','返回牌桌')
+   '<div class="legend">'+Object.entries(facets).map(([tag,c])=>'<span style="--gem:'+c+'"><i></i>'+(tag==='无'?'无元素':tag)+'</span>').join('')+'</div><p>'+weightRule+'</p><p>月感电与雷罚视为雷伤，燃烧视为火伤，超绽放和烈绽放按引爆元素着色。没有元素的伤害使用灰晶。只有主将承伤会增加重量。</p>'+go('close','返回牌桌')
   case 'gods':return pantheon(g,tab)
   case 'tactics':{
    const tags=choices(plan,b.turn+1)
@@ -217,15 +228,17 @@ export function panel(g,kind,tab=0){
   case 'victory':return head('第 '+b.turn+' 回合 · '+g.contract.kind,'战胜了'+f.name)+avatar(f.face)+'<p>'+(g.contract.item?'取得「'+g.contract.item+'」　·　':'')+'专属牌「'+cards[g.contract.card].name+'」</p>'+go('receive','收下战利品')
   case 'leave':return head(f.name,'暂时离席？')+'<p>本场对局将结束，下次从第一回合重新挑战。已获得的卡牌和道具保留。</p><div class="row">'+item('close','继续对局')+go('withdraw','返回场景')+'</div>'
   case 'rules':return head('星夜牌局','玩法说明')+`<article>
-   ${b.pans?'<h3>星衡天平</h3><p>'+weightRule+' 左盘是敌方，右盘是我方。点天平下方可查看明细。</p><p>双方普通随从登场时显示沙漏，表示待命，能立即守路并触发技能，下轮起普攻。神明可立即攻击。</p>':''}
+   ${b.pans?'<h3>星衡天平</h3><p>'+weightRule+' 左盘是敌方，右盘是我方。点天平下方可查看明细。</p><p>双方普通随从登场时显示沙漏，表示待命，能立即守路并触发技能，下轮起普攻。神明可立即攻击。万叶能让相邻友军解除待命，魈在空路或面对冻结敌军时也能立即攻击。</p>':''}
+   ${g.arena||g.contract?'<h3>四执权能</h3><p>火雷归死，水草归生，风冰归时，岩归空。不同派系可混搭。空之权能以第 1 路和第 4 路、第 2 路和第 3 路为两对镜位。调位后按当前站位结算。</p>':''}
    <h3>四路交锋</h3><p>选手牌，再点下排空位。左上蓝晶是星辉费用，剑是攻击，红心是生命。术法直接点上排敌军。悬停卡牌或图标可查看说明，触屏长按查看。</p>
-   <p>${b.pans?orderRule:'敌方预备栏按路线预告下一回合的援军。'}前排被占时原地等待。点击预备栏查看详情。准备时每回合可花 1 点星辉调位一次。点己方随从，再点空位移动或点另一名己方随从交换，也可直接拖动。结束回合时，我方从左到右逐张先攻，存活敌军再从左到右反击。空路直击主将，击败敌方主将立即获胜。</p>
+   <p>${b.pans?orderRule:'敌方预备栏按路线预告下一回合的援军。'}前排被占时原地等待。点击预备栏查看详情。每轮默认可花 1 点星辉调位一次。点己方随从，再点空位移动或点另一名己方随从交换，也可直接拖动。结束回合时，我方从左到右逐张先攻，存活敌军再从左到右反击。空路直击主将，击败敌方主将立即获胜。</p>
    <p>从深渊魔物开始，敌方在第二回合起可于援军到场后调位一次，再对一名随从施放一次元素击。右侧图标预告下轮元素。悬停查看本轮行动，点击查看应对方法。居民不会调位或主动施放元素击。</p>
    <h3>八神降临</h3><p>点左侧神位或按 G，查看并选择神明。每局限打出一位，需 5 星辉与一个空位。登场演出可按 Esc 或空格跳过。召唤物驻守登场路线，不随神明移动，交锋后按剩余次数结算。点击神位查看完整状态。</p>
    <h3>元素反应</h3><p>牌名旁是伤害元素，场上左上角是附着。元素伤害击中存活随从时，同元素刷新，匹配的异元素反应并清除。无元素伤害不改变附着，侵蚀单独结算。</p>
-   <div class="elements">${reactions.map(([pair,name,,rule])=>'<p>'+elementIcon(pair[0])+' + '+elementIcon(pair[1])+'　<strong>'+name+'</strong>　'+rule+'</p>').join('')}</div>
-   <p>风、岩不附着。命中带火、水、冰或雷的随从时，风触发扩散，对相邻随从造成 1 点伤害并向无附着者传播该元素。岩触发结晶，己方主将获得 1 点护盾。月之领域把感电改为 4 点月感电伤害。</p>
-   <p>出牌时立即结算。交锋只响应开始时的附着，每个目标至多反应一次。交锋中新产生的冻结与超导在下一次交锋生效。反应伤害不连锁。</p>
+   <div class="elements">${reactions.map(r=>'<p>'+reactionPair(r)+'　<strong>'+r.name+'</strong>　'+r.rule+'</p>').join('')}</div>
+   <p>先有的附着是“先”，本次命中元素是“后”。蒸发、融化按先后取倍率；其余未标先后的反应不分先后。主将也能附着和触发反应，但没有左右邻路与攻击力，依赖二者的效果不生效；水冰不会冻结主将，改为后到元素替换附着。风、岩不附着。</p>
+   <p>扩散的相邻伤害可以再触发一次反应；由反应追加的伤害不再连锁。草原核附着在目标上，每个 2 次、最多 3 个；带核目标再受雷或火伤会引爆。燃烧、核爆与反应追加伤害都不会再附着。</p>
+   <p>出牌时立即结算。交锋只响应开始时的附着，每个目标至多触发一次附着反应；草原核引爆另行结算。交锋中新产生的冻结与超导在下一次交锋生效。</p>
    <h3>星辉与抽牌</h3><p>每回合恢复全部星辉，${g.arena?.fullMana?'本局上限固定为 5':'上限从 3 增至 5'}。${g.arena?.legacy?'旧版对局每轮抽 2 张。':'起手 5 张，从第 2 回合起每轮抽 1 张。卡牌技能可额外抽牌，星辉足够时可以连续出牌。'}手牌上限 7 张。抽完牌堆自动重洗整套牌。第 13 回合起，${b.pans?'落后的一方每轮受到 1、2、3… 点无元素伤害，平局跳过。':'双方每轮失去 1、2、3… 点生命。'}预估包括交锋、召唤物和反噬，不含下一轮的增援与回合开始效果。</p>
    <h3>${g.arena?'测试对局':'旅途'}</h3><p>${g.arena?'按 Ctrl / ⌘ + Z 撤销一步，包括刚结束的回合。点击左上角暂存，结算后可以逐步复盘或同局重打。':g.contract?'战胜牌手可收取对应的卡牌，战胜眷属还会获得开启机关的道具。离席后可在场景中整理牌组。':'点左侧「探索星室」解谜，秘牌立即加入手牌及永久牌组，可暂时突破手牌上限。战后选新牌或强化。'}点击对手头像可读能力。每次强化使随从交替增加生命和攻击，术法增加伤害，最高 +4。</p>
    <p>数字键选牌，再按 1–4 选路。空格结束回合，Esc 返回。点击或拖放均可出牌。</p></article>`

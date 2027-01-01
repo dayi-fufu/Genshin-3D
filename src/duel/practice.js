@@ -1,4 +1,4 @@
-import {arenaKey,restoreProfile,groups,preset,catalog,validSeed,deckError,roll,begin,replay,resumeAt,undo,preferences} from './arena.mjs'
+import {arenaKey,restoreProfile,groups,starters,preset,catalog,validSeed,deckError,roll,begin,replay,resumeAt,undo,preferences} from './arena.mjs'
 import {lifeTrial} from './life.mjs'
 
 export function openPractice(){
@@ -35,7 +35,7 @@ export function practiceAction(a,g,id,param){
   case 'load':{
    const s=p.past[n].setup
    if(s.deck===-1){
-    a.page='editor';a.filter=0;a.focusIndex=0;a.source=s
+    a.page='editor';a.filter=0;a.faction='';a.focusIndex=0;a.source=s
     a.draft=s.cards.map(c=>({...c}));a.selected=a.draft[0].id
    }else{
     p.foe=s.foe;p.deck=s.deck;p.fullMana=s.fullMana;p.seed=String(s.seed)
@@ -45,19 +45,21 @@ export function practiceAction(a,g,id,param){
   }
   case 'tier':p.foe=groups[n][1][0];break
   case 'foe':p.foe=param;break
-  case 'deck':p.deck=n;break
+  case 'family':case 'deck':p.deck=n;break
   case 'mana':p.fullMana=!p.fullMana;break
   case 'motion':p.reduced=!p.reduced;break
   case 'video':p.skipVideo=!p.skipVideo;break
   case 'edit':
    a.page='editor';a.filter=param==='life'?'life':0;a.source=null
+   a.faction=param==='life'?'':starters[p.deck]?.key||''
    if(param==='life')a.draft=lifeTrial.map(id=>({id,lv:0}))
    else a.draft=p.deck===-1?p.custom.map(c=>({...c})):preset(p.deck)
    a.selected=a.draft[0].id;a.focusIndex=0
    break
-  case 'filter':{
-   a.filter=param==='life'?'life':n
-   const choices=catalog(a.filter)
+  case 'faction':case 'filter':{
+   if(id==='faction')a.faction=param==='all'?'':param
+   else a.filter=param==='life'?'life':n
+   const choices=catalog(a.filter,a.faction)
    if(!choices.some(c=>c.id===a.selected))a.selected=choices[0]?.id??a.selected
    break
   }

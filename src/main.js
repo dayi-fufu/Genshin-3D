@@ -24,7 +24,7 @@ import {waves,span} from './night.js'
 import {ding,say,mix,startAudio,stopVoice,voiceMenu} from './sound.js'
 const $=s=>document.querySelector(s),canvas=$('#stage'),ui=$('#ui'),dlg=$('#dialog'),tags=$('#tags'),veil=$('#veil'),toast=$('#toast')
 const campaignMode=!new URLSearchParams(location.search).has('classic')
-let inBattle=false,selected=0
+let inBattle=false,selected=Journey.firstFaction
 const key=campaignMode?'court.journey.1':'court.watch.2',read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{}}
 let returnStory
 let s=read(key)||(campaignMode?Journey.campaign():fresh()),prefs={bob:true,music:46,fx:50,voice:60,scale:100,speed:100,reduced:matchMedia('(prefers-reduced-motion:reduce)').matches,flash:true,sub:true,hd:true,...read(key+'.settings')}
@@ -628,8 +628,8 @@ function invite(id){
 }
 function journeyAct(a){
  const {journey:g,k,d}=s
- if(a.startsWith('starter-')){
-  selected=+a.slice(-1)
+ if(a.startsWith('starter-')||a.startsWith('family-')){
+  selected=Number(a.split('-')[1])
   dialog(Story.welcome(selected,g.cycle))
  }else if(a==='preview-deck')dialog(Story.book(g,'preview',selected))
  else if(a==='pick-again')resumeJourney()
@@ -1221,7 +1221,7 @@ async function boot(){
  if(s.journey){
   await prepareArt(tex)
   document.body.classList.add('story')
-  for(const id of ['moon','capital','dawn','sanctum','horizon'])document.body.style.setProperty('--'+id,'url("'+art[id]+'")')
+  for(const id of ['moon','capital','dawn','sanctum','horizon','fold'])document.body.style.setProperty('--'+id,'url("'+art[id]+'")')
  }
  configureMaterials(renderer,tex.horizon,tex.limestone,tex.bronze)
  advanceLoad('正在构建三维场景')

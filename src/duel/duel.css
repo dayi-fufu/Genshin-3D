@@ -141,6 +141,8 @@ h2 small{margin-left:.42em;letter-spacing:.07em;font-size:1.71cqh;color:#d8bc89}
 .enemy.verdict{top:3%;font-size:2.8cqh;letter-spacing:.15em;color:#ffe1a1}
 .mana{pointer-events:auto;cursor:help}
 .guard{display:flex;align-items:center;gap:.4cqh;color:#ffe294;font:bold 2.1cqh Georgia}
+.masterStatus{display:inline-flex;align-items:center;gap:.35cqh;margin-left:.5cqh;color:#ffe294;font:bold 1.75cqh Georgia;white-space:nowrap;vertical-align:middle}
+.masterStatus .emblem{width:1.45em;height:1.45em}
 .standby b,.altar b{position:absolute;right:-.45cqh;bottom:-.25cqh;color:#231706;background:#f2d89d;font:bold 1.65cqh/2.1cqh Georgia;text-align:center;width:2.1cqh;border-radius:50%;box-shadow:0 1px 4px #000}
 .altar{position:absolute;left:3%;top:14%;width:8.3cqh;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:3.45cqh;color:#f6d28d;border-radius:50%;border:1px solid #edc985;background:radial-gradient(#27344a,#111927 61%,#695536 64%,#131820 68%);box-shadow:0 .38cqh 1.4cqh #0009}
 .altar:before{content:"";position:absolute;inset:12%;transform:rotate(45deg);border:1px solid #e9c18485}

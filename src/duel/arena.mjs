@@ -1,10 +1,12 @@
-import {starters,guests,retainers,duelFoe} from '../journey.mjs'
+import {starters,firstFaction,guests,retainers,duelFoe} from '../journey.mjs'
 import {assaultIds,raidFoe} from '../exodus.mjs'
 import {cards,entry,fresh,start,play,move,purge,pass,GOD_SLOT} from './rules.mjs'
 import {divine} from './divine.mjs'
 import {lifeIds} from './life.mjs'
+import {element} from './elements.mjs'
+import {factions,factionFor} from './powers.mjs'
 
-export {starters}
+export {starters,firstFaction}
 export const arenaKey='court.arena.1'
 export const groups=[
  ['居民',Object.keys(guests)],
@@ -19,10 +21,14 @@ export const roster=Object.fromEntries(groups.flatMap(([kind,ids])=>ids.map((id,
 })))
 export const pool=cards.filter(c=>!divine(c.id))
 const playable=new Set(pool.map(c=>c.id))
-export function catalog(filter){
- if(filter==='life')return pool.filter(c=>lifeIds.has(c.id))
- if(filter===5)return pool.filter(c=>!c.hp)
- return filter?pool.filter(c=>c.cost===filter):pool
+export function catalog(filter,key){
+ const faction=factions.find(f=>f.key===key)
+ // Show the ten signature cards first, followed by compatible older cards.
+ const list=faction?[...faction.ids.map(id=>cards[id]),...pool.filter(c=>
+  !faction.ids.includes(c.id)&&factionFor(element(c))===faction)]:pool
+ if(filter==='life')return list.filter(c=>lifeIds.has(c.id))
+ if(filter===5)return list.filter(c=>!c.hp)
+ return filter?list.filter(c=>c.cost===filter):list
 }
 export const preset=n=>starters[n].ids.map(id=>entry(id))
 export const deckName=n=>starters[n]?.name||'自选牌组'
