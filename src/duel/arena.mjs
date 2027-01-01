@@ -9,8 +9,10 @@ import {factions,factionFor} from './powers.mjs'
 export {starters,firstFaction}
 export const arenaKey='court.arena.1'
 export const TEST_ID='test'
-export const TEST_DEFAULTS={hp:1000,atk:0,lane:2}
-export const validTest=t=>!!t&&Number.isInteger(t.hp)&&t.hp>=1&&t.hp<=999999&&Number.isInteger(t.atk)&&t.atk>=0&&t.atk<=99999&&Number.isInteger(t.lane)&&t.lane>=1&&t.lane<=4
+export const TEST_DEFAULTS={hp:1000,atk:0}
+// Older test journals kept one dummy in a chosen lane. Accept `lane` so those
+// replays still work; new test games fill all four lanes.
+export const validTest=t=>!!t&&Number.isInteger(t.hp)&&t.hp>=1&&t.hp<=999999&&Number.isInteger(t.atk)&&t.atk>=0&&t.atk<=99999&&(t.lane===undefined||Number.isInteger(t.lane)&&t.lane>=1&&t.lane<=4)
 export const groups=[
  ['居民',Object.keys(guests)],
  ['深渊',assaultIds],
@@ -22,7 +24,7 @@ export const roster=Object.fromEntries(groups.flatMap(([kind,ids])=>ids.map((id,
  const foe=kind==='深渊'?raidFoe(id):duelFoe(id,i)
  return [id,{id,kind,foe}]
 })))
-const testFoe={name:'训练木桩',title:'测试关卡',place:'四执训练场',face:'citizens',hp:15,order:[],skill:'木桩',rule:'不会增援、调位或施放元素击。击败木桩即可完成测试；天平差不会判负。',line:'把这儿当成你的训练场。想试什么，就尽管来吧。',stage:0}
+const testFoe={name:'训练木桩',title:'测试关卡',place:'四执训练场',face:'citizens',hp:15,order:[],skill:'木桩',rule:'四路各有一张木桩，不会增援、调位或施放元素击。击败全部木桩即可完成测试；天平差不会判负。',line:'把这儿当成你的训练场。想试什么，就尽管来吧。',stage:0}
 roster[TEST_ID]={id:TEST_ID,kind:'测试',foe:testFoe}
 export const pool=cards.filter(c=>!divine(c.id))
 const playable=new Set(pool.map(c=>c.id))
@@ -66,7 +68,7 @@ export function restoreProfile(raw){
  if(!deckError(raw.custom))p.custom=raw.custom
  if(Number.isInteger(raw.deck)&&(starters[raw.deck]||raw.deck===-1&&p.custom.length))p.deck=raw.deck
  if(validSeed(raw.seed))p.seed=String(raw.seed)
- if(raw.test&&validTest(raw.test))p.test={hp:raw.test.hp,atk:raw.test.atk,lane:raw.test.lane}
+ if(raw.test&&validTest(raw.test))p.test={hp:raw.test.hp,atk:raw.test.atk}
  for(const k of ['muted','reduced','skipVideo','fullMana'])p[k]=raw[k]===true
  const valid=m=>validSetup(m?.setup)&&Array.isArray(m.actions)&&m.actions.length<1024&&m.actions.every(a=>
   Array.isArray(a)&&['pass','play','purge','move'].includes(a[0])&&a.slice(1).every(Number.isInteger))
@@ -87,13 +89,18 @@ function opening(p,s){
  g.arena={classic:s.pace!==3,legacy:s.pace==null,fullMana:s.fullMana,seed:s.seed,deck:s.deck,played:0,moved:0,reactions:[0,0]}
  g.deck=s.cards.map(c=>({...c}));g.contract=roster[s.foe];g.stage=g.contract.foe.stage
  const out=preferences(p,start(g))
- if(s.foe===TEST_ID)addTestDummy(out,s.test)
+ if(s.foe===TEST_ID)addTestDummies(out,s.test)
  return out
 }
-function addTestDummy(g,test){
- const b=g.fight,c=stats(entry(10))
- c.name='训练木桩';c.cost=0;c.atk=test.atk;c.hp=test.hp;c.maxHp=test.hp;c.skill='木桩';c.arrived=b.turn
- b.theirs=Array(4).fill(null);b.queue=Array(4).fill(null);b.theirs[test.lane-1]=c
+function addTestDummies(g,test){
+ const b=g.fight
+ b.theirs=Array(4).fill(null);b.queue=Array(4).fill(null)
+ const lanes=Number.isInteger(test.lane)?[test.lane-1]:[0,1,2,3]
+ for(const i of lanes){
+  const c=stats(entry(10))
+  c.name='训练木桩';c.cost=0;c.atk=test.atk;c.hp=test.hp;c.maxHp=test.hp;c.skill='木桩';c.arrived=b.turn
+  b.theirs[i]=c
+ }
  b.testing=true;g.arena.test=true
 }
 export function begin(p,s=setupFor(p)){

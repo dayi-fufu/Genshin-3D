@@ -86,7 +86,7 @@ export function practiceAction(a,g,id,param){
    break
   case 'start':
    if(p.seed&&!validSeed(p.seed))return '洗牌种子应为 1 至 4294967295 的整数'
-   if(p.foe==='test'&&!validTest(p.test))return '木桩生命须为 1–999999，攻击 0–99999，所在路 1–4'
+   if(p.foe==='test'&&!validTest(p.test))return '木桩生命须为 1–999999，攻击 0–99999'
    return atTable(a,begin(p))
   case 'repeat':case 'shuffle':{
    const m=param===undefined?p.match||p.past[0]:p.past[Number(param)]

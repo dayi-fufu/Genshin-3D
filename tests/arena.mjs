@@ -24,22 +24,31 @@ assert.deepEqual(restoreProfile({version:1,foe:'__proto__',deck:-1,seed:'x',cust
 assert.deepEqual(start(fresh(52)).fight.hand.map(c=>c.id),[0,1,2,5,6])
 {
  const p=profile()
- p.foe='test';p.deck=0;p.seed='2468';p.test={hp:1000,atk:0,lane:2}
- assert(validTest(p.test));assert(!validTest({...p.test,hp:0}));assert(!validTest({...p.test,lane:5}))
+ p.foe='test';p.deck=0;p.seed='2468';p.test={...TEST_DEFAULTS}
+ assert.deepEqual(p.test,{hp:1000,atk:0})
+ assert(validTest(p.test));assert(!validTest({...p.test,hp:0}));assert(!validTest({...p.test,atk:-1}))
+ assert(validTest({...p.test,lane:3}));assert(!validTest({...p.test,lane:5}))
  assert.deepEqual(restoreProfile({...profile(),test:{hp:0}}).test,TEST_DEFAULTS)
- assert.deepEqual(restoreProfile({...profile(),test:{hp:1234,atk:5,lane:3}}).test,{hp:1234,atk:5,lane:3})
+ assert.deepEqual(restoreProfile({...profile(),test:{hp:1234,atk:5,lane:3}}).test,{hp:1234,atk:5})
  const g=begin(p,setupFor(p)),b=g.fight
  assert(b.testing);assert.deepEqual(b.queue,[null,null,null,null])
- assert.equal(b.theirs.filter(Boolean).length,1)
- const dummy=b.theirs[1]
- assert.equal(dummy.name,'训练木桩');assert.equal(dummy.hp,1000);assert.equal(dummy.atk,0);assert.equal(dummy.skill,'木桩')
+ assert.equal(b.theirs.filter(Boolean).length,4)
+ assert(b.theirs.every(c=>c&&c.name==='训练木桩'&&c.hp===1000&&c.atk===0&&c.skill==='木桩'))
+ assert.equal(new Set(b.theirs).size,4)
  pass(g)
- assert.equal(g.phase,'play');assert.equal(b.theirs.filter(Boolean).length,1);assert.equal(b.theirs[1].hp,1000)
+ assert.equal(g.phase,'play');assert.equal(b.theirs.filter(Boolean).length,4);assert(b.theirs.every(c=>c&&c.hp===1000))
  assert.deepEqual(b.queue,[null,null,null,null])
  b.pans[0]=Array(8).fill('无');b.enemy=0
  assert.equal(decided(b),false)
- b.theirs[1].hp=1;b.hand=[entry(6)];b.mana=5;b.cap=5
- assert(play(g,0,1));assert.equal(g.phase,'victory');assert.equal(b.theirs.filter(Boolean).length,0)
+ b.theirs.forEach(c=>{if(c)c.hp=1})
+ b.hand=Array.from({length:4},()=>entry(6));b.mana=20;b.cap=5
+ for(const lane of [0,1,2]){
+  assert(play(g,0,lane));assert.equal(g.phase,'play');assert.equal(b.theirs[lane],null)
+ }
+ assert(play(g,0,3));assert.equal(g.phase,'victory');assert.equal(b.theirs.some(Boolean),false)
+ const legacy=begin(p,{...setupFor(p),test:{hp:77,atk:3,lane:3}})
+ assert.equal(legacy.fight.theirs.filter(Boolean).length,1)
+ assert.equal(legacy.fight.theirs[2].hp,77);assert.equal(legacy.fight.theirs[2].atk,3)
 }
 const p=profile()
 p.deck=-1;p.custom=preset(3);p.seed='52';p.fullMana=true

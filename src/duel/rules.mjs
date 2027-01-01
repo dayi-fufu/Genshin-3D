@@ -77,7 +77,7 @@ export const effects={
  灼蚀:'对一名敌军造成 {n} 点伤害。己方侵蚀 +2。',
  涤罪:'消耗最多 3 层己方侵蚀，每层对所有敌军造成 1 点伤害。',
  裂甲:'登场时，己方侵蚀 +1，对正前方敌军造成 1 点伤害。',
- 木桩:'测试关卡专用。被击败即完成测试。'
+ 木桩:'测试关卡专用。击败全部四路木桩即完成测试。'
 }
 export function describe(c,scaled=true){
  const text=effects[c.skill].replace('{n}',c.atk)

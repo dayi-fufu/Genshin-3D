@@ -17,7 +17,7 @@ const manaText=s=>s.fullMana?'每轮 5 星辉':'星辉 3 → 4 → 5'
 function rival(contract){
  if(contract.id==='test'){
   return `<div class="rival"><div><h3>训练木桩 <small>测试关卡</small></h3>
-  <p><b>${contract.foe.rule}</b></p><small>默认 1000 生命 × 0 攻击，数值可以在选关页自定义</small></div></div>`
+  <p><b>${contract.foe.rule}</b></p><small>默认四路各一张：1000 生命 × 0 攻击，数值可以在选关页修改</small></div></div>`
  }
  const {foe:f}=contract,plan=tactics(f.stage,contract),r=rivalFor(f.stage,contract)
  return `<div class="rival">${avatar(f.face)}<div>
@@ -29,13 +29,12 @@ function testSettings(p){
  const t=p.test
  return `<div class="rival testPanel"><div>
   <h3>训练木桩 <small>测试关卡</small></h3>
-  <p>只放一张木桩，不增援、不调位、不施放元素击。击败木桩即完成测试；天平差不会判负。</p>
+  <p>四路各放一张木桩，不增援、不调位、不施放元素击。击败全部木桩即完成测试；天平差不会判负。</p>
   <div class="testFields">
-   <label>生命 <input data-test="hp" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="${t.hp}" aria-label="木桩生命"></label>
-   <label>攻击 <input data-test="atk" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${t.atk}" aria-label="木桩攻击"></label>
-   <label>所在路 <input data-test="lane" type="text" inputmode="numeric" autocomplete="off" maxlength="1" value="${t.lane}" aria-label="木桩所在路"></label>
+   <label>生命 <input data-test="hp" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="${t.hp}" aria-label="每张木桩的生命"></label>
+   <label>攻击 <input data-test="atk" type="text" inputmode="numeric" autocomplete="off" maxlength="5" value="${t.atk}" aria-label="每张木桩的攻击"></label>
   </div>
-  <small>生命 1–999999　·　攻击 0–99999　·　所在路 1–4　·　默认 1000 / 0 / 2 路</small>
+  <small>四路各一张，共用下列数值　·　生命 1–999999　·　攻击 0–99999　·　默认 1000 / 0</small>
  </div>${btn('testdefault','恢复默认','secondary')}</div>`
 }
 function lobby(p){
@@ -47,7 +46,7 @@ function lobby(p){
  <span class="spread">${d.fan.map(id=>canvas({id})).join('')}</span>
  <strong>${d.name}</strong><small>${d.motto}</small></button>`).join('')
  const tabs=groups.map(([title],i)=>btn('tier:'+i,title,tier===i?'chosen':'')).join('')+btn('test','测试关卡',testing?'chosen':'')
- const names=testing?'<div class="testPiece chosen">'+avatar('citizens')+'<span>训练木桩</span></div>':groups[tier][1].map(id=>{
+ const names=testing?'<div class="testPiece chosen">'+avatar('citizens')+'<span>训练木桩 ×4</span></div>':groups[tier][1].map(id=>{
   const f=roster[id].foe
   return btn('foe:'+id,avatar(f.face)+'<span>'+f.name+'</span>',id===p.foe?'chosen':'')
  }).join('')
@@ -63,7 +62,7 @@ function lobby(p){
  <div class="tabs familyTabs">${family(powers,firstFaction,'四执权能')}${family(!powers&&p.deck>=0,0,'经典牌组')}</div>
  <div class="presetGrid">${sets}</div>
  <div class="customLine">${extra}${btn('edit:life','元素生命试组','lifeTrial','预览十张元素生命牌，保存后选用')}${btn('edit',icon('cards')+' 自由组牌　›')}</div></section>
- <section class="matchBox"><h2>选择对手<small>${testing?'训练木桩　·　击败它即完成测试':'每轮抽 1 张　·　天平差 8 颗判负'}</small></h2>
+ <section class="matchBox"><h2>选择对手<small>${testing?'四路木桩　·　全部击败即完成测试':'每轮抽 1 张　·　天平差 8 颗判负'}</small></h2>
  <div class="tabs">${tabs}</div><div class="players">${names}</div>
  ${testing?testSettings(p):rival(roster[p.foe])}
  <div class="testing">
