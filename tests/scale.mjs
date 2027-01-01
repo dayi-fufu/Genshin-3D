@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {entry,stats,fresh,start,pass,play,forecast,GOD_SLOT,combat} from '../src/duel/rules.mjs'
-import {facets,margin,decided} from '../src/duel/scale.mjs'
+import {facets,margin,decided,drops} from '../src/duel/scale.mjs'
 import {heal,hurt} from '../src/duel/divine.mjs'
 import {inflict} from '../src/duel/elements.mjs'
 import {rivalFor,draft} from '../src/duel/rivals.mjs'
@@ -11,6 +11,29 @@ function table(){
  const g=start(fresh(89)),b=g.fight
  b.ours.fill(null);b.theirs.fill(null);b.queue.fill(null)
  return g
+}
+{
+ const g=table(),b=g.fight,strikes=[]
+ b.ours=[unit(1),unit(2),null,unit(5)]
+ b.theirs=[null,unit(3),unit(11),null]
+ b.enemyShield=1
+ const before=structuredClone(b)
+ const preview=forecast(g,strikes)
+ assert.deepEqual(before,b)
+ assert.deepEqual(strikes.map(({side,i})=>[side,i]),[[0,0],[0,1],[0,3],[1,1],[1,2]])
+ const result=pass(g)
+ assert.deepEqual(result.stages,preview.stages)
+ assert.deepEqual(drops(before.pans,result.stages),[
+  {side:0,tag:'火'},...Array(3).fill({side:0,tag:'雷'}),...Array(2).fill({side:1,tag:'冰'})
+ ])
+}
+{
+ const g=table(),b=g.fight,strikes=[]
+ b.ours=[{...unit(1),frozen:true},unit(1),null,{...unit(2),arrived:b.turn}]
+ b.theirs=[null,{...unit(3),aura:'雷'},unit(7),null]
+ forecast(g,strikes)
+ assert.deepEqual(strikes.map(s=>s.i),[1,1])
+ assert.deepEqual(strikes[0].hits.map(h=>[h.i,h.broken]),[[1,false],[2,true]])
 }
 for(const [id,tag] of [[0,'无'],[1,'火'],[28,'水'],[5,'雷'],[11,'冰'],[34,'风'],[33,'草'],[36,'岩']]){
  const g=table(),b=g.fight

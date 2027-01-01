@@ -19,3 +19,21 @@ export function changes(b,hp,enemy,pans){
 export function lead(n){
  return n===0?'两端平衡':(n>0?'我方领先 ':'我方落后 ')+Math.abs(n)+' 颗'
 }
+
+// Consecutive snapshots separate first strike, retaliation, summons and
+// attrition. Keep their order even when the final difference is zero.
+export function drops(piles,stages){
+ const steps=[]
+ for(const next of stages){
+  for(const side of [0,1]){
+   const row=next[side],old=piles[side]
+   if(row===old)continue
+   let i=0
+   while(i<row.length&&row[i]===old[i])i++
+   if(i<old.length)steps.push({side,remove:old.length-i})
+   for(;i<row.length;i++)steps.push({side,tag:row[i]})
+  }
+  piles=next
+ }
+ return steps
+}

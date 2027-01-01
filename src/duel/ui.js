@@ -143,7 +143,7 @@ export function inspect(g,key,label=''){
    const extra=reactions.map(r=>(r.side?'我':'敌')+(r.i+1)+'路 '+r.text).join('<br>')
    return wrap('第 '+b.turn+' 回合 · 我方先攻',result+(extra?'<br>'+extra:'')+'<br>'+(b.pans?'沙漏代表待命，下轮起普攻。':'')+'空格结束回合。')
   }
-  case 'balance':return wrap('星衡天平 · '+lead(margin(b)),'近盘我方 '+b.pans[1].length+'　远盘敌方 '+b.pans[0].length+'<br>每受 1 点伤害落入 1 颗结晶，多出 8 颗的一方落败。点击查看明细。')
+  case 'balance':return wrap('星衡天平 · '+lead(margin(b)),'右盘我方 '+b.pans[1].length+'　左盘敌方 '+b.pans[0].length+'<br>每受 1 点伤害落入 1 颗结晶，多出 8 颗的一方落败。点击查看明细。')
   case 'mana':return wrap('星辉　'+b.mana+' / '+b.cap,'每轮回满。'+(b.moves?(b.wind?'本轮调位免费。':'花 1 点可移动或交换己方随从。'):'本轮已调位。'))
   case 'forecast':return wrap('预备栏 · 下轮进场',b.queue.map((c,k)=>c?(k+1)+' 路　'+c.name+(b.theirs[k]?' · 等待空位':''):'').filter(Boolean).join('<br>')||'暂无援军')
   case 'tactics':{
@@ -184,7 +184,7 @@ export function panel(g,kind,tab=0){
  const go=(id,t)=>button(id,t,'primary')
  const item=(id,t)=>button(id,t,'secondary')
  const rival=b?.pans?rivalFor(g.stage,g.contract):null
- const weightRule='主将每受 1 点伤害，己方托盘落入 1 颗同元素结晶。比另一端多 8 颗立即落败。护盾先抵消伤害，治疗移走己方最新的结晶。'
+ const weightRule='交锋结束后，按命中顺序结算主将伤害。主将每受 1 点伤害，己方托盘落入 1 颗同元素结晶。比另一端多 8 颗立即落败。护盾先抵消伤害，治疗移走己方最新的结晶。'
  const orderRule='敌方开局 2–3 张，之后通常进场 1 张，偶尔带 1 张轻援。第 3、5 回合分别换用中段和终盘牌组。'
  const list=ids=>ids.map(id=>cards[id].name).join('、')
  const story=who=>avatar(who.face)+'<h3>'+who.title+' · '+who.name+'</h3><p>「'+who.line+'」</p><p><b>'+(rival?.name||who.skill)+'</b>　'+(rival?.hint||who.rule)+'</p>'+
@@ -192,7 +192,7 @@ export function panel(g,kind,tab=0){
  const plan=tactics(g.stage,g.contract)
  switch(kind){
   case 'balance':return head(lead(margin(b)),'星衡天平')+
-   b.pans.map((row,i)=>'<article class="panDetail"><h3>'+(i?'近端 · 我方':'远端 · 敌方')+'　'+row.length+' 颗</h3><div>'+row.map(tag=>'<i style="--gem:'+facets[tag]+'" title="'+tag+'"></i>').join('')+'</div></article>').join('')+
+   b.pans.map((row,i)=>'<article class="panDetail"><h3>'+(i?'右盘 · 我方':'左盘 · 敌方')+'　'+row.length+' 颗</h3><div>'+row.map(tag=>'<i style="--gem:'+facets[tag]+'" title="'+tag+'"></i>').join('')+'</div></article>').join('')+
    '<div class="legend">'+Object.entries(facets).map(([tag,c])=>'<span style="--gem:'+c+'"><i></i>'+(tag==='无'?'无元素':tag)+'</span>').join('')+'</div><p>'+weightRule+'</p><p>感电和月感电视为雷伤，燃烧视为火伤。没有元素的伤害使用灰晶。只有主将承伤会增加重量。</p>'+go('close','返回牌桌')
   case 'gods':return pantheon(g,tab)
   case 'tactics':{
@@ -217,9 +217,9 @@ export function panel(g,kind,tab=0){
   case 'victory':return head('第 '+b.turn+' 回合 · '+g.contract.kind,'战胜了'+f.name)+avatar(f.face)+'<p>'+(g.contract.item?'取得「'+g.contract.item+'」　·　':'')+'专属牌「'+cards[g.contract.card].name+'」</p>'+go('receive','收下战利品')
   case 'leave':return head(f.name,'暂时离席？')+'<p>本场对局将结束，下次从第一回合重新挑战。已获得的卡牌和道具保留。</p><div class="row">'+item('close','继续对局')+go('withdraw','返回场景')+'</div>'
   case 'rules':return head('星夜牌局','玩法说明')+`<article>
-   ${b.pans?'<h3>星衡天平</h3><p>'+weightRule+' 近端是我方，远端是敌方。点天平下方可查看明细。</p><p>双方普通随从登场时显示沙漏，表示待命，能立即守路并触发技能，下轮起普攻。神明可立即攻击。</p>':''}
+   ${b.pans?'<h3>星衡天平</h3><p>'+weightRule+' 左盘是敌方，右盘是我方。点天平下方可查看明细。</p><p>双方普通随从登场时显示沙漏，表示待命，能立即守路并触发技能，下轮起普攻。神明可立即攻击。</p>':''}
    <h3>四路交锋</h3><p>选手牌，再点下排空位。左上蓝晶是星辉费用，剑是攻击，红心是生命。术法直接点上排敌军。悬停卡牌或图标可查看说明，触屏长按查看。</p>
-   <p>${b.pans?orderRule:'敌方预备栏按路线预告下一回合的援军。'}前排被占时原地等待。点击预备栏查看详情。准备时每回合可花 1 点星辉调位一次。点己方随从，再点空位移动或点另一名己方随从交换，也可直接拖动。结束回合时，我方四路先攻，存活敌军再反击。空路直击主将，击败敌方主将立即获胜。</p>
+   <p>${b.pans?orderRule:'敌方预备栏按路线预告下一回合的援军。'}前排被占时原地等待。点击预备栏查看详情。准备时每回合可花 1 点星辉调位一次。点己方随从，再点空位移动或点另一名己方随从交换，也可直接拖动。结束回合时，我方从左到右逐张先攻，存活敌军再从左到右反击。空路直击主将，击败敌方主将立即获胜。</p>
    <p>从深渊魔物开始，敌方在第二回合起可于援军到场后调位一次，再对一名随从施放一次元素击。右侧图标预告下轮元素。悬停查看本轮行动，点击查看应对方法。居民不会调位或主动施放元素击。</p>
    <h3>八神降临</h3><p>点左侧神位或按 G，查看并选择神明。每局限打出一位，需 5 星辉与一个空位。登场演出可按 Esc 或空格跳过。召唤物驻守登场路线，不随神明移动，交锋后按剩余次数结算。点击神位查看完整状态。</p>
    <h3>元素反应</h3><p>牌名旁是伤害元素，场上左上角是附着。元素伤害击中存活随从时，同元素刷新，匹配的异元素反应并清除。无元素伤害不改变附着，侵蚀单独结算。</p>

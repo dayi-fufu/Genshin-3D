@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {mkdirSync} from 'node:fs'
-import {fresh,start} from '../src/duel/rules.mjs'
+import {fresh,start,stats,entry} from '../src/duel/rules.mjs'
 import {hurt} from '../src/duel/divine.mjs'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE||'playwright-core')
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--mute-audio']})
@@ -20,6 +20,59 @@ try{
  await page.goto(url)
  await page.waitForSelector('.weighing')
  await shot('open')
+ // Three player attacks, two replies, one shielded point and two
+ // direction changes. No new turn or score is visible during the attacks.
+ const round=start(fresh(17)),unit=id=>stats(entry(id))
+ Object.assign(round.fight,{ours:[unit(1),unit(2),null,unit(5)],theirs:[null,unit(3),unit(11),null],enemyShield:1})
+ round.fight.queue.fill(null)
+ await page.evaluate(s=>localStorage.setItem('court.duel.1',JSON.stringify(s)),round)
+ await page.reload()
+ await page.waitForSelector('#load',{state:'detached'})
+ await page.waitForTimeout(360)
+ await page.evaluate(()=>{
+  const get=s=>document.querySelector(s)
+  const log=window.timeline={attacks:[],drops:[],heights:[]}
+  new MutationObserver(changes=>{
+   for(const m of changes)for(const el of m.addedNodes){
+    if(!el.matches?.('.impactFx')||el.classList.contains('landing'))continue
+    log.attacks.push([Number(el.dataset.slot),performance.now(),JSON.parse(localStorage['court.duel.1']).fight.turn])
+   }
+  }).observe(get('#shell'),{childList:true})
+  const left=get('.panCount.far'),right=get('.panCount.near')
+  let last='敌 0我 0'
+  function record(){
+   const score=left.textContent+right.textContent
+   if(score!==last){
+    log.drops.push([score,get('.balanceCaption img')?.alt,performance.now()])
+    last=score
+   }
+   if(get('.balanceCaption').style.opacity==='1')
+    log.heights.push(parseFloat(left.style.top)-parseFloat(right.style.top))
+   if(get('#hud').inert)requestAnimationFrame(record)
+  }
+  get('[data-do=pass]').click()
+  requestAnimationFrame(record)
+ })
+ if(shots){
+  await page.waitForSelector('.impactFx[data-slot="1"]',{state:'attached'})
+  await page.screenshot({path:shots+'/contact.jpg',quality:95})
+  await page.waitForSelector('.settling .balanceCaption img[alt="雷"]')
+  await page.screenshot({path:shots+'/drop.jpg',quality:95})
+  await page.waitForSelector('.settling .balanceCaption img[alt="冰"]')
+  await page.screenshot({path:shots+'/counter.jpg',quality:95})
+ }
+ await page.waitForFunction(()=>!document.querySelector('#hud').inert,null,{timeout:22000})
+ const {attacks,drops,heights}=await page.evaluate(()=>window.timeline)
+ assert.deepEqual(attacks.map(a=>a[0]),[0,1,3,5,6])
+ assert(attacks.every(([,t,turn],i)=>turn===1&&(!i||t-attacks[i-1][1]>300)))
+ assert.deepEqual(drops.map(a=>a.slice(0,2)),[
+  ['敌 1我 0','火'],['敌 2我 0','雷'],['敌 3我 0','雷'],['敌 4我 0','雷'],['敌 4我 1','冰'],['敌 4我 2','冰']
+ ])
+ assert(drops.every(([,tag,t],i)=>t-(i?drops[i-1][2]:attacks.at(-1)[1])>240))
+ const peak=Math.max(...heights)
+ assert(peak>10&&heights.at(-1)<peak-3&&heights.at(-1)>4)
+ assert(new Set(heights.map(n=>n.toFixed(1))).size>12)
+ console.log('PASS individual attacks and crystal landings, delayed save and gradual tilt')
  const g=start({...fresh(89),stage:8,wins:8})
  const b=g.fight
  for(const tag of ['火','雷','岩','草','水','风','无','冰','雷','无']){if(b.pans[1].length<5)hurt(b,1,1,tag);hurt(b,0,1,tag)}

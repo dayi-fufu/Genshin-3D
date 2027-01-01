@@ -112,7 +112,7 @@ export function copyField(b){
  return {...(b.pans?{pans:b.pans}:{}),ours:b.ours.map(copy),theirs:b.theirs.map(copy),summons:b.summons?.map(copy),reactions:[],log:null}
 }
 // Capture existing statuses before resolving player-first volleys.
-export function combat(b){
+export function combat(b,strikes){
  const snapshot=new Map()
  for(const card of [...b.ours,...b.theirs])if(card){
   snapshot.set(card,{aura:card.aura,power:card.frozen?0:powerOf(card)})
@@ -142,6 +142,9 @@ export function combat(b){
     defenders.forEach(card=>{if(card&&!card.seed)card.seed=2})
     logEffect(b,'蕴种印 · 传至全部敌军')
    }
+   // Only the live preview requests per-card effects. Record splash kills
+   // on the strike that caused them, not on the next attack in that lane.
+   const before=strikes&&defenders.map(card=>card?.hp||0)
    const excess=target?inflict(b,side,i,n,c,snapshot):0
    const out=!target?n:c.skill==='贯穿'?excess:0
    const dealt=hurt(b,side,out,element(c))
@@ -150,6 +153,15 @@ export function combat(b){
    lane[side?'lost':'out']=dealt
    lane[side?'enemyTag':'allyTag']=element(c)
    lane[side?'enemyDirect':'allyDirect']=!target
+   if(strikes){
+    const tag=element(c)
+    const hits=before.flatMap((v,j)=>{
+     const hp=defenders[j]?.hp||0
+     return v>hp?[{i:j,n:v-hp,hp,broken:!hp,tag}]:[]
+    })
+    if(!target)hits.push({i,n:dealt||n,tag,direct:true,blocked:!dealt})
+    if(hits.length)strikes.push({side,i,tag,hits})
+   }
   })
  }
  volley(0)
@@ -159,5 +171,6 @@ export function combat(b){
  if(b.pans)stages.push(b.pans)
  lanes.forEach((lane,i)=>{lane.fell=!b.ours[i]})
  const echoes=afterClash(b,(i,n,c)=>inflict(b,0,i,n,c,null,3))
+ if(b.pans)stages.push(b.pans)
  return {...changes(b,hp,enemy,pans),stages,lanes,echoes,fallen:allies-b.ours.filter(Boolean).length}
 }

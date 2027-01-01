@@ -6,7 +6,7 @@ import {divine} from './divine.mjs'
 import {element} from './elements.mjs'
 import {toggleScreen,screenEvents,screenKey} from '../controls.js'
 import {face,initArt,prepareGlyphs} from './paint.js'
-import {fresh,start,play,move,pass,stats,legal,claim,advance,swap,discover,rewind,purge,restoreQueue,GOD_SLOT,cardAt,trackDamage} from './rules.mjs'
+import {fresh,start,play,move,pass,forecast,stats,legal,claim,advance,swap,discover,rewind,purge,restoreQueue,GOD_SLOT,cardAt,trackDamage} from './rules.mjs'
 import {initial,melody,turn} from './locks.mjs'
 import {hud,roomHud,panel,inspect,drawFaces,button,icon} from './ui.js'
 import {illustration,atlasKeys,rivalPortrait} from './illustration.js'
@@ -203,26 +203,22 @@ async function endTurn(){
  busy=true;resetPick();hideTip()
  dom.inert=true
  const queued=g.fight.queue.slice()
- const {lanes,echoes,stages,upkeepHits=[]}=perform('pass')
+ // Play the same isolated simulation used by the tooltip. The live board,
+ // journal and save stay untouched until all combatants have returned.
+ const strikes=[],{echoes,reactions}=forecast(g,strikes)
+ scene.lock()
+ for(const strike of strikes)await scene.strike(strike,reactions)
+ if(echoes.length){
+  const attacks=echoes.filter(e=>!e.heal&&!e.swap).map(e=>({...e,tag:element(e)}))
+  if(attacks.length)scene.hits(attacks)
+  for(const e of echoes)if(e.heal)scene.hits([e],1)
+  scene.react(reactions,3)
+  if(!g.reduced)await sleep(320)
+ }
+ const {stages,upkeepHits=[]}=perform('pass')
  save()
  if(g.fight.nail)bridge.progress()
- for(const side of [0,1]){
-  if(!lanes.some(l=>side?l.y:l.x))continue
-  scene.strike(side?0:1,lanes)
-  if(!g.reduced)await sleep(165)
-  scene.impact(lanes,side)
-  if(stages.length)scene.weigh(stages[side])
-  scene.react(g.fight.reactions,side+1)
-  if(!g.reduced)await sleep(216)
- }
- if(echoes.length){
-  const strikes=echoes.filter(e=>!e.heal&&!e.swap).map(e=>({...e,tag:element(e)}))
-  if(strikes.length)scene.hits(strikes)
-  for(const e of echoes)if(e.heal)scene.hits([e],1)
-  scene.react(g.fight.reactions,3)
-  if(!g.reduced)await sleep(275)
- }
- if(g.fight.pans)scene.weigh(g.fight.pans)
+ if(stages.length)await scene.settle(stages)
  scene.release()
  if(g.phase==='play'){
   busy=false;render()
@@ -239,6 +235,7 @@ async function endTurn(){
  }
  scene.react(g.fight.reactions)
  if(g.phase!=='play'){
+  if(g.fight.pans)scene.weigh(g.fight.pans)
   await sleep(g.reduced?260:670)
   busy=false;render()
  }

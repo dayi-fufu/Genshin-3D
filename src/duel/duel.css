@@ -214,3 +214,12 @@ h2 small{margin-left:.42em;letter-spacing:.07em;font-size:1.71cqh;color:#d8bc89}
 .panDetail div,.legend{display:flex;gap:1.4cqh;flex-wrap:wrap}
 .legend{justify-content:center;font-size:1.95cqh;margin:2.6cqh auto}
 .legend i,.panDetail i{display:inline-block;vertical-align:middle;width:1.55cqh;height:1.55cqh;transform:rotate(45deg);background:conic-gradient(from 45deg,#fff8,transparent 24%,#0006 25% 50%,transparent 50% 75%,#fff6 75%),var(--gem);box-shadow:0 0 .7em color-mix(in srgb,var(--gem) 40%,transparent);margin:.27em}
+.impact.pending{font:700 3.8cqh var(--serif);letter-spacing:.1em;white-space:nowrap;text-shadow:0 .12em .16em #060e1b,0 0 .4em #100c06}
+#hud{transition:opacity .25s}
+.settling #hud{opacity:0}
+.settling :is(.impact,.impactFx,#messages){opacity:0;visibility:hidden}
+.settling .panCount{font-size:2.45cqh;pointer-events:none}
+.balanceCaption{position:absolute;bottom:5.4%;left:50%;transform:translateX(-50%);font:700 3cqh var(--serif);color:#ffe9b9;white-space:nowrap;letter-spacing:.09em;text-shadow:0 .13em .2em #030916}
+.balanceCaption span{margin-right:1.15em;padding-right:1.1em;border-right:var(--line)}
+.balanceCaption .emblem{margin-right:.32em}
+.balanceCaption:before,.balanceCaption:after{content:"✦";margin:0 1.2em;color:#e5b973;font-size:.7em}

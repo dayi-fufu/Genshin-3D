@@ -1,119 +1,188 @@
 import * as T from 'three'
-import {group,mesh,cyl,ring,rod,diamond,star,line,bake,glow,mat,shadow,pi,cos,sin} from '../model.js'
-import {facets,limit} from './scale.mjs'
+import {add,group,mesh,ring,glow,canvasMap,pi,cos,sin} from '../model.js'
+import {facets,limit,lead,drops} from './scale.mjs'
+import {elementIcon} from './element-art.mjs'
+import {forge,pivot,span,hook,chain} from './balance-model.js'
 
-const gold=0xf2be65,bronze=0x95521e,black=0x172433,ivory=0xffe199
-const flatRing=(g,r,h,w,m)=>{const o=ring(g,m,0,h,0,r,w);o.rotation.x=pi/2;return o}
-const stone=new T.OctahedronGeometry(1)
+// A narrow girdle breaks up the highlights between the two pointed ends.
+const stone=new T.LatheGeometry([
+ new T.Vector2(0,-1),new T.Vector2(.97,-.12),new T.Vector2(1,.05),new T.Vector2(.72,.46),new T.Vector2(0,1)
+],6)
+const seats=[[0,.18,0],[-.38,.14,0],[.38,.14,0],[-.19,-.23,.048],[.19,-.23,.048],
+ [-.19,.17,.29],[.19,.17,.29],[0,-.19,.337],[0,.16,.58]]
+function seat(gem,i,count){
+ const [x,z,h]=seats[i%9],tier=Math.floor(i/9)
+ const squeeze=Math.min(1,1.12/(.8+Math.floor((count-1)/9)*.85))
+ gem.scale.set(.18,.225*squeeze,.18)
+ gem.position.set(x,(.224+h+tier*.85)*squeeze,z)
+ gem.rotation.set(.09*cos(i),i*.73,-x*.64)
+}
 const colors=Object.fromEntries(Object.entries(facets).map(([tag,color])=>[tag,
- new T.MeshPhongMaterial({color,emissive:new T.Color(color).multiplyScalar(.34),flatShading:true,shininess:48,specular:0xffffff})]))
+ new T.MeshPhongMaterial({color,emissive:new T.Color(color).multiplyScalar(.22),flatShading:true,shininess:16,specular:0xeefaff})]))
+const smooth=u=>u*u*(3-2*u)
+const clamp=T.MathUtils.clamp
 
-// Both pans hang vertically while their suspension points follow the beam.
-// The far garnet pan belongs to the opponent, the near turquoise one to us.
-export function balance(desk,canvas){
- const base=group(desk),stand=group(base),axis=group(base,0,2.03,0)
- base.rotation.y=-.34
- const goldLight=mat(0xffdf85,true)
- shadow(base,0,.015,.08,2.8)
- for(const [r,y,h,c] of [[.54,.07,.1,bronze],[.53,.134,.05,gold],[.46,.21,.11,black],[.4,.28,.04,gold],[.29,.33,.09,bronze],[.21,.42,.09,gold],[.11,1.19,1.48,black]]){
-  cyl(stand,c,0,y,0,r,h,r+.025,12)
- }
- for(const y of [.52,.62,1.49,1.62,1.82])flatRing(stand,.14,y,.034,gold)
- for(let k=0;k<6;k++){
-  const a=k*pi/3
-  rod(stand,gold,[.2*cos(a),.4,.2*sin(a)],[.1*cos(a),1.8,.1*sin(a)],.023)
- }
- const crown=group(stand,0,2.03,0)
- crown.rotation.y=.22;crown.rotation.x=-.73
- ring(crown,gold,0,0,.045,.294,.034)
- ring(crown,bronze,0,0,.035,.245,.013)
- star(crown,goldLight,0,0,.105,.262,.33,4,.025)
- diamond(crown,0x55bde3,0,0,.155,.095,.135,.088)
- for(const d of [-1,1]){
-  const tip=1.28*d
-  line(axis,gold,[[0,0,0],[0,.018,.46*d],[0,-.04,.93*d],[0,.055,tip]],.053)
-  line(axis,bronze,[[0,.035,.08*d],[0,.185,.49*d],[0,.078,.91*d],[0,.055,tip]],.032)
-  for(const z of [.45,.93,1.28])diamond(axis,gold,0,.053,z*d,.078,.119,.078)
- }
- bake(stand);bake(axis)
- const pans=[0,1].map(side=>{
-  const g=group(base),rig=group(g),accent=side?0x4adbc8:0xff755c
-  cyl(rig,bronze,0,-.061,0,.61,.13,.38)
-  cyl(rig,black,0,.009,0,.595,.028)
-  flatRing(rig,.6,.035,.04,gold)
-  flatRing(rig,.51,.032,.016,mat(accent,true))
-  flatRing(rig,.39,-.128,.024,gold)
-  star(rig,bronze,0,.028,0,.365,.35,8,.005).rotation.x=-pi/2
-  diamond(rig,accent,0,-.185,0,.075,.115,.075)
-  for(let k=0;k<3;k++){
-   const a=k*2*pi/3-.56,x=.59*cos(a),z=.59*sin(a)
-   rod(rig,gold,[0,1.16,0],[x,.05,z],.013)
-   for(let j=0;j<=6;j++)diamond(rig,j%2?bronze:ivory,x*j/6,1.16-j*.185,z*j/6,.023,.033,.023)
-  }
-  bake(rig)
-  const gleam=glow(g,accent,0,.1,0,1.55,.12)
-  const label=document.createElement('button')
-  label.className='panCount '+(side?'near':'far')
-  label.dataset.do='balance'
-  label.hidden=true
-  canvas.parentElement.insertBefore(label,canvas.parentElement.querySelector('#hud'))
-  return {g,side,label,gleam,gems:[],flash:0}
+// A dedicated projection keeps the hanging chains vertical even on the
+// overhead board. The very same model moves forward for the tally.
+export function balance(canvas){
+ const shell=canvas.parentElement,scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,.5,-.5,.1,15)
+ camera.position.z=8
+ scene.add(new T.HemisphereLight(0xfffaff,0xb3c9ef,1.53))
+ add(scene,new T.DirectionalLight(0xfff1d2,2.32),-4,7,4)
+ add(scene,new T.DirectionalLight(0xa4dfff,1.28),5,3,-4)
+ const base=group(scene),{axis,trays}=forge(base)
+ base.rotation.x=.215
+ const backdrop=canvasMap(512,512,c=>{
+  const gradient=c.createRadialGradient(256,211,5,256,216,310)
+  gradient.addColorStop(0,'#244772');gradient.addColorStop(.5,'#0d233c');gradient.addColorStop(1,'#030814')
+  c.fillStyle=gradient;c.fillRect(0,0,512,512)
  })
- let tilt=0,goal=0,speed=0,last=0,history
+ const veil=mesh(scene,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:backdrop,transparent:true,depthWrite:false}),0,0,-2)
+ veil.renderOrder=-2
+ const halo=group(base,0,pivot,-.48)
+ halo.rotation.z=.31
+ const orbit=ring(halo,new T.MeshBasicMaterial({color:0xffdd96,transparent:true}),0,0,0,1.99,.006,120)
+ orbit.scale.y=.24
+ for(const [x,y] of [[1.6,.28],[-1.96,-.09]])glow(halo,0xffce78,x,y,0,.24,.94)
+ function overlay(tag,name){
+  const node=document.createElement(tag)
+  node.className=name;node.hidden=true
+  shell.insertBefore(node,shell.querySelector('#hud'))
+  return node
+ }
+ const caption=overlay('div','balanceCaption')
+ const pans=trays.map((tray,side)=>{
+  const label=overlay('button','panCount '+(side?'near':'far'))
+  label.dataset.do='balance'
+  const gleam=glow(tray,0xffffff,0,.18,-.12,1.65,0)
+  return {tray,side,label,gleam,gems:[],flash:-1000}
+ })
+ const comet=glow(base,0xffffff,0,0,0,1,.9)
+ comet.visible=false
+ let tilt=0,goal=0,speed=0,last=0,history,focus=0,aspect=1
  const point=new T.Vector3()
- function set(piles,instant=false){
-  base.visible=!!piles
-  if(!piles){history=null;return}
-  instant||=!history
-  const now=performance.now()
-  goal=T.MathUtils.clamp((piles[1].length-piles[0].length)/limit,-1,1)*.398
-  if(instant){tilt=goal;speed=0}
+ function measure(){
+  const diff=pans[0].gems.length-pans[1].gems.length
+  goal=clamp(diff/limit,-1,1)*.43
   for(const p of pans){
-   const row=piles[p.side],old=p.gems.length
-   p.label.textContent=(p.side?'我 ':'敌 ')+row.length
-   if(old!==row.length&&!instant)p.flash=now
-   while(p.gems.length>row.length)p.g.remove(p.gems.pop())
+   p.label.textContent=(p.side?'我 ':'敌 ')+p.gems.length
+   p.gems.forEach((gem,i)=>seat(gem,i,p.gems.length))
+  }
+  return lead(diff)
+ }
+ function set(piles,instant=false){
+  if(!piles){history=null;hide();return}
+  if(history===piles&&!instant)return
+  instant||=!history
+  for(const p of pans){
+   const row=piles[p.side]
+   while(p.gems.length>row.length)p.tray.remove(p.gems.pop())
    row.forEach((tag,i)=>{
-    const level=Math.floor(i/10),j=i%10,a=j*2.39996+level*1.04,r=.145*Math.sqrt(j)
-    const gem=p.gems[i]??=mesh(p.g,stone,colors[tag],r*cos(a),0,r*sin(a))
-    gem.material=colors[tag]
-    gem.scale.set(.126,.189,.129)
-    gem.userData.y=.155+level*.186
-    if(instant||i>=old||history?.[p.side]?.[i]!==tag)gem.userData.start=instant?now-900:now+(i-old)*48
+    const gem=p.gems[i]??=mesh(p.tray,stone,colors[tag])
+    gem.material=colors[tag];gem.visible=true
+    if(!instant&&history[p.side][i]!==tag)gem.userData.fall=performance.now()+Math.max(0,i-history[p.side].length)*75
+    else delete gem.userData.fall
    })
   }
-  history=piles
+  history=piles;measure()
+  if(instant){tilt=goal;speed=0}
  }
- function animate(t,camera,visible,reduced){
-  const dt=Math.max(0,Math.min(.04,(t-last)*.001));last=t
-  for(const p of pans)p.label.hidden=!visible||!base.visible
-  if(!visible||!base.visible)return
-  speed+=((goal-tilt)*119-speed*15)*dt
-  tilt=reduced?goal:tilt+speed*dt
-  axis.rotation.x=tilt
-  for(const p of pans){
-   const z=(p.side?1:-1)*1.28
-   p.g.position.set(0,.92-z*sin(tilt),z*cos(tilt))
-   p.g.rotation.x=reduced?0:speed*.03
-   p.gleam.material.opacity=.12+(reduced?0:Math.max(0,1-(t-p.flash)/515)*.51)
-   p.gems.forEach((o,i)=>{
-    const u=reduced?1:Math.min(1,(t-o.userData.start)/340)
-    o.visible=u>=0
-    const rise=u<.76?1.2*(1-(u/.76)**2):.081*sin((u-.76)/.24*pi)
-    o.position.y=o.userData.y+rise
-    o.rotation.set(.34*cos(i),i+3*u,.42*sin(i))
+ function flash(p,tag){
+  p.flash=performance.now()
+  p.gleam.material.color.set(facets[tag])
+  p.label.animate([{filter:'brightness(2.3)',scale:1.18},{filter:'none',scale:1}],{duration:290})
+ }
+ async function settle(stages,reduced,tween,chime){
+  if(reduced||!history)return set(stages.at(-1),true)
+  const steps=drops(history,stages)
+  if(!steps.length)return
+  for(const p of pans)for(const gem of p.gems){delete gem.userData.fall;gem.visible=true}
+  shell.classList.add('settling')
+  caption.textContent=measure()
+  await tween(335,u=>{focus=smooth(u)})
+  for(const {side,tag,remove} of steps){
+   const p=pans[side]
+   if(remove){
+    for(const gem of p.gems.splice(-remove))p.tray.remove(gem)
+    caption.textContent=measure()
+    continue
+   }
+   const gem=mesh(p.tray,stone,colors[tag]),height=1.27
+   const j=p.gems.length
+   seat(gem,j,j+1)
+   const {x,y,z}=gem.position
+   let landed=false
+   caption.innerHTML='<span style="color:'+facets[tag]+'">'+(tag==='无'?'◇':elementIcon(tag))+(side?'我方':'敌方')+' +1</span><b></b>'
+   caption.querySelector('b').textContent=lead(pans[0].gems.length-pans[1].gems.length)
+   comet.material.color.set(facets[tag])
+   await tween(steps.length>8?345:415,u=>{
+    if(u<.73){
+     const k=u/.73
+     gem.position.set(x*k,y+height*(1-k*k),z*k+.36*(1-k))
+     gem.scale.set(.235,.33,.235).multiplyScalar(.55+.65*sin(pi*k)+.18*k)
+     gem.rotation.set(.09*cos(j)*k,j*.73+pi*(k-1),.34*sin(pi*k)-x*.64*k)
+     comet.position.copy(gem.position).add(p.tray.position)
+     comet.position.y+=.14;comet.visible=true
+    }else{
+     if(!landed){
+      landed=true;comet.visible=false
+      p.gems.push(gem)
+      caption.querySelector('b').textContent=measure()
+      flash(p,tag);chime(side)
+      speed+=side?-.22:.22
+     }
+     gem.position.y=y+.094*sin(pi*(u-.73)/.27)
+    }
    })
-   if(p.side)point.set(.66,.045,.04)
-   else point.set(0,-.08,.59)
-   p.g.localToWorld(point).project(camera)
+  }
+  history=stages.at(-1)
+  caption.textContent=measure()
+  await tween(390,()=>{})
+  await tween(295,u=>{focus=1-smooth(u)})
+  shell.classList.remove('settling')
+ }
+ function draw(renderer,t,visible,reduced){
+  if(!visible||!history){hide();return}
+  const dt=clamp((t-last)*.001,0,.05);last=t
+  const w=Math.min(.39,aspect*(aspect<1.5 ? .17 : .195))
+  base.scale.setScalar((w+(.958-w)*focus)/5.24)
+  base.position.set((.108-.5)*aspect*(1-focus),.06-.039*focus-2.05*base.scale.x,0)
+  veil.visible=focus>0;veil.material.opacity=focus*.925
+  halo.visible=focus>0;orbit.material.opacity=focus*.63
+  caption.hidden=focus===0
+  caption.style.opacity=focus
+  speed+=((goal-tilt)*126-speed*14)*dt
+  tilt=reduced?goal:tilt+speed*dt
+  axis.rotation.z=tilt
+  for(const p of pans){
+   const x=(p.side?1:-1)*span
+   // The full hook offset rotates with the beam. The chain always hangs down.
+   p.tray.position.set(x*cos(tilt)-hook*sin(tilt),pivot+x*sin(tilt)+hook*cos(tilt)-chain,0)
+   p.gleam.material.opacity=reduced?0:Math.max(0,1-(t-p.flash)/425)*.79
+   // Spell and upkeep damage can arrive outside the locked clash timeline.
+   for(const [i,gem] of p.gems.entries())if(gem.userData.fall!=null){
+    const u=clamp((t-gem.userData.fall)/310,0,1)
+    seat(gem,i,p.gems.length)
+    gem.visible=u>0;gem.position.y+=1.1*(1-u*u)
+    if(u===1){delete gem.userData.fall;flash(p,history[p.side][i])}
+   }
+   point.set(0,-.67,0)
+   p.tray.localToWorld(point).project(camera)
+   p.label.hidden=false
    p.label.style.left=(50+point.x*50)+'%'
    p.label.style.top=(50-point.y*50)+'%'
   }
+  renderer.autoClear=false;renderer.clearDepth()
+  renderer.render(scene,camera)
+  renderer.autoClear=true
  }
- function resize(aspect){
-  const half=4.51*Math.max(aspect,1.43)
-  base.position.set(-(.5*half+1.61),0,.43)
-  base.scale.setScalar(Math.min(1,Math.max(.742,(half-4.1)*.295)))
+ function resize(ratio){
+  aspect=ratio;camera.left=-ratio/2;camera.right=ratio/2
+  camera.updateProjectionMatrix();veil.scale.x=ratio
  }
- return {set,animate,resize,pick(ray){return base.visible&&ray.intersectObject(base,true).length>0},hide(){for(const p of pans)p.label.hidden=true}}
+ function hide(){caption.hidden=true;for(const p of pans)p.label.hidden=true}
+ function pick(u,v){
+  return !!history&&Math.abs((u-.108)*aspect)<2.62*base.scale.x&&Math.abs(v-.44)<2.24*base.scale.y
+ }
+ return {set,settle,draw,resize,pick,hide}
 }

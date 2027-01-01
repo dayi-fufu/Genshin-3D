@@ -374,9 +374,9 @@ export function move(g,a,z){
  note(b,(other?'换位':'移动')+' · '+(a+1)+'路 '+(other?'↔':'→')+' '+(z+1)+'路 · '+(b.wind?'风域免费':'星辉 −1'))
  return true
 }
-export function forecast(g){
+export function forecast(g,strikes){
  const sim={...g.fight,...copyField(g.fight)}
- return {...settle(sim,g.stage),reactions:sim.reactions}
+ return {...settle(sim,g.stage,strikes),reactions:sim.reactions}
 }
 export const burn=rot=>Math.max(0,(rot||0)-2)
 export const judgment=(b,give)=>Math.max(0,Math.floor(b.turn/2)-Math.floor((b.target-b.enemy+give)/4))
@@ -391,8 +391,8 @@ export function purge(g){
 }
 // The preview and live resolution must consume the same summons, shields
 // and one-shot effects, including damage outside of direct combat.
-function settle(b,stage){
- const hp=b.hp,enemy=b.enemy,pans=b.pans,result=combat(b)
+function settle(b,stage,strikes){
+ const hp=b.hp,enemy=b.enemy,pans=b.pans,result=combat(b,strikes)
  if(decided(b)||!b.nail&&b.enemy<=0){
   logEffect(b,b.pans?'天平倾覆 · '+(b.hp<=0?'我方':'敌方')+'落败':'击破 · 敌方 −'+result.give)
   return result
@@ -405,6 +405,7 @@ function settle(b,stage){
   result.blow=judgment(b,0)
   hurt(b,1,result.blow)
  }
+ if(b.pans)result.stages.push(b.pans)
  Object.assign(result,changes(b,hp,enemy,pans))
  expireFields(b)
  return result

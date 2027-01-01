@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {add,group,mesh,box,cyl,ring,sphere,shadow,glow,mat,star,bake,pi,sin,cos,motes} from '../model.js'
-import {clashSound} from '../sound.js'
+import {clashSound,ding} from '../sound.js'
 import {ink as elementInk} from './elements.mjs'
 import {face,inlay} from './paint.js'
 import {balance} from './balance.js'
@@ -25,7 +25,7 @@ export function table(canvas,images,press){
  }
  const surface=print(desk,images.table,0,0,-1.1,18.45,13.6)
  box(desk,wood,0,-.34,-1,32,.6,14)
- const scales=balance(desk,canvas)
+ const scales=balance(canvas)
  const rails=group(desk)
  // A stepped walnut frame surrounds the lowered playing field.
  for(const d of [-1,1]){
@@ -112,7 +112,25 @@ export function table(canvas,images,press){
   slots.push({well,card,shade,pic,x,z,s,i,scale,stretch})
  }
  const dust=motes(desk,98,8,2.1,5,0xffda84)
- let vault,view=-2,g,travel,hitAt=-5000,locked=false,attacking=-1,strikes=[]
+ // A single timeline drives the visible card and the settlement close-up.
+ // Limit big frame jumps so a slow device cannot skip contact or a landing.
+ let vault,view=-2,g,travel,locked=false,advance,attacker,drive=0,lift=0
+ function tween(duration,frame){
+  return new Promise(resolve=>{
+   let elapsed=0,prev=performance.now()
+   advance=t=>{
+    elapsed+=Math.max(0,Math.min(80,t-prev));prev=t
+    frame(Math.min(elapsed/duration,1))
+    if(elapsed>=duration){advance=null;resolve()}
+   }
+  })
+ }
+ const wake=group(desk)
+ for(const d of [-1,1]){
+  const light=glow(wake,0xffffff,d*.61,0,0,1,.8)
+  light.scale.set(.58,2.9,1)
+ }
+ const pulse=glow(wake,0xffce73,0,0,0,3.15,.58)
  const look=new T.Vector3(),endEye=new T.Vector3(),endLook=new T.Vector3()
  let ratio=1.77
  function destination(){
@@ -185,7 +203,7 @@ export function table(canvas,images,press){
   if(view!==-2)return vault.pick(ray.ray,view)
   const p=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-.06),new T.Vector3())
   if(!p)return -1
-  if(p.x< -4&&scales.pick(ray))return 13
+  if(scales.pick(u,v))return 13
   if(Math.abs(p.x-5.87*sides.scale.x)<.88&&Math.abs(p.z-.95)<1.16)return 8
   const slot=slots.findIndex(o=>Math.abs(o.x-p.x)<.96&&Math.abs(o.z-p.z)<1.29*o.scale*o.stretch)
   return slot>=8?slot+1:slot
@@ -197,6 +215,7 @@ export function table(canvas,images,press){
   if(!g||paused||document.hidden)return
   if(!travel&&!locked&&t-last<(g.reduced?70:28))return
   last=t
+  advance?.(t)
   if(travel){
    const f=g.reduced?1:Math.min(1,Math.max(0,(t-travel.start)/740)),k=f*f*(3-2*f)
    camera.position.lerpVectors(travel.eye,endEye,k);look.lerpVectors(travel.look,endLook,k)
@@ -211,24 +230,30 @@ export function table(canvas,images,press){
    const wave=sin(time*9+i*12)*.08+cos(time*16+i)*.053
    aura.material.opacity=.69+wave;wick.rotation.z=wave;wick.scale.y=1+wave
   })
-  for(const {card,x,z,s,i,arrival,offset,hit=0} of slots)if(card.visible){
+  wake.visible=!!attacker&&lift>0
+  for(const slot of slots)if(slot.card.visible){
+   const {card,shade,x,z,s,arrival,offset,hit=-1000}=slot
    const u=g.reduced?1:Math.min(1,Math.max(0,(t-arrival)/310))
    const slide=offset?0:(1-u)**2
    const arc=offset?sin(pi*u):0
+   const moving=slot===attacker,dir=s?1:-1
+   const recoil=g.reduced||moving?0:Math.max(0,1-Math.max(0,t-hit)/255)**2
+   const rush=moving?drive:0,height=moving?lift:0
    card.position.x=x+offset*(1-u*u*(3-2*u))
-   const dt=t-hitAt
-   // Wind up, lunge, hold contact briefly, then recover.
-   const strike=s!==attacking||g.reduced||!strikes[i]?.[s?'x':'y']?0:
-    dt<72?-.17*sin(pi*Math.max(0,dt)/72):dt<158?((dt-72)/86)**2:
-    dt<224?1:Math.max(0,1-(dt-224)/154)**2
-   const recoil=g.reduced?0:Math.max(0,1-(t-hit)/208)
-   card.position.z=z+(s?1:-1)*(slide*1.12-strike*1.87+recoil*.44)
-   card.position.y=.045+slide*.62+Math.max(0,strike)*.70+arc*(offset>0 ? .24 : .56)+recoil*.18
-   card.rotation.x=(s?1:-1)*(slide*.28-strike*.34+recoil*.22)
-   card.rotation.z=recoil*sin((t-hit)*.067)*.08
+   card.position.z=z+dir*(slide*1.12-rush+recoil*.66)
+   card.position.y=.045+slide*.62+height+arc*(offset>0?.24:.56)+recoil*.23
+   card.rotation.x=dir*(slide*.28+height*.31-rush*.104+recoil*.34)
+   card.rotation.z=recoil*sin((t-hit)*.067)*.12+height*.09*dir
+   shade.position.z=card.position.z+.12+height*.33
+   shade.material.opacity=.94-height*.4
+   if(moving){
+    wake.position.set(x,.08,card.position.z+dir*.48)
+    pulse.material.opacity=height*.85
+    for(const light of wake.children)light.material.color.set(attacker.tint)
+   }
   }
-  scales.animate(t,camera,!travel&&view===-2,g.reduced)
   renderer.render(scene,camera)
+  scales.draw(renderer,t,!travel&&view===-2,g.reduced)
  })
  function float(slot,text,cls,color){
   const pt=new T.Vector3(slot.x,.25,slot.z).project(camera)
@@ -241,8 +266,8 @@ export function table(canvas,images,press){
   canvas.parentElement.append(pulse)
   setTimeout(()=>pulse.remove(),cls==='reaction'?1250:g.reduced?510:720)
  }
- function react(events=[],step=0){
-  for(const {side,i,tag,text,step:phase} of events)if(phase===step)
+ function react(events=[],step=0,lane){
+  for(const {side,i,tag,text,step:phase} of events)if(phase===step&&(lane==null||i===lane))
    float(slots[side*4+i],text,'reaction',elementInk[tag])
  }
  function land(i,side,tag){
@@ -254,6 +279,7 @@ export function table(canvas,images,press){
   const fx=document.createElement('div')
   fx.className='impactFx'+(landing?' landing':broken?' shatter':direct?' direct':'')+(g.reduced?' quick':'')
   fx.style.cssText='left:'+(.5+.5*pt.x)*100+'%;top:'+(.5-.5*pt.y)*100+'%;color:'+color
+  fx.dataset.slot=slot.s*4+slot.i
   canvas.parentElement.append(fx)
   function piece(cls,a,z,ms){
    const node=document.createElement('i');node.className=cls;fx.append(node)
@@ -295,7 +321,12 @@ export function table(canvas,images,press){
    if(h.n>max){max=h.n;tag=h.tag}
    broken||=h.broken;direct||=h.direct
    burst(slot,color,h.broken,h.direct)
-   if(!h.place)float(slot,h.heal?'+1':h.blocked?'护盾':'−'+h.n,side?'red':'',h.heal?'#85ffe3':color)
+   if(h.hp&&slot.unit&&!g.reduced){
+    const cv=face({...slot.unit,hp:h.hp},true,slot.unit.arrived===g.fight.turn)
+    slot.pic.material.map.dispose();slot.pic.material.map=texture(cv)
+   }
+   const pending=h.direct&&g.fight.pans
+   if(!h.place)float(slot,h.heal?'+1':h.blocked?'护盾':pending?'直击':'−'+h.n,pending?'pending':side?'red':'',h.heal?'#85ffe3':color)
   }
   if(!max&&kind!=='divine')return
   if(direct&&!g.reduced){
@@ -305,18 +336,38 @@ export function table(canvas,images,press){
   punch(kind==='divine'?6:max)
   if(!g.muted)clashSound(direct?'direct':kind,max,tag,broken)
  }
- function impact(lanes,side){
-  hits(lanes.map((lane,i)=>({
-   i,n:side?(lane.enemyDirect&&lane.lost>0?lane.lost:lane.y):(lane.allyDirect&&lane.out>0?lane.out:lane.x),tag:side?lane.enemyTag:lane.allyTag,
-   broken:(side?lane.fell:lane.defeated)&&!!slots[side*4+i].unit&&!lane[side?'enemyDirect':'allyDirect'],
-   direct:lane[side?'enemyDirect':'allyDirect'],
-   blocked:side?lane.enemyDirect&&!lane.lost:lane.allyDirect&&!lane.out
-  })),side,g.fight.reactions.some(r=>r.step===side+1)?'reaction':'impact')
+ function strike({side,i,tag,hits:list},events){
+  const contact=()=>{
+   hits(list,side,events.some(r=>r.step===side+1&&r.i===i)?'reaction':'impact')
+   react(events,side+1,i)
+  }
+  if(g.reduced){contact();return}
+  if(!g.muted)clashSound('swing')
+  attacker=slots[(1-side)*4+i]
+  attacker.tint=elementInk[tag]||'#ffe095'
+  const reach=list.some(h=>h.direct)?3.21:2.07
+  let hit=false
+  return tween(495,u=>{
+   // Pull back, accelerate through the lane, stop on contact, then spring home.
+   if(u<.22){
+    const k=sin(pi*.5*u/.22)
+    drive=-.37*k;lift=.48*k
+   }else if(u<.48){
+    const k=(u-.22)/.26
+    drive=-.37+(reach+.37)*k*k;lift=.48+.32*sin(k*pi)-.16*k
+   }else{
+    const k=Math.max(0,(u-.60)/.4)
+    drive=reach*(1-k)**2;lift=.32*(1-k)+.4*sin(k*pi)
+    if(!hit){hit=true;contact()}
+   }
+   if(u===1)attacker=null
+  })
  }
- function strike(side,lanes){
-  if(!g.muted&&!g.reduced)clashSound('swing')
-  attacking=side;strikes=lanes;hitAt=performance.now();locked=true
+ return {
+  update,hits,land,react,strike,locate,
+  weigh(pans){scales.set(pans,g.reduced)},
+  settle(stages){return scales.settle(stages,g.reduced,tween,side=>{if(!g.muted)ding(side?690:870,.21,.091)})},
+  pause(value){paused=value;if(paused)scales.hide();else resize()},
+  lock(){locked=true},release(){locked=false}
  }
- return {update,impact,hits,land,react,weigh(pans){scales.set(pans,g.reduced)},pause(value){paused=value;if(paused)scales.hide();else resize()},strike,release(){locked=false;attacking=-1},locate}
-
 }
