@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {add,group,mesh,ring,glow,canvasMap,pi,cos,sin} from '../model.js'
+import {group,mesh,ring,glow,shadow,pi,cos,sin} from '../model.js'
 import {facets,limit,lead,drops} from './scale.mjs'
 import {elementIcon} from './element-art.mjs'
 import {forge,pivot,span,hook,chain} from './balance-model.js'
@@ -22,26 +22,16 @@ const colors=Object.fromEntries(Object.entries(facets).map(([tag,color])=>[tag,
 const smooth=u=>u*u*(3-2*u)
 const clamp=T.MathUtils.clamp
 
-// A dedicated projection keeps the hanging chains vertical even on the
-// overhead board. The very same model moves forward for the tally.
-export function balance(canvas){
- const shell=canvas.parentElement,scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,.5,-.5,.1,15)
- camera.position.z=8
- scene.add(new T.HemisphereLight(0xfffaff,0xb3c9ef,1.53))
- add(scene,new T.DirectionalLight(0xfff1d2,2.32),-4,7,4)
- add(scene,new T.DirectionalLight(0xa4dfff,1.28),5,3,-4)
- const base=group(scene),{axis,trays}=forge(base)
- base.rotation.x=.215
- const backdrop=canvasMap(512,512,c=>{
-  const gradient=c.createRadialGradient(256,211,5,256,216,310)
-  gradient.addColorStop(0,'#244772');gradient.addColorStop(.5,'#0d233c');gradient.addColorStop(1,'#030814')
-  c.fillStyle=gradient;c.fillRect(0,0,512,512)
- })
- const veil=mesh(scene,new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:backdrop,transparent:true,depthWrite:false}),0,0,-2)
- veil.renderOrder=-2
+// The scale is a permanent fixture next to the left rail. The table camera
+// follows it during settlement, so the cards, chains and candles share depth.
+export function balance(desk,canvas){
+ const shell=canvas.parentElement,base=group(desk),{axis,trays}=forge(base)
+ const bounds=new T.Box3(),aim=new T.Vector3(),eye=new T.Vector3()
+ const foot=shadow(base,.06,.017,.34,5.6)
+ foot.material.color.set(0x06030e);foot.material.opacity=.98
  const halo=group(base,0,pivot,-.48)
  halo.rotation.z=.31
- const orbit=ring(halo,new T.MeshBasicMaterial({color:0xffdd96,transparent:true}),0,0,0,1.99,.006,120)
+ const orbit=ring(halo,new T.MeshBasicMaterial({color:0xffdd96,transparent:true,opacity:.64,depthWrite:false}),0,0,0,1.99,.006,120)
  orbit.scale.y=.24
  for(const [x,y] of [[1.6,.28],[-1.96,-.09]])glow(halo,0xffce78,x,y,0,.24,.94)
  function overlay(tag,name){
@@ -55,11 +45,13 @@ export function balance(canvas){
   const label=overlay('button','panCount '+(side?'near':'far'))
   label.dataset.do='balance'
   const gleam=glow(tray,0xffffff,0,.18,-.12,1.65,0)
-  return {tray,side,label,gleam,gems:[],flash:-1000}
+  const shade=shadow(base,0,.012,0,3.2)
+  shade.material.color.set(0x08030a)
+  return {tray,side,label,gleam,shade,gems:[],flash:-1000}
  })
  const comet=glow(base,0xffffff,0,0,0,1,.9)
  comet.visible=false
- let tilt=0,goal=0,speed=0,last=0,history,focus=0,aspect=1
+ let tilt=0,goal=0,speed=0,last=0,history,focus=0
  const point=new T.Vector3()
  function measure(){
   const diff=pans[0].gems.length-pans[1].gems.length
@@ -71,6 +63,7 @@ export function balance(canvas){
   return lead(diff)
  }
  function set(piles,instant=false){
+  base.visible=!!piles
   if(!piles){history=null;hide();return}
   if(history===piles&&!instant)return
   instant||=!history
@@ -99,7 +92,7 @@ export function balance(canvas){
   for(const p of pans)for(const gem of p.gems){delete gem.userData.fall;gem.visible=true}
   shell.classList.add('settling')
   caption.textContent=measure()
-  await tween(335,u=>{focus=smooth(u)})
+  await tween(880,u=>{focus=smooth(u)})
   for(const {side,tag,remove} of steps){
    const p=pans[side]
    if(remove){
@@ -138,17 +131,12 @@ export function balance(canvas){
   history=stages.at(-1)
   caption.textContent=measure()
   await tween(390,()=>{})
-  await tween(295,u=>{focus=1-smooth(u)})
+  await tween(730,u=>{focus=1-smooth(u)})
   shell.classList.remove('settling')
  }
- function draw(renderer,t,visible,reduced){
+ function animate(t,camera,visible,reduced){
   if(!visible||!history){hide();return}
   const dt=clamp((t-last)*.001,0,.05);last=t
-  const w=Math.min(.39,aspect*(aspect<1.5 ? .17 : .195))
-  base.scale.setScalar((w+(.958-w)*focus)/5.24)
-  base.position.set((.108-.5)*aspect*(1-focus),.06-.039*focus-2.05*base.scale.x,0)
-  veil.visible=focus>0;veil.material.opacity=focus*.925
-  halo.visible=focus>0;orbit.material.opacity=focus*.63
   caption.hidden=focus===0
   caption.style.opacity=focus
   speed+=((goal-tilt)*126-speed*14)*dt
@@ -166,23 +154,40 @@ export function balance(canvas){
     gem.visible=u>0;gem.position.y+=1.1*(1-u*u)
     if(u===1){delete gem.userData.fall;flash(p,history[p.side][i])}
    }
-   point.set(0,-.67,0)
+   p.shade.position.x=p.tray.position.x
+   p.shade.material.opacity=.66-.19*p.tray.position.y
+   point.set(0,-.65,.84-.3*focus)
    p.tray.localToWorld(point).project(camera)
    p.label.hidden=false
    p.label.style.left=(50+point.x*50)+'%'
    p.label.style.top=(50-point.y*50)+'%'
   }
-  renderer.autoClear=false;renderer.clearDepth()
-  renderer.render(scene,camera)
-  renderer.autoClear=true
  }
  function resize(ratio){
-  aspect=ratio;camera.left=-ratio/2;camera.right=ratio/2
-  camera.updateProjectionMatrix();veil.scale.x=ratio
+  // Match the width available outside the rail in the overhead view.
+  const half=4.51*Math.max(ratio,1.43)
+  const scale=Math.min(.66,(half-4.1)*.137)
+  base.scale.setScalar(scale)
+  base.position.set(-(.52*half+1.58),.002,.27)
+  base.updateWorldMatrix(true,false)
+  bounds.min.set(-2.58,0,-.82);bounds.max.set(2.58,4.25,.85)
+  bounds.applyMatrix4(base.matrixWorld)
+  aim.set(0,1.98,0).applyMatrix4(base.matrixWorld)
+  eye.set(0,5.99,9.95).applyMatrix4(base.matrixWorld)
+ }
+ function frame(position,target,fog){
+  if(!focus){fog.near=60;fog.far=100;return}
+  // Turn toward the scale first, then lower the eye along a curved path.
+  // Reverse the same path before unlocking input on the board.
+  target.lerp(aim,focus*(1.88-.88*focus))
+  position.lerp(eye,focus)
+  position.x+=1.13*sin(pi*focus)
+  position.y-=1.13*sin(pi*focus)
+  // Keep the nearest cards in view as the far edge recedes into the room.
+  fog.near=position.distanceTo(target)+.65+14*(1-focus)**2
+  fog.far=fog.near+6.25
  }
  function hide(){caption.hidden=true;for(const p of pans)p.label.hidden=true}
- function pick(u,v){
-  return !!history&&Math.abs((u-.108)*aspect)<2.62*base.scale.x&&Math.abs(v-.44)<2.24*base.scale.y
- }
- return {set,settle,draw,resize,pick,hide}
+ function pick(ray){return base.visible&&ray.intersectsBox(bounds)}
+ return {set,settle,animate,resize,frame,pick,hide}
 }

@@ -12,6 +12,7 @@ export function table(canvas,images,press){
  const camera=new T.PerspectiveCamera(31.5,1,.1,100)
  const scene=new T.Scene(),desk=group(scene),ray=new T.Raycaster()
  scene.background=new T.Color(0x100d0e)
+ scene.fog=new T.Fog(scene.background,60,100)
  scene.add(new T.HemisphereLight(0xffeed9,0xb68e59,1.7))
  add(scene,new T.DirectionalLight(0xffedd0,2.1),-6,9,4)
  add(scene,new T.DirectionalLight(0x96c4ff,1.3),6,2,5)
@@ -25,7 +26,7 @@ export function table(canvas,images,press){
  }
  const surface=print(desk,images.table,0,0,-1.1,18.45,13.6)
  box(desk,wood,0,-.34,-1,32,.6,14)
- const scales=balance(canvas)
+ const scales=balance(desk,canvas)
  const rails=group(desk)
  // A stepped walnut frame surrounds the lowered playing field.
  for(const d of [-1,1]){
@@ -46,6 +47,8 @@ export function table(canvas,images,press){
  }
  bake(rails)
  const flames=[]
+ const fire=new T.MeshBasicMaterial({color:0xffb133,fog:false})
+ const core=new T.MeshBasicMaterial({color:0xfffee0,fog:false})
  function candle(gr,x,z,h,y=0){
   const g=group(gr,x,y,z),fixed=group(g)
   const w=.185+h*.038
@@ -60,15 +63,15 @@ export function table(canvas,images,press){
   cyl(fixed,0x481e15,0,h+.216,0,.016,.15)
   bake(fixed)
   const wick=group(g,0,h+.22,0)
-  sphere(wick,mat(0xffb133,true),0,.135,0,.082,.186,.082)
-  sphere(wick,mat(0xfffee0,true),0,.09,.033,.064,.116,.056)
+  sphere(wick,fire,0,.135,0,.082,.186,.082)
+  sphere(wick,core,0,.09,.033,.064,.116,.056)
   const aura=glow(wick,0xff9a28,0,.16,0,2.78,.76)
   glow(wick,0xffdb7c,0,.14,0,.9,1)
   flames.push({wick,aura})
  }
  const sides=group(desk)
  for(const d of [-1,1]){
-  const bunch=group(sides,6.24*d,0,d<0?-4.94:-3.93)
+  const bunch=group(sides,d<0?-6.54:6.24,0,d<0?-5.06:-3.93)
   candle(bunch,0,0,1.25);candle(bunch,.64*d,.12,.79);candle(bunch,-.44*d,.56,.54)
   add(bunch,new T.PointLight(0xffae41,1.25,4),0,1.75,.28)
   glow(bunch,0xff760f,0,.16,0,4.6,.33)
@@ -146,7 +149,9 @@ export function table(canvas,images,press){
   }
  }
  function snap(){
-  camera.position.copy(endEye);look.copy(endLook);camera.lookAt(look);camera.updateMatrixWorld()
+  camera.position.copy(endEye);look.copy(endLook)
+  if(view===-2)scales.frame(camera.position,look,scene.fog)
+  camera.lookAt(look);camera.updateMatrixWorld()
  }
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight
@@ -203,7 +208,7 @@ export function table(canvas,images,press){
   if(view!==-2)return vault.pick(ray.ray,view)
   const p=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-.06),new T.Vector3())
   if(!p)return -1
-  if(scales.pick(u,v))return 13
+  if(scales.pick(ray.ray))return 13
   if(Math.abs(p.x-5.87*sides.scale.x)<.88&&Math.abs(p.z-.95)<1.16)return 8
   const slot=slots.findIndex(o=>Math.abs(o.x-p.x)<.96&&Math.abs(o.z-p.z)<1.29*o.scale*o.stretch)
   return slot>=8?slot+1:slot
@@ -221,7 +226,7 @@ export function table(canvas,images,press){
    camera.position.lerpVectors(travel.eye,endEye,k);look.lerpVectors(travel.look,endLook,k)
    camera.lookAt(look)
    if(f===1)travel=null
-  }
+  }else if(locked&&view===-2)snap()
   if(vault)vault.room.visible=!!travel||view!==-2
   desk.visible=!!travel||view===-2
   const time=g.reduced?0:t*.001
@@ -252,8 +257,8 @@ export function table(canvas,images,press){
     for(const light of wake.children)light.material.color.set(attacker.tint)
    }
   }
+  scales.animate(t,camera,!travel&&view===-2,g.reduced)
   renderer.render(scene,camera)
-  scales.draw(renderer,t,!travel&&view===-2,g.reduced)
  })
  function float(slot,text,cls,color){
   const pt=new T.Vector3(slot.x,.25,slot.z).project(camera)
