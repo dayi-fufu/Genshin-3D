@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
-import {starters,roster,profile,restoreProfile,preset,pool,deckError,validSeed,begin,takeAction,undo,replay,resumeAt} from '../src/duel/arena.mjs'
-import {GOD_SLOT,fresh,start,legal,entry,forecast} from '../src/duel/rules.mjs'
+import {starters,roster,profile,restoreProfile,preset,pool,deckError,validSeed,validTest,setupFor,begin,takeAction,undo,replay,resumeAt,TEST_DEFAULTS} from '../src/duel/arena.mjs'
+import {GOD_SLOT,fresh,start,legal,entry,forecast,play,pass} from '../src/duel/rules.mjs'
+import {decided} from '../src/duel/scale.mjs'
 import {divines} from '../src/duel/divine.mjs'
 import {tactics} from '../src/duel/tactics.mjs'
 import {best} from './balance.mjs'
 import {practiceAction} from '../src/duel/practice.js'
 
 const clone=p=>restoreProfile(JSON.parse(JSON.stringify(p)))
-assert.equal(Object.keys(roster).length,18)
+assert.equal(Object.keys(roster).length,19)
+assert.equal(roster.test.id,'test')
 assert.equal(pool.length,105)
 assert.equal(roster.law.foe.hp,27)
 for(const s of ['','-1',0,1.5,'1e3',4294967296])assert(!validSeed(s))
@@ -20,6 +22,25 @@ assert(deckError([...preset(0),entry(19,5)]))
 assert(deckError([3,3,4,5,6,6,10,11,13,15].map(id=>entry(id))))
 assert.deepEqual(restoreProfile({version:1,foe:'__proto__',deck:-1,seed:'x',custom:[{}]}),profile())
 assert.deepEqual(start(fresh(52)).fight.hand.map(c=>c.id),[0,1,2,5,6])
+{
+ const p=profile()
+ p.foe='test';p.deck=0;p.seed='2468';p.test={hp:1000,atk:0,lane:2}
+ assert(validTest(p.test));assert(!validTest({...p.test,hp:0}));assert(!validTest({...p.test,lane:5}))
+ assert.deepEqual(restoreProfile({...profile(),test:{hp:0}}).test,TEST_DEFAULTS)
+ assert.deepEqual(restoreProfile({...profile(),test:{hp:1234,atk:5,lane:3}}).test,{hp:1234,atk:5,lane:3})
+ const g=begin(p,setupFor(p)),b=g.fight
+ assert(b.testing);assert.deepEqual(b.queue,[null,null,null,null])
+ assert.equal(b.theirs.filter(Boolean).length,1)
+ const dummy=b.theirs[1]
+ assert.equal(dummy.name,'训练木桩');assert.equal(dummy.hp,1000);assert.equal(dummy.atk,0);assert.equal(dummy.skill,'木桩')
+ pass(g)
+ assert.equal(g.phase,'play');assert.equal(b.theirs.filter(Boolean).length,1);assert.equal(b.theirs[1].hp,1000)
+ assert.deepEqual(b.queue,[null,null,null,null])
+ b.pans[0]=Array(8).fill('无');b.enemy=0
+ assert.equal(decided(b),false)
+ b.theirs[1].hp=1;b.hand=[entry(6)];b.mana=5;b.cap=5
+ assert(play(g,0,1));assert.equal(g.phase,'victory');assert.equal(b.theirs.filter(Boolean).length,0)
+}
 const p=profile()
 p.deck=-1;p.custom=preset(3);p.seed='52';p.fullMana=true
 const g=begin(p)
@@ -71,6 +92,7 @@ for(const god of divines){
 let won=0,lost=0,actions=0,purges=0
 const a=profile()
 for(const [id,c] of Object.entries(roster)){
+ if(id==='test')continue
  assert.equal(!!tactics(c.foe.stage,c),c.kind!=='居民')
  for(const deck of starters.keys()){
   Object.assign(a,{foe:id,deck,seed:String(10705+deck)})

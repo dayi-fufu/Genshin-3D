@@ -364,9 +364,13 @@ function events(){
   overlay.addEventListener('focusin',preview)
  }
  if(arena)overlay.addEventListener('input',e=>{
-  if(!e.target.matches('[data-seed]'))return
+  if(e.target.matches('[data-seed]')){
+   e.target.value=e.target.value.replace(/[^0-9]/g,'')
+   arena.p.seed=e.target.value;save();return
+  }
+  if(!e.target.matches('[data-test]'))return
   e.target.value=e.target.value.replace(/[^0-9]/g,'')
-  arena.p.seed=e.target.value;save()
+  arena.p.test[e.target.dataset.test]=Number(e.target.value);save()
  })
  document.addEventListener('visibilitychange',sync)
  screenEvents(()=>{if(active&&!busy)render()})
@@ -436,7 +440,7 @@ function events(){
   hideTip()
   if(active&&screenKey(e)){e.preventDefault();toggleScreen(toast);return}
   if(!active||e.repeat||busy||e.altKey)return
-  if(e.target.matches?.('[data-seed]')&&e.key!=='Escape')return
+  if(e.target.matches?.('[data-seed],[data-test]')&&e.key!=='Escape')return
   if(e.metaKey||e.ctrlKey){
    if(arena&&!menu&&e.key.toLowerCase()==='z'){e.preventDefault();act('a-undo')}
    return

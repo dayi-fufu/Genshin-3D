@@ -8,6 +8,7 @@
     "test:feedback": "node tests/feedback-browser.mjs",
     "test:scale": "node tests/scale-browser.mjs",
     "test:arena": "node tests/arena-browser.mjs",
+    "test:teststage": "node tests/test-stage-browser.mjs",
     "test:browser": "node tests/duel-browser.mjs",
     "test:divine": "node tests/divine-browser.mjs",
     "test:controls": "node tests/controls-browser.mjs",

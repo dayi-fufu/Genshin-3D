@@ -396,7 +396,7 @@ export function combat(b,strikes){
  volley(0)
  const stages=b.pans?[b.pans]:[]
  lanes.forEach((lane,i)=>{lane.defeated=!b.theirs[i]})
- if(b.nail||b.enemy>0)volley(1)
+ if(b.nail||b.enemy>0||b.testing)volley(1)
  if(b.pans)stages.push(b.pans)
  lanes.forEach((lane,i)=>{lane.fell=!b.ours[i]})
  const echoes=afterClash(b,(i,n,c)=>inflict(b,0,i,n,c,null,3),inflictMain)

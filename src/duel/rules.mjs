@@ -76,7 +76,8 @@ export const effects={
  噬霜:'有至少 2 层己方侵蚀时消耗 2 层，攻击 +2 并冻结前方敌军。',
  灼蚀:'对一名敌军造成 {n} 点伤害。己方侵蚀 +2。',
  涤罪:'消耗最多 3 层己方侵蚀，每层对所有敌军造成 1 点伤害。',
- 裂甲:'登场时，己方侵蚀 +1，对正前方敌军造成 1 点伤害。'
+ 裂甲:'登场时，己方侵蚀 +1，对正前方敌军造成 1 点伤害。',
+ 木桩:'测试关卡专用。被击败即完成测试。'
 }
 export function describe(c,scaled=true){
  const text=effects[c.skill].replace('{n}',c.atk)
@@ -346,6 +347,7 @@ function reinforcements(g,t){
  return wave
 }
 function planTable(g,t){
+ if(g.contract?.id==='test')return
  const b=g.fight,r=rivalFor(g.stage,g.contract)
  if(b.queue.some(Boolean))return
  const strategy=tactics(g.stage,g.contract)
@@ -365,6 +367,7 @@ function planTable(g,t){
  }
 }
 function plan(g,t){
+ if(g.contract?.id==='test')return
  if(g.fight.pans)return planTable(g,t)
  const b=g.fight,boss=opponent(g),s=g.stage,legacy=g.arena?.legacy
  // A blocked reserve keeps its original lane. No backlog builds behind it.
@@ -512,7 +515,7 @@ export function purge(g){
 // and one-shot effects, including damage outside of direct combat.
 function settle(b,stage,strikes){
  const hp=b.hp,enemy=b.enemy,pans=b.pans,result=combat(b,strikes)
- if(decided(b)||!b.nail&&b.enemy<=0){
+ if(decided(b)||(!b.testing&&!b.nail&&b.enemy<=0)){
   logEffect(b,b.pans?'天平倾覆 · '+(b.hp<=0?'我方':'敌方')+'落败':'击破 · 敌方 −'+result.give)
   return result
  }
@@ -546,7 +549,7 @@ export function pass(g){
  else note(b,'交锋 · '+(b.nail?'削减钉势':'敌方 −')+result.give+'　我方 '+(result.take<0?'＋':'−')+Math.abs(result.take))
  if(finish(g))return result
  b.turn++;b.purged=false
- if(b.turn>12){
+ if(b.turn>12&&!b.testing){
   const damage=b.turn-12
   if(b.pans){
    if(margin(b)){
@@ -568,6 +571,10 @@ export function pass(g){
 }
 function finish(g){
  const b=g.fight
+ if(b.testing){
+  if(b.theirs.some(Boolean))return false
+  clearMarks(b);g.wins++;g.phase='victory';return true
+ }
  if(b.nail){
   if(b.hp>0&&b.saved.length<b.convoy.length)return false
   // An arriving enemy can cause lethal Electro-Charged before preparation.

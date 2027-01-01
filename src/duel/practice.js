@@ -1,4 +1,4 @@
-import {arenaKey,restoreProfile,groups,starters,preset,catalog,validSeed,deckError,roll,begin,replay,resumeAt,undo,preferences} from './arena.mjs'
+import {arenaKey,restoreProfile,groups,starters,preset,catalog,validSeed,validTest,deckError,roll,begin,replay,resumeAt,undo,preferences,TEST_DEFAULTS} from './arena.mjs'
 import {lifeTrial} from './life.mjs'
 
 export function openPractice(){
@@ -45,6 +45,8 @@ export function practiceAction(a,g,id,param){
   }
   case 'tier':p.foe=groups[n][1][0];break
   case 'foe':p.foe=param;break
+  case 'test':p.foe='test';break
+  case 'testdefault':p.test={...TEST_DEFAULTS};break
   case 'family':case 'deck':p.deck=n;break
   case 'mana':p.fullMana=!p.fullMana;break
   case 'motion':p.reduced=!p.reduced;break
@@ -84,6 +86,7 @@ export function practiceAction(a,g,id,param){
    break
   case 'start':
    if(p.seed&&!validSeed(p.seed))return '洗牌种子应为 1 至 4294967295 的整数'
+   if(p.foe==='test'&&!validTest(p.test))return '木桩生命须为 1–999999，攻击 0–99999，所在路 1–4'
    return atTable(a,begin(p))
   case 'repeat':case 'shuffle':{
    const m=param===undefined?p.match||p.past[0]:p.past[Number(param)]

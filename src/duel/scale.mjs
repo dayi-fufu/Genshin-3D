@@ -3,13 +3,16 @@
 export const limit=8
 export const facets={'无':'#afb4c1',火:'#ff542f',水:'#298aff',雷:'#b469ff',冰:'#96f4ff',风:'#37e6bf',草:'#99dc34',岩:'#ffba27'}
 export const margin=b=>b.pans[0].length-b.pans[1].length
-export const decided=b=>!!b.pans&&Math.abs(margin(b))>=limit
+export const decided=b=>!!b.pans&&!b.testing&&Math.abs(margin(b))>=limit
 export function weigh(b,side,n,tag='无'){
  const pan=b.pans[side]
  const next=n>0?pan.concat(Array(n).fill(facets[tag]?tag:'无')):pan.slice(0,Math.max(0,pan.length+n))
  b.pans=side?[b.pans[0],next]:[next,b.pans[1]]
  // Existing card thresholds and the evaluator read distance to defeat.
- b.hp=limit+margin(b);b.enemy=limit-margin(b)
+ // The test dummy ignores the scale verdict; keep these values positive so
+ // unrelated "lethal" triggers (mercy, etc.) do not fire in test mode.
+ if(b.testing){b.hp=Math.max(1,limit+margin(b));b.enemy=Math.max(1,limit-margin(b))}
+ else{b.hp=limit+margin(b);b.enemy=limit-margin(b)}
  return next.length-pan.length
 }
 export function changes(b,hp,enemy,pans){

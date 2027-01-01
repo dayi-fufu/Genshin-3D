@@ -105,7 +105,7 @@ export function afterClash(b,strike,mainHurt){
  const events=[]
  if(!b.summons?.length)return events
  for(const s of b.summons){
-  if(b.hp<=0||(!b.nail&&b.enemy<=0))break
+  if(b.hp<=0||(!b.testing&&!b.nail&&b.enemy<=0))break
   const {id,i,name}=s
   const target=(j,n)=>{
    if(!b.theirs[j])return

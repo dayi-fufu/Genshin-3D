@@ -158,6 +158,7 @@ for(const [id,tag] of [[0,'无'],[1,'火'],[28,'水'],[5,'雷'],[11,'冰'],[34,'
 }
 const decks=new Set()
 for(const c of Object.values(roster)){
+ if(c.id==='test')continue
  const r=rivalFor(c.foe.stage,c),b=table().fight
  decks.add(JSON.stringify([r.open,r.early,r.mid,r.late]))
  assert(r.open.every(id=>unit(id).cost<=2))

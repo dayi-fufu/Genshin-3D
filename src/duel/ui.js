@@ -125,7 +125,7 @@ export function hud(g,pick){
  const action='<div class="action"><div class="turn"><i></i>'+icon('hour')+b.turn+(b.nail?' / '+b.convoy.length:'')+'<i></i></div>'+button('pass','结束回合 '+icon('arrow'),'primary','交锋预估 · 空格')+'</div>'
  const deck=button('deck',icon('cards')+b.pile.length,'draw-pile','牌堆')
  const diff=b.pans?margin(b):0
- const weight=b.pans?button('balance',icon('scales')+'<b>'+Math.abs(diff)+'</b> / '+limit,'weighing '+(diff>0?'ahead':diff<0?'behind':''),'星衡天平 · '+lead(diff)):''
+ const weight=b.pans?button('balance',icon('scales')+'<b>'+Math.abs(diff)+'</b> / '+limit,'weighing '+(diff>0?'ahead':diff<0?'behind':''),g.contract?.id==='test'?'测试关卡 · 天平差不判负':'星衡天平 · '+lead(diff)):''
  const polluted=g.deck.some(c=>c.id>=23&&c.id<=29)||b.rot||b.foeRot||f.abyss
  const rot=polluted?'<aside class="taint">'+button('rot',icon('rot')+'<b>'+b.rot+'</b> · '+b.foeRot,'rot','深渊侵蚀')+(b.rot?button('purge',icon('cleanse'),'clean',b.nail?'净化回血':'净化侵蚀'):'')+'</aside>':''
  return weight+brand+nav+foe+hero+mana+altar(g)+rot+intent(tactics(g.stage,g.contract),b)+deck+action+'<div class="hand" style="--spacing:'+Math.min(15.25,79/n)+'cqh">'+hand+'</div><aside id="info" role="tooltip"></aside>'
@@ -228,6 +228,7 @@ export function panel(g,kind,tab=0){
   case 'victory':return head('第 '+b.turn+' 回合 · '+g.contract.kind,'战胜了'+f.name)+avatar(f.face)+'<p>'+(g.contract.item?'取得「'+g.contract.item+'」　·　':'')+'专属牌「'+cards[g.contract.card].name+'」</p>'+go('receive','收下战利品')
   case 'leave':return head(f.name,'暂时离席？')+'<p>本场对局将结束，下次从第一回合重新挑战。已获得的卡牌和道具保留。</p><div class="row">'+item('close','继续对局')+go('withdraw','返回场景')+'</div>'
   case 'rules':return head('星夜牌局','玩法说明')+`<article>
+   ${g.contract?.id==='test'?'<p><b>测试关卡：</b>只放一张训练木桩；击败木桩即完成测试，天平差不会判负，木桩不会增援、调位或施放元素击。</p>':''}
    ${b.pans?'<h3>星衡天平</h3><p>'+weightRule+' 左盘是敌方，右盘是我方。点天平下方可查看明细。</p><p>双方普通随从登场时显示沙漏，表示待命，能立即守路并触发技能，下轮起普攻。神明可立即攻击。万叶能让相邻友军解除待命，魈在空路或面对冻结敌军时也能立即攻击。</p>':''}
    ${g.arena||g.contract?'<h3>四执权能</h3><p>火雷归死，水草归生，风冰归时，岩归空。不同派系可混搭。空之权能以第 1 路和第 4 路、第 2 路和第 3 路为两对镜位。调位后按当前站位结算。</p>':''}
    <h3>四路交锋</h3><p>选手牌，再点下排空位。左上蓝晶是星辉费用，剑是攻击，红心是生命。术法直接点上排敌军。悬停卡牌或图标可查看说明，触屏长按查看。</p>
