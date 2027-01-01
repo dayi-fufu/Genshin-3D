@@ -69,8 +69,8 @@ export function encounter(s,id){
  }else if(id==='law'&&g.route==='defy'&&(s.k==='sanctuary'||s.k==='judge')){
   const seals=4-s.done
   kind='天理终局';item='自由之证'
-  data.hp+=2*seals
-  data.line=seals?'你选择了让这座城自己书写明天。还有 '+seals+' 道执政封印，每道使我的生命增加 2 点。':'你连最后的封印都解开了。让我看看，凡人会如何书写明天。'
+  data.seals=seals
+  data.line=seals?'你选择了让这座城自己书写明天。还有 '+seals+' 道执政封印，每道为我提供 1 点开局护盾。':'你连最后的封印都解开了。让我看看，凡人会如何书写明天。'
  }else return
  return {id,kind,foe:duelFoe(id,i,data),item,card:data.card}
 }

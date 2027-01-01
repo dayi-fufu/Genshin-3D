@@ -34,7 +34,7 @@ export function profile(){
 export const validSeed=v=>/^[0-9]{1,10}$/.test(v)&&Number(v)>=1&&Number(v)<=4294967295
 export const roll=()=>1+Math.floor(Math.random()*4294967295)
 export function setupFor(p){
- return {pace:2,foe:p.foe,deck:p.deck,cards:p.deck===-1?p.custom.map(c=>({...c})):preset(p.deck),
+ return {pace:3,foe:p.foe,deck:p.deck,cards:p.deck===-1?p.custom.map(c=>({...c})):preset(p.deck),
   seed:p.seed?Number(p.seed):roll(),fullMana:p.fullMana}
 }
 const validSetup=s=>s&&typeof s.foe==='string'&&Object.hasOwn(roster,s.foe)&&Number.isInteger(s.deck)&&s.deck>=-1&&s.deck<starters.length
@@ -50,7 +50,7 @@ export function restoreProfile(raw){
  const valid=m=>validSetup(m?.setup)&&Array.isArray(m.actions)&&m.actions.length<1024&&m.actions.every(a=>
   Array.isArray(a)&&['pass','play','purge','move'].includes(a[0])&&a.slice(1).every(Number.isInteger))
   &&Number.isInteger(m.undos)&&(!m.patron||Number.isInteger(m.patron)&&divine(m.patron))
- const scored=r=>r&&[r.turn,r.hp,r.enemy,r.played,r.moved,r.reactions?.[0],r.reactions?.[1]].every(Number.isInteger)
+ const scored=r=>r&&(!r.crystals||Array.isArray(r.crystals)&&r.crystals.length===2&&r.crystals.every(Number.isInteger))&&[r.turn,r.hp,r.enemy,r.played,r.moved,r.reactions?.[0],r.reactions?.[1]].every(Number.isInteger)
  if(Array.isArray(raw.past))p.past=raw.past.filter(m=>valid(m)&&scored(m.result)).slice(0,20)
  if(valid(raw.match))p.match=raw.match
  return p
@@ -63,13 +63,13 @@ function opening(p,s){
  const g=fresh(s.seed)
  // Old journals contain hand indices, so their original draw and arrival
  // rates are part of the save format. All new starts use the current rules.
- g.arena={legacy:s.pace==null,fullMana:s.fullMana,seed:s.seed,deck:s.deck,played:0,moved:0,reactions:[0,0]}
+ g.arena={classic:s.pace!==3,legacy:s.pace==null,fullMana:s.fullMana,seed:s.seed,deck:s.deck,played:0,moved:0,reactions:[0,0]}
  g.deck=s.cards.map(c=>({...c}));g.contract=roster[s.foe];g.stage=g.contract.foe.stage
  return preferences(p,start(g))
 }
 export function begin(p,s=setupFor(p)){
  if(!validSetup(s))throw Error('请检查对战设置')
- if(s.pace!==2)s={...s,pace:2}
+ if(s.pace!==3)s={...s,pace:3}
  const g=opening(p,s)
  p.match={setup:s,actions:[],undos:0}
  return g
@@ -111,7 +111,7 @@ export function takeAction(p,g,kind,...args){
  if(g.phase!=='play'){
   const b=g.fight
   m.result={won:g.phase==='victory',turn:b.turn,hp:Math.max(0,b.hp),enemy:Math.max(0,b.enemy),god:b.divine,
-   played:g.arena.played,moved:g.arena.moved,reactions:g.arena.reactions.slice()}
+   ...(b.pans?{crystals:b.pans.map(p=>p.length)}:{}),played:g.arena.played,moved:g.arena.moved,reactions:g.arena.reactions.slice()}
   p.past.unshift(m);p.past.length=Math.min(p.past.length,20)
   p.match=null
  }

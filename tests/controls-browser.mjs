@@ -82,7 +82,10 @@ try{
  await press('Space')
  const clash=await battle()
  assert.equal(clash.ours[1].hp,4)
- assert.equal(clash.theirs[2].aura,'火')
+ // A newly placed smith triggers its entry hit but cannot attack this turn.
+ assert.equal(clash.theirs[2].aura,undefined)
+ assert.equal(clash.ours[2],null)
+ assert.equal(clash.theirs[2].hp,5)
  await page.reload();await ready()
  assert.deepEqual(await battle(),clash)
  await page.mouse.click(620,510);await page.mouse.click(1018,510)

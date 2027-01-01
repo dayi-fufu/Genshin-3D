@@ -697,7 +697,7 @@ function journeyAct(a){
  }else if(a.startsWith('route-')){
   if(Journey.chooseRoute(s,a.slice(6))){
    close();save();render();ding(534,1.18)
-   msg(g.route==='create'?'每场对局可借用一次时之力。':'随时可挑战天理。每攻克一座遗境，天理减少 2 点生命。',5)
+   msg(g.route==='create'?'每场对局可借用一次时之力。':'随时可挑战天理。每攻克一座遗境，天理减少 1 点开局护盾。',5)
   }
  }else if(a==='cycle'||a==='revisit'||a==='confirm'){
   s=a==='cycle'?Journey.nextCycle(s):a==='revisit'?Journey.revisit(s):Journey.campaign()

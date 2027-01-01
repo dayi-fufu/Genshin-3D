@@ -68,6 +68,7 @@ export function reserveChoice(b,free,candidates,rotate,deploy,plan=null){
  const next=board(b)
  combat(next)
  if(rotate)next.ours.unshift(next.ours.pop())
+ if(next.pans)next.turn++
  let best=-Infinity,choice
  for(const card of candidates)for(const i of free){
   const sim=board(next)
@@ -76,7 +77,7 @@ export function reserveChoice(b,free,candidates,rotate,deploy,plan=null){
    if(c&&!sim.theirs[j])deploy(sim,false,j,clone(c))
   }
   if(plan){
-   sim.turn++
+   if(!sim.pans)sim.turn++
    respond(sim,plan,[i],true)
   }
   const n=(plan?counterScore(sim):score(sim))-(next.theirs[i]?12:0)

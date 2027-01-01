@@ -76,7 +76,7 @@ for(const [pair,name] of reactions.slice(0,6))for(const side of [0,1])for(const 
 }
 {
  const g=start(fresh(15)),b=g.fight
- b.nail=true;b.saved=[];b.convoy=['girl','smith']
+ delete b.pans;b.nail=true;b.saved=[];b.convoy=['girl','smith']
  b.ours=[unit(2,8,'水'),null,null,null];b.theirs.fill(null)
  b.queue=[unit(5),null,null,null];b.hp=2
  pass(g);assert.equal(g.phase,'ruin')

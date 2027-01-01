@@ -1,3 +1,4 @@
+import {margin} from '../src/duel/scale.mjs'
 import assert from 'node:assert/strict'
 import * as J from '../src/journey.mjs'
 import {operate,spells,gifts} from '../src/chain.mjs'
@@ -23,13 +24,13 @@ function win(s,id){
  }else if(g.route!=='create')assert(!rewind(g))
  const label=id==='law'?id+'-'+s.done:id
  const row=(records[label]??=J.starters.map(()=>[0,0,0]))[g.starter]
- const m=metrics[label]??={wins:0,games:0,turns:0,moves:0,reactions:0,hp:0}
+ const m=metrics[label]??={wins:0,games:0,turns:0,moves:0,reactions:0,lead:0}
  auto(g,true,b=>{
   if(b.orders?.some(t=>/^敌方(移动|换位)/.test(t)))m.moves++
   m.reactions+=b.reactions.filter(e=>e.side===1).length
  })
  if(g.fight.divine)played[g.fight.divine]=(played[g.fight.divine]||0)+1
- m.games++;m.wins+=Number(g.phase==='victory');m.turns+=g.fight.turn;m.hp+=Math.max(0,g.fight.hp)
+ m.games++;m.wins+=Number(g.phase==='victory');m.turns+=g.fight.turn;m.lead+=margin(g.fight)
  row[0]+=Number(g.phase==='victory');row[1]++;row[2]+=g.fight.turn
  for(let r=0;g.phase==='lost'&&r<60;r++){start(g,true);auto(g)}
  assert.equal(g.phase,'victory',id+' '+g.starter)
@@ -104,7 +105,7 @@ for(let j=0;j<J.starters.length;j++)for(let seed=1;seed<=count;seed++){
  s=JSON.parse(JSON.stringify(s))
  assert(J.branching(s));assert(J.chooseRoute(s,'defy'))
  assert(!J.chooseRoute(s,'create'))
- assert.equal(J.encounter(s,'law').foe.hp,33)
+ assert.equal(J.encounter(s,'law').foe.seals,3)
  win(s,'law')
  assert.equal(s.k,'end');assert.equal(s.ending,1)
  const first=J.revisit(s)
@@ -118,7 +119,7 @@ for(let j=0;j<J.starters.length;j++)for(let seed=1;seed<=count;seed++){
  assert(!J.encounter(first,'gate'));assert(!J.encounter(first,'law'))
  assert(J.travel(first));assert.deepEqual(first.d,current)
  for(let i=1;i<4;i++)chapter(first,i)
- assert.equal(first.k,'judge');assert.equal(J.encounter(first,'law').foe.hp,27)
+ assert.equal(first.k,'judge');assert.equal(J.encounter(first,'law').foe.seals,0)
  win(first,'law')
  s=J.revisit(first);assert(J.chooseRoute(s,'create'));assert(!J.encounter(s,'law'))
  for(let i=1;i<4;i++)chapter(s,i)
@@ -143,5 +144,5 @@ if(process.argv[2])console.table(rescues.map((turns,i)=>({
 console.log('PASS 4 decks × '+count+' seeds, 12 trials, both law routes, creation, fork and inheritance')
 if(process.argv[2])console.table(Object.fromEntries(Object.entries(records).map(([id,a])=>[id,Object.fromEntries(a.map(([w,n,t],i)=>[J.starters[i].name,Math.round(w*100/n)+'% · '+(t/n).toFixed(1)+' 回合']))])))
 if(process.argv[2])for(const [id,m] of Object.entries(metrics)){
- console.log(id,'首胜率 '+(100*m.wins/m.games).toFixed(1)+'%',...[['回合','turns'],['余血','hp'],['敌方调位','moves'],['敌方反应','reactions']].map(([label,k])=>label+' '+(m[k]/m.games).toFixed(2)))
+ console.log(id,'首胜率 '+(100*m.wins/m.games).toFixed(1)+'%',...[['回合','turns'],['结晶领先','lead'],['敌方调位','moves'],['敌方反应','reactions']].map(([label,k])=>label+' '+(m[k]/m.games).toFixed(2)))
 }

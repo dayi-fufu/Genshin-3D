@@ -3,6 +3,7 @@ import {openPractice,practiceAction} from './practice.js'
 import {workshop,reviewBar,practicePanel,replacePrompt} from './arena-ui.js'
 import {cutscene} from './cutscene.js'
 import {divine} from './divine.mjs'
+import {margin,lead} from './scale.mjs'
 import {element} from './elements.mjs'
 import {toggleScreen,screenEvents,screenKey} from '../controls.js'
 import {face,initArt,prepareGlyphs} from './paint.js'
@@ -123,6 +124,9 @@ async function putCard(k,i){
   }
   if(!ok)toast('演出加载失败 · 神明已登场')
  }else if(!g.muted)clashSound('place')
+ if(g.phase!=='play'&&b.pans&&!g.reduced){
+  busy=true;dom.inert=true;scene.weigh(b.pans);await sleep(670);busy=false
+ }
  render()
  const hits=hp.map((v,j)=>({i:j,tag:element(c),n:v-(b.theirs[j]?.hp||0),broken:v>0&&!b.theirs[j]})).filter(h=>h.n>0)
  if(god)scene.hits([{i,place:true,tag:god.tag}],1,'divine')
@@ -135,6 +139,7 @@ function press(i){
  if(view>=0)return puzzle(i)
  if(i<0){resetPick();render();return}
  if(i===8)return act('deck')
+ if(i===13)return act('balance')
  if(i>8)return act('forecast')
  const b=g.fight
  if(pick>=0&&targets().includes(i)){
@@ -162,7 +167,7 @@ async function endTurn(){
  if(g.phase!=='play'||busy)return
  busy=true;resetPick()
  dom.inert=true
- const {take,give,lanes,echoes}=perform('pass')
+ const {take,give,lanes,echoes,stages}=perform('pass')
  save()
  if(g.fight.nail)bridge.progress()
  for(const side of [0,1]){
@@ -171,6 +176,7 @@ async function endTurn(){
   scene.strike(side?0:1,lanes)
   if(!g.reduced)await sleep(165)
   scene.impact(lanes,side)
+  if(stages.length)scene.weigh(stages[side])
   scene.react(g.fight.reactions,side+1)
   if(!g.reduced)await sleep(216)
  }
@@ -182,7 +188,13 @@ async function endTurn(){
   scene.react(g.fight.reactions,3)
   if(!g.reduced)await sleep(275)
  }
- if(g.phase==='play'&&!g.fight.nail&&(give||take))toast('上轮交锋　敌方 '+(give?'−'+give:0)+'　我方 '+(take<0?'+'+(-take):take?'−'+take:0),950)
+ if(g.fight.pans){
+  scene.weigh(g.fight.pans)
+  if(g.phase!=='play'&&!g.reduced){
+   $('#hint').textContent='天平倾覆　·　'+lead(margin(g.fight))
+   await sleep(670)
+  }else if(give||take)toast('天平　·　'+lead(margin(g.fight)),800)
+ }else if(g.phase==='play'&&!g.fight.nail&&(give||take))toast('上轮交锋　敌方 '+(give?'−'+give:0)+'　我方 '+(take<0?'+'+(-take):take?'−'+take:0),950)
  busy=false;scene.release();render()
  scene.react(g.fight.reactions)
 }
@@ -356,10 +368,10 @@ function events(){
  },true)
  dom.addEventListener('pointerover',e=>{
   const el=e.target.closest('.hand button')
-  if(el&&e.pointerType==='mouse'&&!busy&&!drag)$('#info').innerHTML=detail(stats(g.fight.hand[+el.dataset.do.split(':')[1]]))
+  if(el&&e.pointerType==='mouse'&&!busy&&!drag)$('#info').innerHTML=detail(stats(g.fight.hand[+el.dataset.do.split(':')[1]]),!!g.fight.pans)
  })
  dom.addEventListener('pointerout',e=>{
-  if(e.target.closest('.hand button')&&$('#info'))$('#info').innerHTML=info?detail(info):''
+  if(e.target.closest('.hand button')&&$('#info'))$('#info').innerHTML=info?detail(info,!!g.fight.pans):''
  })
  document.addEventListener('keydown',e=>{
   if(active&&screenKey(e)){e.preventDefault();toggleScreen(toast);return}

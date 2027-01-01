@@ -23,7 +23,7 @@ function reload(s){
  for(const side of [copy,g]){
   side.fight.theirs[i]=null
   pass(side)
-  assert.deepEqual(side.fight.theirs[i],waiting)
+  assert.deepEqual(side.fight.theirs[i],{...waiting,arrived:3})
   assert.equal(side.fight.queue.filter(Boolean).length,1)
  }
  assert.deepEqual(copy,g)

@@ -77,9 +77,10 @@ for(const [id,c] of Object.entries(roster)){
   const state=begin(a),opening=structuredClone(state)
   assert.equal(state.fight.cap,3)
   assert.equal(state.fight.hand.length,5)
-  assert.equal(state.fight.theirs.filter(Boolean).length,1)
+  assert.equal(state.fight.theirs.filter(Boolean).length,['四执政','天理'].includes(c.kind)?3:2)
   assert.equal(state.fight.queue.filter(Boolean).length,1)
-  assert.equal(state.fight.target,c.foe.hp)
+  assert.equal(state.fight.target,8)
+  assert.deepEqual(state.fight.pans,[[],[]])
   assert.deepEqual(replay(a,a.match),opening)
   while(state.phase==='play'){
    const action=best(state)||['pass']
@@ -91,12 +92,14 @@ for(const [id,c] of Object.entries(roster)){
    if(action[0]==='purge')purges++
    assert.equal(state.fight.cap,Math.min(5,state.fight.turn+2))
    const b=state.fight
-   assert(b.queue.filter(Boolean).length<=1)
+   assert(b.queue.filter(Boolean).length<=2)
+   assert.equal(b.hp,8+b.pans[0].length-b.pans[1].length)
+   assert.equal(b.hp+b.enemy,16)
    if(action[0]==='pass'&&state.phase==='play'){
     assert.equal(b.hand.length,Math.min(7,prev.fight.hand.length+1))
-    assert(b.theirs.filter(Boolean).length<=prev.fight.theirs.filter(Boolean).length+1)
+    assert(b.theirs.filter(Boolean).length<=prev.fight.theirs.filter(Boolean).length+2)
     const arrivals=b.log.filter(([t,s])=>t===b.turn&&s.startsWith('敌方登场'))
-    assert(arrivals.length<=1&&!arrivals.some(([,s])=>s.includes('、')))
+    assert(arrivals.length<=1&&arrivals.every(([,s])=>s.split('、').length<=2))
    }
    if(state.phase==='play'){
     assert(a.match.actions.length<120)
@@ -106,6 +109,8 @@ for(const [id,c] of Object.entries(roster)){
    }
   }
   const m=a.past[0]
+  assert.deepEqual(m.result.crystals,state.fight.pans.map(row=>row.length))
+  assert(Math.abs(m.result.crystals[0]-m.result.crystals[1])>=8)
   assert.equal(a.match,null)
   assert(!takeAction(a,state,'pass'))
   assert.equal(a.past[0],m)

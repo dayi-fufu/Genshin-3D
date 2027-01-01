@@ -1,3 +1,4 @@
+import {weigh,decided} from './scale.mjs'
 // IDs are stable save keys. Clip order follows the supplied eight chapters.
 export const divines=[
  ['玛薇卡','火神','火',4,5,'燔天之时','战意','#ff9661','登场获得 3 点战意。每回合准备时 +1，至多 6。攻击正前方随从时消耗全部战意，额外造成等量火伤。'],
@@ -16,7 +17,18 @@ export function logEffect(b,text){
  b.log.unshift([b.turn,text])
  if(b.log.length>40)b.log.pop()
 }
-export function heal(b,n){
+export function heal(b,n,side=1){
+ if(b.pans){
+  if(decided(b)||n<=0||!b.pans[side].length)return 0
+  const gain=-weigh(b,side,-n)
+  if(side&&gain&&b.festival)b.fanfare=(b.fanfare||0)+1
+  return gain
+ }
+ if(!side){
+  const gain=Math.min(n,b.target-b.enemy)
+  b.enemy+=gain
+  return gain
+ }
  const gain=Math.min(n,b.max-b.hp)
  if(gain<=0)return 0
  b.hp+=gain
@@ -25,8 +37,8 @@ export function heal(b,n){
 }
 // All sources of damage to a commander, including upkeep and attrition,
 // go through this gate. Only a real life change earns Fanfare.
-export function hurt(b,side,n){
- if(n<=0)return 0
+export function hurt(b,side,n,tag){
+ if(n<=0||decided(b))return 0
  const key=side?'hp':'enemy',shield=side?'shield':'enemyShield'
  const before=b[key],absorbed=Math.min(b[shield]||0,n)
  if(absorbed){
@@ -35,11 +47,14 @@ export function hurt(b,side,n){
   if(!b[shield])delete b[shield]
  }
  if(!n)return 0
- b[key]-=n
+ if(b.pans)weigh(b,side,n,tag)
+ else b[key]-=n
  if(side&&b.festival)b.fanfare=(b.fanfare||0)+1
  if(side&&b.hp<=0&&b.mercy){
-  b.hp=2;delete b.mercy;b.mercyUsed=true
-  logEffect(b,'慈爱 · 抵挡致命伤，以 2 点生命存活')
+  if(b.pans)weigh(b,1,b.hp-2)
+  else b.hp=2
+  delete b.mercy;b.mercyUsed=true
+  logEffect(b,b.pans?'慈爱 · 移走结晶，保留 2 颗余量':'慈爱 · 抵挡致命伤，以 2 点生命存活')
  }
  return before-b[key]
 }
@@ -103,7 +118,7 @@ export function afterClash(b,strike){
    events.push({i,id,heal:true})
   }else if(id===35)b.theirs.forEach((_,j)=>target(j,1))
   else if(id===31&&!b.theirs[i]){
-   const n=1+bonus(b,0);hurt(b,0,n);events.push({i,id,n,direct:true})
+   const n=1+bonus(b,0);hurt(b,0,n,'雷');events.push({i,id,n,direct:true})
   }else target(i,id===34?2:1)
   if(id===34){
    const row=b.theirs,first=row[0]

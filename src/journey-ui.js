@@ -3,6 +3,7 @@ import {people,raids,repelled,residentName} from './exodus.mjs'
 import {starters,guests,retainers,encounter,winsInCity,stationCards,rewardName} from './journey.mjs'
 import {divines,divine} from './duel/divine.mjs'
 import {tactics} from './duel/tactics.mjs'
+import {rivalFor} from './duel/rivals.mjs'
 import {cards,stats,entry,describe} from './duel/rules.mjs'
 import {icon} from './content.js'
 import {gods} from './chapters.js'
@@ -55,7 +56,7 @@ export function invitation(s,id,nearby=false){
  const prev=g.deck.find(v=>v.id===c.card&&v.lv<4)
  const gain=rewardName(g,c.card)
  return '<section class="invite">'+head(c.kind+' · '+f.place,f.name)+
- '<div class="duelOffer"><div>'+picture(c.card,prev?prev.lv+1:Math.min(4,g.cycle-1))+'</div><div><h3>'+f.skill+'　·　生命 '+(f.hp+2*Math.min(4,g.cycle-1))+'</h3><p>'+f.rule+'</p>'+(plan?'<p><b>'+plan.name+'</b>　'+plan.hint+'</p>':'')+'<p>「'+f.line+'」</p><b>'+(c.item?'取得「'+c.item+'」<br>':'')+gain+'</b></div></div>'+
+ '<div class="duelOffer"><div>'+picture(c.card,prev?prev.lv+1:Math.min(4,g.cycle-1))+'</div><div><h3>'+rivalFor(f.stage,c).name+'　·　天平差 8 颗判负</h3><p>'+rivalFor(f.stage,c).hint+'</p>'+(plan?'<p><b>'+plan.name+'</b>　'+plan.hint+'</p>':'')+'<p>「'+f.line+'」</p><b>'+(c.item?'取得「'+c.item+'」<br>':'')+gain+'</b></div></div>'+
  '<div class="row">'+(nearby?btn('chat-'+id,'和居民交谈'):btn('my-deck','整理牌组'))+main('fight-'+id,'发起对局')+'</div></section>'
 }
 export function loot(g,award,action,label){
@@ -67,7 +68,7 @@ export function fork(){
  return '<section class="fork">'+head('伊斯塔露 · 昨日的尽头','把这一个明天，交给谁？')+
  '<p>「我能借你一刻钟。你可以让一片新天地醒来，也可以回到那道天光落下之前。」</p>'+
  '<div class="forks">'+btn('route-create',picture(12)+'<h3>借时创世</h3><p>每局可回满星辉一次。走完其余三座遗境，汇齐信物，在湖心亲手织出新世界。</p><b>借用时之力　›</b>','path')+
- btn('route-defy',picture(22)+'<h3>逆命伐天</h3><p>立即向天理发起终局，或继续试炼。每多击败一位执政，天理的生命便降低 2 点。</p><b>向天理宣战　›</b>','path')+'</div><small>已取得晨昏针。通关后可带着收藏从此刻重选。</small></section>'
+ btn('route-defy',picture(22)+'<h3>逆命伐天</h3><p>立即向天理发起终局，或继续试炼。每多击败一位执政，天理的开局护盾便减少 1 点。</p><b>向天理宣战　›</b>','path')+'</div><small>已取得晨昏针。通关后可带着收藏从此刻重选。</small></section>'
 }
 export function quest(s){
  const d=s.d,i=s.done,g=goal(d)

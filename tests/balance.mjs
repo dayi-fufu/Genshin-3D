@@ -1,4 +1,5 @@
 import {start,stats,fresh,claim,advance,discover,pass,play,legal,foes,move,combat,burn,purge,GOD_SLOT} from '../src/duel/rules.mjs'
+import {margin} from '../src/duel/scale.mjs'
 import {pathToFileURL} from 'node:url'
 // One-ply player: prefer clean trades and lethal damage, with no knowledge of future draws.
 function copy(g){
@@ -51,14 +52,14 @@ export function auto(g,allowMove=true,afterTurn){
  }
 }
 function run(count,puzzles,moves){
- const totals=foes.map(()=>({wins:0,turn:0,hp:0}))
+ const totals=foes.map(()=>({wins:0,turn:0,lead:0}))
  for(let n=0;n<count;n++){
   const g=start(fresh((n+1)*67391))
   for(const f of foes){
    if(puzzles&&!(f.id%2)&&f.id<8)discover(g,f.id/2)
    auto(g,moves)
    const t=totals[f.id]
-   t.wins+=Number(g.phase==='reward');t.turn+=g.fight.turn;t.hp+=Math.max(0,g.fight.hp)
+   t.wins+=Number(g.phase==='reward');t.turn+=g.fight.turn;t.lead+=margin(g.fight)
    // Only the first attempt counts. Retry to sample later battles with actual rewards.
    for(let r=0;g.phase==='lost'&&r<30;r++){start(g,r>3);auto(g,moves)}
    if(g.phase==='lost')throw Error('unbeatable at '+f.name)
@@ -66,7 +67,7 @@ function run(count,puzzles,moves){
   }
  }
  console.log({puzzles,moves,count})
- console.table(totals.map((t,i)=>[foes[i].name,Math.round(t.wins/count*100)+'%',(t.turn/count).toFixed(1),(t.hp/count).toFixed(1)]))
+ console.table(totals.map((t,i)=>[foes[i].name,Math.round(t.wins/count*100)+'%',(t.turn/count).toFixed(1),(t.lead/count).toFixed(1)+' 颗优势']))
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const n=Number(process.argv[2])||100

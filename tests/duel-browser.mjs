@@ -131,7 +131,7 @@ try{
  assert.equal((await read()).phase,'lost')
  await click('assist')
  const retry=await read()
- assert.equal(retry.fight.max,19);assert.equal(retry.stage,0)
+ assert.equal(retry.fight.shield,4);assert.equal(retry.stage,0)
  assert.deepEqual(retry.deck,end.deck);assert.deepEqual(retry.solved,end.solved)
  assert.deepEqual(errors,[])
  console.log('PASS offline, drag and touch, puzzles, campaign, saves, classic round-trip, loss and retry')

@@ -205,3 +205,26 @@ h2 small{margin-left:.42em;letter-spacing:.07em;font-size:1.71cqh;color:#d8bc89}
 .impact{z-index:4;-webkit-text-stroke:.065cqh #431905}
 .impact.reaction{-webkit-text-stroke:0}
 #shell:has(#overlay:not([hidden])) #messages{display:none}
+
+/* The brass balance occupies the left bay of the table. */
+.health.stones,.hero .health.stones{display:flex;align-items:center;gap:.3em;background:none;border:none;box-shadow:none;text-shadow:0 1px 3px #000;margin-top:.3cqh;color:#ffb398;font-size:1.95cqh;width:auto;white-space:nowrap}
+.hero .health.stones{color:#90ede2}.stones b{font:700 2.6cqh Georgia}
+.panCount{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;border:1px solid currentColor;border-radius:.45em;padding:.12em .55em;font:700 1.73cqh/1.45 var(--serif);background:#091223e8;box-shadow:0 .3em .8em #04040b99}
+.panCount.far{color:#ffb49c}.panCount.near{color:#9cf7e3}
+.weighing{position:absolute;top:64.4%;left:2.35%;width:17.8%;line-height:1.4;color:#ffe0a1;background:linear-gradient(90deg,transparent,#07101deb 25% 75%,transparent);border-block:1px solid;border-image:linear-gradient(90deg,transparent,#d5ae63,transparent) 1;padding:.4cqh 0}
+.weighing b,.weighing small{display:block}.weighing b{font-size:2.22cqh;letter-spacing:.12em}.weighing small{font-size:1.58cqh;color:#f8e9cb}
+#hud:has(.weighing) .explore,#hud:has(.weighing) .standby{top:12%;font-size:min(1.83cqh,1.18cqw);width:9.4%;height:5.65%;padding:0;text-align:center;white-space:nowrap;letter-spacing:.04em}
+#hud:has(.weighing) .standby{left:2%}
+#hud:has(.weighing) .explore{left:11.86%;gap:.33em}
+#hud:has(.weighing) .explore svg{width:1.1em;height:1.1em}
+#hud:has(.weighing) .altar{top:18.9%;left:2%;width:19.26%;font-size:min(1.79cqh,1.12cqw);padding:.8cqh 1.2cqh}
+#hud:has(.weighing) .altar em{justify-content:center}
+#hud:has(.weighing) .altar small{display:block;text-align:center;margin:.12em 0}
+#hud:has(.weighing) .altar span:not(.glyph-name){font-size:.86em;padding:.12em}
+ #hud:has(.weighing) .preview{top:42%;bottom:auto;left:50%;transform:translateX(-50%);max-width:58%;font-size:1.63cqh;background:#07101deb}
+#hud:has(.weighing) .orders{bottom:24%;font-size:1.68cqh}
+.panDetail{display:flex;align-items:center;gap:3cqh;margin:1.5cqh 0;padding:1.5cqh;background:#060d17a8}
+.panDetail h3{white-space:nowrap;color:#ffe6bb;font-size:2cqh}
+.panDetail div,.legend{display:flex;gap:1.4cqh;flex-wrap:wrap}
+.legend{justify-content:center;font-size:1.95cqh;margin:2.6cqh auto}
+.legend i,.panDetail i{display:inline-block;vertical-align:middle;width:1.55cqh;height:1.55cqh;transform:rotate(45deg);background:conic-gradient(from 45deg,#fff8,transparent 24%,#0006 25% 50%,transparent 50% 75%,#fff6 75%),var(--gem);box-shadow:0 0 .7em color-mix(in srgb,var(--gem) 40%,transparent);margin:.27em}

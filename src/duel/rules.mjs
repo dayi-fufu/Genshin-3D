@@ -1,6 +1,8 @@
 import {divines,divine,heal,hurt,bringGod,prepareGods,expireFields,summon,logEffect} from './divine.mjs'
 import {combat,inflict,clearMarks,copyField} from './elements.mjs'
 import {tactics,reserveChoice,respond} from './tactics.mjs'
+import {changes,limit,decided,margin} from './scale.mjs'
+import {rivalFor,draft} from './rivals.mjs'
 export {combat}
 // Numeric ids are stable save keys and map to painted tiles in illustration.js.
 export const cards = [
@@ -69,7 +71,14 @@ export const effects={
  涤罪:'消耗最多 3 层己方侵蚀，每层对所有敌军造成 1 点伤害。',
  裂甲:'登场时，己方侵蚀 +1，对正前方敌军造成 1 点伤害。'
 }
-export const describe=c=>effects[c.skill].replace('{n}',c.atk)
+export function describe(c,scaled=true){
+ const text=effects[c.skill].replace('{n}',c.atk)
+ if(!scaled)return text
+ if(c.id===32)return '落后至少 3 颗时，歌者为每个友方随从恢复 1 点生命并移走我方 1 颗结晶。其余情况召唤沙龙成员，对本路敌军造成 1 点水伤。均在交锋后触发 2 次。普世欢腾持续 2 回合，我方主将每次受伤或治疗积攒 1 点狂欢，下次伤害消耗全部层数，每层 +1。'
+ if(c.id===35)return text.replace('以 2 点生命存活','移走结晶至只落后 6 颗')
+ if(c.id===36)return text.replace('护盾先于生命扣除','护盾先于落晶结算')
+ return text.replace(/为己方主将恢复 (\d+) 点生命/,'移走我方至多 $1 颗结晶').replace('每层为主将恢复 2 点生命','每层移走我方至多 2 颗结晶')
+}
 export const entry=(id,lv=0)=>({id,lv})
 export function stats({id,lv=0}){
  const c=cards[id]
@@ -134,6 +143,11 @@ export function start(g,aid=false){
  g.fight={turn:1,max,hp:max,target,enemy:target,mana:3,cap:3,hand:[],pile:[],ours:Array(4).fill(null),theirs:Array(4).fill(null),moves:1,log:[],wave:0,aid}
  const b=g.fight
  // A curated tutorial hand, then seeded shuffles with a cheap unit guarantee.
+ if(!boss.nail&&!g.arena?.classic){
+  b.pans=[[],[]];b.hp=b.max=b.enemy=b.target=limit
+  if(aid)b.shield=4
+  if(boss.seals)b.enemyShield=boss.seals
+ }
  if(g.arena?.fullMana)b.mana=b.cap=5
  if(!g.arena&&!g.wins&&!g.losses)b.pile=g.deck.slice()
  else{
@@ -160,6 +174,7 @@ export function start(g,aid=false){
 function deploy(b,ours,i,c,g){
  const mine=ours?b.ours:b.theirs,other=ours?b.theirs:b.ours
  mine[i]=c
+ if(b.pans&&!divine(c.id))c.arrived=b.turn
  if(ours)c.maxHp=c.hp
  const strike=(j,n)=>inflict(b,ours?0:1,j,n,c)
  const key=ours?'rot':'foeRot'
@@ -170,25 +185,21 @@ function deploy(b,ours,i,c,g){
   case '狂噬':b[key]+=2;break
   case '净旗':{
    const aid=consume(2)*2
-   if(ours)heal(b,aid)
-   else b.enemy=Math.min(b.target,b.enemy+aid)
+   heal(b,aid,ours?1:0)
    break
   }
   case '噬霜':if(b[key]>=2){consume(2);c.atk+=2;if(other[i])other[i].frozen=true}break
   case '涤罪':{const n=consume(3);other.forEach((_,j)=>strike(j,n));break}
   case '裂甲':b[key]++;strike(i,1);break
   case '突袭':strike(i,1);break
-  case '复苏':
-   if(ours)heal(b,3)
-   else b.enemy=Math.min(b.target,b.enemy+3)
-   break
+  case '复苏':heal(b,3,ours?1:0);break
   case '落雷':other.forEach((_,j)=>strike(j,1));break
   case '霜缚':if(other[i])other[i].frozen=true;break
-  case '回溯':b.mana+=2;draw(g,1);break
+  case '回溯':if(ours){b.mana+=2;draw(g,1)}break
   case '引路':if(ours)draw(g,1);break
   case '繁生':mine.forEach(o=>{if(o&&o!==c){o.atk++;o.maxHp=(o.maxHp??o.hp)+2;o.hp+=2}});break
   case '引渡':other[i]=null;break
-  case '花信':heal(b,2);break
+  case '花信':heal(b,2,ours?1:0);break
   case '补给':draw(g,1);b.mana++;break
   case '锻火':strike(i,2);break
   case '连锁':for(let j=i-1;j<=i+1;j++)strike(j,2);break
@@ -225,7 +236,27 @@ function reinforcements(g,t){
  if(opponent(g).elite>1&&t>=5&&t%2)wave.push(1)
  return wave
 }
+function planTable(g,t){
+ const b=g.fight,r=rivalFor(g.stage,g.contract)
+ if(b.queue.some(Boolean))return
+ const strategy=tactics(g.stage,g.contract)
+ const lanes=!g.stage&&t===1?[1,3,2,0]:shuffle(g,[0,1,2,3])
+ lanes.sort((a,z)=>Number(!!b.theirs[a])-Number(!!b.theirs[z]))
+ for(const ids of draft(b,r,t,()=>random(g))){
+  const candidates=ids.map(id=>{
+   const c=stats(entry(id))
+   if(g.stage===1&&t%2===0)c.hp++
+   return c
+  })
+  const rotate=g.stage===5||g.stage===8&&t%4===0
+  const pick=strategy&&t>1?reserveChoice(b,lanes,candidates,rotate,deploy,r.rank===4?strategy:null):
+   {lane:lanes[0],card:candidates[0]}
+  lanes.splice(lanes.indexOf(pick.lane),1)
+  b.queue[pick.lane]=pick.card
+ }
+}
 function plan(g,t){
+ if(g.fight.pans)return planTable(g,t)
  const b=g.fight,boss=opponent(g),s=g.stage,legacy=g.arena?.legacy
  // A blocked reserve keeps its original lane. No backlog builds behind it.
  if(!legacy&&b.queue.some(Boolean))return
@@ -265,14 +296,14 @@ function arrive(g){
  }else{
   if(s===5||(s===8&&t%4===0)){b.ours.unshift(b.ours.pop());note(b,'移界 · 我方阵列右移一格')}
   if(s===6)b.theirs.forEach(c=>{if(c)c.hp++})
-  if((s===3&&t%2)||(s===8&&t%4===0)){hurt(b,1,2);note(b,boss.skill+' · 主将受击 2')}
+  if((s===3&&t%2)||(s===8&&t%4===0)){hurt(b,1,2,s===3?'火':'无');note(b,boss.skill+' · 主将受击 2')}
   if(boss.abyss&&!(t%3)){b.rot++;note(b,'裂隙蔓延 · 侵蚀 +1')}
   if(finish(g))return
  }
  const names=[],arrived=[]
  b.queue.forEach((c,i)=>{
   if(!c||b.theirs[i])return
-  if(!g.arena?.legacy&&arrived.length)return
+  if(decided(b)||(!g.arena?.legacy&&arrived.length>=(b.pans?(t===1?3:2):1)))return
   arrived.push(i)
   b.queue[i]=null;deploy(b,false,i,c,g)
   names.push((i+1)+'路 '+c.name)
@@ -349,9 +380,9 @@ export function purge(g){
 // The preview and live resolution must consume the same summons, shields
 // and one-shot effects, including damage outside of direct combat.
 function settle(b,stage){
- const hp=b.hp,enemy=b.enemy,result=combat(b)
- if(!b.nail&&b.enemy<=0){
-  logEffect(b,'击破 · 敌方 −'+result.give)
+ const hp=b.hp,enemy=b.enemy,pans=b.pans,result=combat(b)
+ if(decided(b)||!b.nail&&b.enemy<=0){
+  logEffect(b,b.pans?'天平倾覆 · '+(b.hp<=0?'我方':'敌方')+'落败':'击破 · 敌方 −'+result.give)
   return result
  }
  if(stage===7&&result.fallen){hurt(b,1,1);logEffect(b,'挽歌 · 主将受击 1')}
@@ -362,7 +393,7 @@ function settle(b,stage){
   result.blow=judgment(b,0)
   hurt(b,1,result.blow)
  }
- result.take=hp-b.hp;result.give=enemy-b.enemy
+ Object.assign(result,changes(b,hp,enemy,pans))
  expireFields(b)
  return result
 }
@@ -378,12 +409,18 @@ export function pass(g){
   note(b,'判罚 −'+blow+' · 已护送 '+b.saved.length+' 人')
   b.enemy=b.target
  }
- note(b,'交锋 · '+(b.nail?'削减钉势':'敌方 −')+result.give+'　我方 '+(result.take<0?'＋':'−')+Math.abs(result.take))
+ if(b.pans)note(b,'交锋 · 结晶变化　敌方 '+(result.give>0?'+':'')+result.give+'　我方 '+(result.take>0?'+':'')+result.take)
+ else note(b,'交锋 · '+(b.nail?'削减钉势':'敌方 −')+result.give+'　我方 '+(result.take<0?'＋':'−')+Math.abs(result.take))
  if(finish(g))return result
  b.turn++;b.purged=false
  if(b.turn>12){
   const damage=b.turn-12
-  hurt(b,1,damage);hurt(b,0,damage);note(b,'星夜将尽 · 双方生命 −'+damage)
+  if(b.pans){
+   if(margin(b)){
+    const side=margin(b)>0?0:1
+    hurt(b,side,damage);note(b,'星夜将尽 · '+(side?'我方':'敌方')+'承受 '+damage+' 点无元素伤害')
+   }
+  }else{hurt(b,1,damage);hurt(b,0,damage);note(b,'星夜将尽 · 双方生命 −'+damage)}
   if(finish(g))return result
  }
  b.cap=g.arena?.fullMana?5:Math.min(5,2+b.turn);b.mana=b.cap;b.moves=1

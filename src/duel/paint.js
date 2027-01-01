@@ -89,8 +89,8 @@ function divineTrim(p,c,gold){
  for(let i=0;i<5;i++)star(p,148+i*26,33+Math.abs(2-i)*2,i===2?15:10,'#fff1bc',gold)
  p.restore()
 }
-export function face(c,board=false){
- const key=[board,c.id,c.atk,c.hp,c.lv,c.frozen,c.aura,c.weakened,c.fury,c.seed].join('-')
+export function face(c,board=false,resting=false){
+ const key=[board,resting,c.id,c.atk,c.hp,c.lv,c.frozen,c.aura,c.weakened,c.fury,c.seed].join('-')
  if(portraits.has(key))return portraits.get(key)
  const result=paint(400,540,p=>{
   const spec=cards[c.id]
@@ -135,6 +135,10 @@ export function face(c,board=false){
   if(board&&(c.seed||c.fury)){
    path(p,'M235 24H382V88H235L214 56Z','#0c1725',gold,3)
    title(p,304,57,c.seed?'蕴种 '+c.seed:'战意 '+c.fury,36,c.seed?'#c4ff95':c.color,142)
+  }
+  if(resting){
+   path(p,'M117 18H283L303 48L283 78H117L97 48Z','#0b1925f5','#e7bf89',3)
+   title(p,200,51,'待 命',42,'#ffe0a6',145)
   }
   if(board&&c.aura){
    path(p,'M12 16H94V91L53 111L12 91Z','#091521',ink[c.aura],5)

@@ -4,7 +4,7 @@ import {tactics,respond,choices} from '../src/duel/tactics.mjs'
 
 const unit=id=>stats(entry(id))
 function table(stage=8){
- const g=start({...fresh(831),wins:3,stage})
+ const g=start({...fresh(831),wins:3,stage,arena:{classic:true}}) // test pre-scale journals
  const b=g.fight
  b.ours.fill(null);b.theirs.fill(null);b.queue.fill(null);b.turn=2
  return g

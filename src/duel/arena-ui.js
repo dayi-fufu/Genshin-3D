@@ -1,6 +1,7 @@
 import {roster,groups,starters,pool,deckName,deckError,preset} from './arena.mjs'
 import {cards,stats,describe} from './rules.mjs'
 import {button,icon,avatar,detail} from './ui.js'
+import {rivalFor} from './rivals.mjs'
 import {tactics} from './tactics.mjs'
 import {fullLabel} from '../controls.js'
 
@@ -8,14 +9,14 @@ const btn=(id,title,cls='',hint='')=>button('a-'+id,title,cls,hint)
 const check=(id,label,on)=>btn(id,'<i>'+(on?'✓':'')+'</i>'+label,'tick'+(on?' on':''))
 const canvas=({id,lv=0})=>`<canvas width="400" height="540" data-portrait="${id}:${lv}" aria-label="${cards[id].name}"></canvas>`
 const forDeck=p=>p.deck<0?p.custom:preset(p.deck)
-const label=s=>(s.pace?'':'旧版 · ')+deckName(s.deck)+'　·　'+(s.fullMana?'满星辉':'标准')+'　·　种子 '+s.seed
+const label=s=>(s.pace===3?'':'旧版 · ')+deckName(s.deck)+'　·　'+(s.fullMana?'满星辉':'标准')+'　·　种子 '+s.seed
 const heading=(small,title)=>`<small class="kicker">✦　${small}　✦</small><h2>${title}</h2>`
 const manaText=s=>s.fullMana?'每轮 5 星辉':'星辉 3 → 4 → 5'
 function rival(contract){
- const {foe:f}=contract,plan=tactics(f.stage,contract)
+ const {foe:f}=contract,plan=tactics(f.stage,contract),r=rivalFor(f.stage,contract)
  return `<div class="rival">${avatar(f.face)}<div>
- <h3>${f.name} <small>${icon('heart')} ${f.hp}</small></h3>
- <p><b>${f.skill}</b>　${f.rule}</p>
+ <h3>${f.name} <small>起手 ${r.open.length} 张</small></h3>
+ <p><b>${r.name}</b>　${r.hint}</p>
  <small>${plan?'战术 · '+plan.name+'　调位＋元素击':'基础战术 · 按预备栏增援'}</small></div></div>`
 }
 function lobby(p){
@@ -28,7 +29,7 @@ function lobby(p){
   const f=roster[id].foe
   return btn('foe:'+id,avatar(f.face)+'<span>'+f.name+'</span>',id===p.foe?'chosen':'')
  }).join('')
- const resume=p.match?btn('resume',icon('cards')+(p.match.setup.pace?' 继续对局 · ':' 继续旧版 · ')+roster[p.match.setup.foe].foe.name,'resume'):''
+ const resume=p.match?btn('resume',icon('cards')+(p.match.setup.pace===3?' 继续对局 · ':' 继续旧版 · ')+roster[p.match.setup.foe].foe.name,'resume'):''
  const extra=p.custom.length?btn('deck:-1','自选牌组 · '+p.custom.length+' 张',p.deck<0?'chosen':''):'<span>全卡池开放</span>'
  return `<header><h1>${icon('star')} 纯牌对战</h1>${resume}<div>
  ${btn('history',icon('log')+' 对战记录')}
@@ -39,7 +40,7 @@ function lobby(p){
  <h2>出战牌组<small>${deckName(p.deck)} · ${deck.length} 张</small></h2>
  <div class="presetGrid">${sets}</div>
  <div class="customLine">${extra}${btn('edit',icon('cards')+' 自由组牌　›')}</div></section>
- <section class="matchBox"><h2>选择对手<small>每轮抽 1 张　·　敌方至多上 1 张</small></h2>
+ <section class="matchBox"><h2>选择对手<small>每轮抽 1 张　·　天平差 8 颗判负</small></h2>
  <div class="tabs">${tabs}</div><div class="players">${names}</div>
  ${rival(roster[p.foe])}
  <div class="testing">
@@ -77,7 +78,7 @@ function editor(a){
 }
 function summary(m){
  const r=m.result
- return `<p>${r.turn} 回合　·　剩余生命　我方 ${r.hp} / 敌方 ${r.enemy}</p>
+ return `<p>${r.turn} 回合　·　${r.crystals?'结晶　我方 '+r.crystals[1]+' / 敌方 '+r.crystals[0]:'剩余生命　我方 '+r.hp+' / 敌方 '+r.enemy}</p>
  <p>${r.god&&cards[r.god]?.title?cards[r.god].title+'　':''}出牌 ${r.played}　调位 ${r.moved}　反应 ${r.reactions[0]} / ${r.reactions[1]}（我 / 敌）　撤销 ${m.undos}</p>`
 }
 function history(p){

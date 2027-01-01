@@ -4,7 +4,7 @@ import {heal,hurt,divines,statusList,prepareGods,bringGod,afterClash} from '../s
 import {element,inflict} from '../src/duel/elements.mjs'
 const unit=(hp=16,aura,atk=0)=>({...stats(entry(0)),maxHp:hp,hp,atk,...(aura?{aura}:{})})
 function table(id){
- const g=start({...fresh(3674),patron:id})
+ const g=start({...fresh(3674),patron:id,arena:{classic:true}}) // saved HP games use the original thresholds
  const b=g.fight
  b.theirs.fill(null);b.queue.fill(null)
  b.target=b.enemy=80;b.turn=3;b.cap=b.mana=5

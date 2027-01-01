@@ -1,8 +1,9 @@
 import * as T from 'three'
-import {add,group,mesh,box,cyl,ring,sphere,glow,mat,star,bake,pi,sin,cos,motes} from '../model.js'
+import {add,group,mesh,box,cyl,ring,sphere,shadow,glow,mat,star,bake,pi,sin,cos,motes} from '../model.js'
 import {clashSound} from '../sound.js'
 import {ink as elementInk} from './elements.mjs'
 import {face,inlay} from './paint.js'
+import {balance} from './balance.js'
 import {chamber} from './chamber.js'
 
 const gild=0xe1a255,wood=0x4b2515,ink=0x0e151d
@@ -22,8 +23,28 @@ export function table(canvas,images,press){
   const m=new T.MeshBasicMaterial({map:texture(img),transparent:alpha,alphaTest:alpha?.05:0})
   const o=mesh(gr,new T.PlaneGeometry(w,d),m,x,y,z);o.rotation.x=-pi/2;return o
  }
- const surface=print(desk,images.table,0,0,-.45,18.45,11.7)
- box(desk,wood,0,-.32,0,30,.6,13.4)
+ const surface=print(desk,images.table,0,0,-1.1,18.45,13.6)
+ box(desk,wood,0,-.34,-1,32,.6,14)
+ const scales=balance(desk,canvas)
+ const rails=group(desk)
+ // A stepped walnut frame surrounds the lowered playing field.
+ for(const d of [-1,1]){
+  const x=4.055*d
+  box(rails,0x281517,x,.052,-1.74,.18,.1,8.82)
+  for(const a of [-1,1])box(rails,0xb77b39,x+.073*a,.112,-1.74,.02,.026,8.82)
+  for(const z of [-6.11,-3.62,-.52,2.6]){
+   const foot=group(rails,x,.13,z)
+   cyl(foot,0x7a4528,0,0,0,.136,.098,.155,8)
+   cyl(foot,gild,0,.06,0,.12,.033,.13,8)
+   cyl(foot,ink,0,.089,0,.084,.03,.09,8)
+   star(foot,mat(0xffce73,true),0,.109,0,.068,.34,4,.01).rotation.x=-pi/2
+  }
+  for(const z of [-6.1,2.63]){
+   box(rails,0x462419,d*2,.05,z,4,.1,.17)
+   box(rails,0xe1a255,d*2,.108,z,4,.02,.025)
+  }
+ }
+ bake(rails)
  const flames=[]
  function candle(gr,x,z,h,y=0){
   const g=group(gr,x,y,z),fixed=group(g)
@@ -47,7 +68,7 @@ export function table(canvas,images,press){
  }
  const sides=group(desk)
  for(const d of [-1,1]){
-  const bunch=group(sides,6.24*d,0,-2.67)
+  const bunch=group(sides,6.24*d,0,d<0?-4.94:-3.93)
   candle(bunch,0,0,1.25);candle(bunch,.64*d,.12,.79);candle(bunch,-.44*d,.56,.54)
   add(bunch,new T.PointLight(0xffae41,1.25,4),0,1.75,.28)
   glow(bunch,0xff760f,0,.16,0,4.6,.33)
@@ -58,7 +79,7 @@ export function table(canvas,images,press){
   box(drawPile,i%2?0x8f5c2d:0xf2c783,0,i*.036,0,1.3,.035,1.8).rotation.y=.016*sin(i)
  }
  print(drawPile,inlay('back'),0,.42,0,1.36,1.84,true)
- const deco=group(desk,0,.035,-.46)
+ const deco=group(desk,0,.055,-.52)
  for(const d of [-1,1]){
   box(deco,gild,2.23*d,0,0,3.93,.014,.018)
   for(let j=0;j<3;j++)box(deco,gild,(4.24+j*.16)*d,0,0,.08-j*.018,.018,.08-j*.018).rotation.y=pi/4
@@ -71,20 +92,24 @@ export function table(canvas,images,press){
  glow(seal,0xffb13b,0,.09,0,1.2,.48)
  const slots=[],slotMaps=['base','ok'].map(mode=>texture(inlay(mode)))
  for(let s=0;s<3;s++)for(let i=0;i<4;i++){
-  const x=(i-1.5)*2.01,z=[-1.79,.87,-3.73][s]
+  const x=(i-1.5)*2.01,z=[-2.11,1.01,-4.83][s]
   const well=mesh(desk,new T.PlaneGeometry(1.73,2.35),new T.MeshBasicMaterial({map:slotMaps[0],transparent:true}),x,.022,z)
   well.rotation.x=-pi/2
-  const card=group(desk,x,.045,z)
-  box(card,0x896338,0,.026,0,1.607,.047,2.174)
-  const pic=mesh(card,new T.PlaneGeometry(1.675,2.263),new T.MeshBasicMaterial({alphaTest:.35}),0,.06,0)
+  const card=group(desk,x,.05,z)
+  box(card,0x251621,0,.024,0,1.62,.068,2.19)
+  box(card,gild,0,.069,0,1.608,.022,2.183)
+  const shade=shadow(desk,x+.079,.034,z+.12,3.15)
+  shade.material.color.set(0x020206);shade.material.opacity=.94
+  const pic=mesh(card,new T.PlaneGeometry(1.675,2.263),new T.MeshBasicMaterial({alphaTest:.35}),0,.084,0)
   pic.rotation.x=-pi/2
   const scale=[.88,.94,.57][s]
-  well.scale.setScalar(scale);card.scale.setScalar(scale)
+  const stretch=[1.19,1.15,1.28][s]
+  well.scale.set(scale,scale*stretch,1);card.scale.set(scale,scale,scale*stretch)
   if(s===2){
    well.material.color.set(0x9ebada)
-   box(desk,mat(0xf6ce7e,true),x,.036,z+.764,.114,.008,.114).rotation.y=pi/4
+   box(desk,mat(0xf6ce7e,true),x,.036,z+.945,.114,.008,.114).rotation.y=pi/4
   }
-  slots.push({well,card,pic,x,z,s,i,scale})
+  slots.push({well,card,shade,pic,x,z,s,i,scale,stretch})
  }
  const dust=motes(desk,98,8,2.1,5,0xffda84)
  let vault,view=-2,g,travel,hitAt=-5000,locked=false,attacking=-1,strikes=[]
@@ -93,7 +118,7 @@ export function table(canvas,images,press){
  function destination(){
   const dist=16*Math.max(1,1.43/ratio)
   if(view===-2){
-   endLook.set(0,0,0);endEye.set(0,dist*.89,dist*Math.sqrt(1-.89**2))
+   endLook.set(0,0,0);endEye.set(0,dist*.762,dist*Math.sqrt(1-.762**2))
   }else if(view===-1){
    const z=18/ratio/.56
    endLook.set(0,2.9,-12);endEye.set(0,4.9,z-12)
@@ -113,11 +138,13 @@ export function table(canvas,images,press){
   renderer.setPixelRatio(Math.min(2,devicePixelRatio,2400/w))
   renderer.setSize(w,h,false)
   sides.scale.x=Math.max(.8,Math.min(ratio/1.77,1.16))
-  surface.scale.x=Math.max(.88,ratio/1.77)
+  surface.scale.x=Math.max(.98,ratio/1.48)
+  scales.resize(ratio)
   destination();travel=null;snap()
  }
  new ResizeObserver(resize).observe(canvas);resize()
  function update(state,mode,targets=[],flash=-1){
+  scales.set(state.fight.pans,state.reduced||g?.fight!==state.fight)
   g=state
   if(mode!==view){
    if(!vault)vault=chamber(scene,images,candle)
@@ -138,10 +165,10 @@ export function table(canvas,images,press){
     slot.unit=unit
    }
    well.material.map=slotMaps[+targets.includes(s*4+i)]
-   card.visible=!!unit
+   card.visible=slot.shade.visible=!!unit
    card.userData.still=!!unit?.frozen
    if(unit){
-    const cv=face(unit,true)
+    const cv=face(unit,true,unit.arrived===g.fight.turn)
     if(pic.material.map?.image!==cv){
      pic.material.map?.dispose();pic.material.map=texture(cv);pic.material.needsUpdate=true
     }
@@ -158,8 +185,9 @@ export function table(canvas,images,press){
   if(view!==-2)return vault.pick(ray.ray,view)
   const p=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-.06),new T.Vector3())
   if(!p)return -1
+  if(p.x< -4&&scales.pick(ray))return 13
   if(Math.abs(p.x-5.87*sides.scale.x)<.88&&Math.abs(p.z-.95)<1.16)return 8
-  const slot=slots.findIndex(o=>Math.abs(o.x-p.x)<.96&&Math.abs(o.z-p.z)<1.29*o.scale)
+  const slot=slots.findIndex(o=>Math.abs(o.x-p.x)<.96&&Math.abs(o.z-p.z)<1.29*o.scale*o.stretch)
   return slot>=8?slot+1:slot
  }
  canvas.addEventListener('click',e=>{const i=locate(e);if(i>=0)press(i);else if(view===-2)press(-1)})
@@ -199,6 +227,7 @@ export function table(canvas,images,press){
    card.rotation.x=(s?1:-1)*(slide*.28-strike*.34+recoil*.22)
    card.rotation.z=recoil*sin((t-hit)*.067)*.08
   }
+  scales.animate(t,camera,!travel&&view===-2,g.reduced)
   renderer.render(scene,camera)
  })
  function float(slot,text,cls,color){
@@ -248,7 +277,7 @@ export function table(canvas,images,press){
   for(const h of list){
    const slot=slots[side*4+h.i],color=elementInk[h.tag]||(side?'#ff7962':'#ffd389')
    if(h.broken){
-    slot.card.visible=false
+    slot.card.visible=slot.shade.visible=false
     if(!h.n)burst(slot,color,true)
    }
    if(!h.n&&!h.heal&&!h.place)continue
@@ -277,6 +306,6 @@ export function table(canvas,images,press){
   if(!g.muted&&!g.reduced)clashSound('swing')
   attacking=side;strikes=lanes;hitAt=performance.now();locked=true
  }
- return {update,impact,hits,react,pause(value){paused=value;if(!paused)resize()},strike,release(){locked=false;attacking=-1},locate}
+ return {update,impact,hits,react,weigh(pans){scales.set(pans,g.reduced)},pause(value){paused=value;if(paused)scales.hide();else resize()},strike,release(){locked=false;attacking=-1},locate}
 
 }

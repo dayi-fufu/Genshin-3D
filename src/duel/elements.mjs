@@ -1,4 +1,5 @@
 import {divine,bonus,hurt,afterClash,logEffect,summon} from './divine.mjs'
+import {changes,decided} from './scale.mjs'
 // Only battlefield units carry an aura. Wind and rock consume a compatible
 // aura but never persist. Secondary damage cannot start another reaction.
 const tags={1:'火',9:'火',18:'火',27:'火',21:'水',28:'水',6:'冰',11:'冰',26:'冰',5:'雷',19:'雷',24:'雷'}
@@ -59,7 +60,7 @@ function reaction(b,side,i,tag,mark,step){
    if(plus)label=name==='绽放'?'三路 −2':'邻路 −2'
    break
   case '燃烧':
-   area(i);hurt(b,side,1+plus)
+   area(i);hurt(b,side,1+plus,'火')
    if(plus)label='目标与主将 −2'
    break
   case '感电':{
@@ -70,7 +71,7 @@ function reaction(b,side,i,tag,mark,step){
     if(ripple&&b.rippleTurn!==b.turn){ripple.uses++;b.rippleTurn=b.turn}
    }
    const n=(lunar?4:2)+plus
-   hurt(b,side,n);label='主将 −'+n
+   hurt(b,side,n,'雷');label='主将 −'+n
    break
   }
   case '结晶':{
@@ -90,7 +91,7 @@ function reaction(b,side,i,tag,mark,step){
 // Side is the target row, 1 for the player and 0 for the opponent.
 export function inflict(b,side,i,n,source,clash,step=clash?side+1:0){
  const row=side?b.ours:b.theirs
- if(!n||!row[i])return 0
+ if(decided(b)||!n||!row[i])return 0
  const overflow=hit(row,i,n+(clash?0:bonus(b,side))),target=row[i],tag=element(source)
  if(!target||!tag)return overflow
  const state=clash?.get(target)
@@ -108,7 +109,7 @@ export function clearMarks(b){
 }
 export function copyField(b){
  const copy=c=>c&&{...c}
- return {ours:b.ours.map(copy),theirs:b.theirs.map(copy),summons:b.summons?.map(copy),reactions:[],log:null}
+ return {...(b.pans?{pans:b.pans}:{}),ours:b.ours.map(copy),theirs:b.theirs.map(copy),summons:b.summons?.map(copy),reactions:[],log:null}
 }
 // Capture existing statuses before resolving player-first volleys.
 export function combat(b){
@@ -117,20 +118,21 @@ export function combat(b){
   snapshot.set(card,{aura:card.aura,power:card.frozen?0:powerOf(card)})
   delete card.frozen;delete card.weakened
  }
- const hp=b.hp,enemy=b.enemy,allies=b.ours.filter(Boolean).length
+ const hp=b.hp,enemy=b.enemy,pans=b.pans,allies=b.ours.filter(Boolean).length
  const lanes=Array.from({length:4},()=>({x:0,y:0,out:0,lost:0}))
  function volley(side){
   const attackers=side?b.theirs:b.ours,defenders=side?b.ours:b.theirs
   const attacks=attackers.map((c,i)=>{
    if(!c)return
    const target=defenders[i],base=snapshot.get(c).power
-   if(!base)return
+   if(!base||b.pans&&c.arrived===b.turn)return
    const fury=target&&c.fury||0
    if(fury)c.fury=0
-   return {c,target,n:base+fury+(!target&&c.skill==='追猎'?1:0)}
+   const direct=!target&&c.skill==='追猎'?1:0
+   return {c,target,n:base+fury+direct}
   })
   attacks.forEach((attack,i)=>{
-   if(!attack)return
+   if(!attack||decided(b))return
    const {c,target}=attack
    const n=attack.n+(target&&!defenders[i]?0:bonus(b,side))
    // With one divine slot, Nahida's next normal attack can also meet
@@ -142,7 +144,7 @@ export function combat(b){
    }
    const excess=target?inflict(b,side,i,n,c,snapshot):0
    const out=!target?n:c.skill==='贯穿'?excess:0
-   const dealt=hurt(b,side,out)
+   const dealt=hurt(b,side,out,element(c))
    const lane=lanes[i]
    lane[side?'y':'x']=damage(target,n)
    lane[side?'lost':'out']=dealt
@@ -151,9 +153,11 @@ export function combat(b){
   })
  }
  volley(0)
+ const stages=b.pans?[b.pans]:[]
  lanes.forEach((lane,i)=>{lane.defeated=!b.theirs[i]})
  if(b.nail||b.enemy>0)volley(1)
+ if(b.pans)stages.push(b.pans)
  lanes.forEach((lane,i)=>{lane.fell=!b.ours[i]})
  const echoes=afterClash(b,(i,n,c)=>inflict(b,0,i,n,c,null,3))
- return {take:hp-b.hp,give:enemy-b.enemy,lanes,echoes,fallen:allies-b.ours.filter(Boolean).length}
+ return {...changes(b,hp,enemy,pans),stages,lanes,echoes,fallen:allies-b.ours.filter(Boolean).length}
 }
