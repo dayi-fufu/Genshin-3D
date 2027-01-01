@@ -81,7 +81,7 @@ try{
   assert.equal(new Set([...artwork,...portraits]).size,38)
   await shot('gods')
   await click('invoke:34');await key('2')
-  await page.waitForFunction(()=>document.querySelector('.altar em')?.textContent.includes('已登场'))
+  await page.locator('.altar.invoked').waitFor()
  }
  await god()
  assert.equal(await page.locator('video').count(),0)

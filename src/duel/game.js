@@ -3,13 +3,12 @@ import {openPractice,practiceAction} from './practice.js'
 import {workshop,reviewBar,practicePanel,replacePrompt} from './arena-ui.js'
 import {cutscene} from './cutscene.js'
 import {divine} from './divine.mjs'
-import {margin,lead} from './scale.mjs'
 import {element} from './elements.mjs'
 import {toggleScreen,screenEvents,screenKey} from '../controls.js'
 import {face,initArt,prepareGlyphs} from './paint.js'
-import {fresh,start,play,move,pass,stats,legal,claim,advance,swap,discover,rewind,purge,restoreQueue,GOD_SLOT,cardAt} from './rules.mjs'
+import {fresh,start,play,move,pass,stats,legal,claim,advance,swap,discover,rewind,purge,restoreQueue,GOD_SLOT,cardAt,trackDamage} from './rules.mjs'
 import {initial,melody,turn} from './locks.mjs'
-import {hud,roomHud,panel,detail,drawFaces,button,icon} from './ui.js'
+import {hud,roomHud,panel,inspect,drawFaces,button,icon} from './ui.js'
 import {illustration,atlasKeys,rivalPortrait} from './illustration.js'
 import {table} from './table.js'
 import {startAudio,mix,ding,clashSound} from '../sound.js'
@@ -17,7 +16,7 @@ import {startAudio,mix,ding,clashSound} from '../sound.js'
 let root=document,dom,overlay,shell,messages,bridge,active=false
 const $=s=>root.querySelector(s)
 const key='court.duel.1',assets=window.art,images={}
-let g,scene,view=-2,pick=-1,moving=-1,info=null,menu='',tab=0,busy=false,hint=false,playing=false,flash=-1
+let g,scene,view=-2,pick=-1,moving=-1,menu='',tab=0,busy=false,hint=false,playing=false,flash=-1
 let screening=false,arena=null
 let timer,soundStarted=false,sequence=0,drag,ignore=0
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -38,13 +37,43 @@ function audio(){
  if(!soundStarted){startAudio();soundStarted=true;sync()}
 }
 const tone=(freq=560,len=.18)=>{if(!g.muted)ding(freq,len,.12)}
-const resetPick=()=>{pick=-1;moving=-1;info=null}
+const resetPick=()=>{pick=-1;moving=-1}
 function targets(){
  if(pick>=0)return legal(g,pick).map(i=>stats(cardAt(g,pick)).hp?4+i:i)
  if(moving>=0)return g.fight.ours.flatMap((c,i)=>i===moving?[]:[4+i])
  return []
 }
+let hovered='',hold,held=false
+function hideTip(){
+ clearTimeout(hold)
+ if(hovered)$('#info')?.replaceChildren()
+ hovered=''
+}
+function showTip(e){
+ if(!active||busy||drag?.ghost||menu||view!==-2||g.phase!=='play')return
+ const el=e.target.closest('[data-do],[data-inspect]')
+ const slot=e.target===$('#stage')?scene.locate(e):-1
+ const key=el?.dataset.inspect||el?.dataset.do||(slot===8?'deck':slot===13?'balance':slot>=0?'slot:'+slot:'')
+ if(!key)return hideTip()
+ const box=$('#info')
+ if(hovered!==key){
+  hovered=key
+  box.innerHTML=inspect(g,key,el?.getAttribute('aria-label'))
+ }
+ if(!box.firstChild)return
+ const r=shell.getBoundingClientRect(),rot=innerHeight>innerWidth
+ const rect=el?.getBoundingClientRect()
+ const px=e.clientX??rect.left+rect.width/2,py=e.clientY??rect.top+rect.height/2
+ const x=rot?py-r.top:px-r.left,y=rot?r.right-px:py-r.top
+ const w=shell.clientWidth,h=shell.clientHeight,pad=h*.018,gap=slot<0?2*pad:h*.1
+ const left=key.startsWith('pick:')?x-box.offsetWidth/2:x<w/2?x+gap:x-gap-box.offsetWidth
+ const top=key.startsWith('pick:')?h*.70-box.offsetHeight:y-box.offsetHeight/2
+ box.style.left=Math.max(pad,Math.min(left,w-box.offsetWidth-pad))+'px'
+ box.style.top=Math.max(pad,Math.min(top,h-box.offsetHeight-pad))+'px'
+ return true
+}
 function render(){
+ hideTip()
  if(arena){
   const {page,review}=arena
   overlay.classList.toggle('workshop',!!page)
@@ -64,7 +93,8 @@ function render(){
  shell.classList.toggle('still',g.reduced)
  shell.dataset.view=view
  shell.dataset.phase=g.phase
- dom.innerHTML=view===-2?hud(g,pick,moving,info):roomHud(g,view,hint,playing)
+ dom.innerHTML=view===-2?hud(g,pick):roomHud(g,view,hint,playing)
+ if(view===-2)for(const el of dom.querySelectorAll('[title]'))el.removeAttribute('title')
  drawFaces(dom)
  scene.update(g,view,targets(),flash)
  if(!menu&&g.phase!=='play')menu=g.phase
@@ -97,7 +127,7 @@ function choose(k){
  const v=cardAt(g,k)
  if(!v)return
  if(k===pick){resetPick();render();return}
- resetPick();info=stats(v)
+ resetPick();const info=stats(v)
  if(info.cost>g.fight.mana)toast('星辉不足 · 需要 '+info.cost+' 点')
  else if(!legal(g,k).length)toast(info.hp?'我方没有空位':'没有可选的敌军')
  else {pick=k;tone(470)}
@@ -107,7 +137,7 @@ const actions={play,move,pass,purge}
 const perform=(kind,...args)=>arena?takeAction(arena.p,g,kind,...args):actions[kind](g,...args)
 async function putCard(k,i){
  const b=g.fight,c=stats(cardAt(g,k)),god=divine(c.id)
- const hp=b.theirs.map(t=>t?.hp||0)
+ const damage=trackDamage(b.theirs)
  if(!perform('play',k,i))return
  resetPick();save()
  if(god&&!g.arena?.skipVideo){
@@ -124,14 +154,19 @@ async function putCard(k,i){
   }
   if(!ok)toast('演出加载失败 · 神明已登场')
  }else if(!g.muted)clashSound('place')
- if(g.phase!=='play'&&b.pans&&!g.reduced){
-  busy=true;dom.inert=true;scene.weigh(b.pans);await sleep(670);busy=false
- }
- render()
- const hits=hp.map((v,j)=>({i:j,tag:element(c),n:v-(b.theirs[j]?.hp||0),broken:v>0&&!b.theirs[j]})).filter(h=>h.n>0)
+ const finished=g.phase!=='play'
+ if(!finished)render()
+ const hits=damage(element(c))
  if(god)scene.hits([{i,place:true,tag:god.tag}],1,'divine')
+ else if(c.hp)scene.land(i,1,element(c))
  if(hits.length)scene.hits(hits,0,b.reactions.length?'reaction':'impact')
  scene.react(b.reactions)
+ if(finished){
+  busy=true;dom.inert=true;hideTip()
+  if(b.pans)scene.weigh(b.pans)
+  await sleep(g.reduced?260:670)
+  busy=false;render()
+ }
 }
 function press(i){
  if(busy||menu)return
@@ -146,13 +181,13 @@ function press(i){
   putCard(pick,i%4);return
  }
  if(moving>=0&&i>=4&&perform('move',moving,i-4)){
-  resetPick();tone(420);save();render();toast(b.log[0][1],1150);return
+  resetPick();tone(420);save();render();return
  }
  const c=i>=4?b.ours[i-4]:b.theirs[i]
  if(c){
   if(moving===i-4&&i>=4)resetPick()
   else{
-   resetPick();info=c
+   resetPick()
    if(i>=4){
     if(!b.moves)toast('本轮已调位')
     else if(!b.wind&&!b.mana)toast('移动或交换需要 1 点星辉')
@@ -165,14 +200,14 @@ function press(i){
 }
 async function endTurn(){
  if(g.phase!=='play'||busy)return
- busy=true;resetPick()
+ busy=true;resetPick();hideTip()
  dom.inert=true
- const {take,give,lanes,echoes,stages}=perform('pass')
+ const queued=g.fight.queue.slice()
+ const {lanes,echoes,stages,upkeepHits=[]}=perform('pass')
  save()
  if(g.fight.nail)bridge.progress()
  for(const side of [0,1]){
   if(!lanes.some(l=>side?l.y:l.x))continue
-  $('#hint').textContent=side?'敌方反击':'我方先攻'
   scene.strike(side?0:1,lanes)
   if(!g.reduced)await sleep(165)
   scene.impact(lanes,side)
@@ -181,22 +216,32 @@ async function endTurn(){
   if(!g.reduced)await sleep(216)
  }
  if(echoes.length){
-  $('#hint').textContent='召唤物结算'
   const strikes=echoes.filter(e=>!e.heal&&!e.swap).map(e=>({...e,tag:element(e)}))
   if(strikes.length)scene.hits(strikes)
   for(const e of echoes)if(e.heal)scene.hits([e],1)
   scene.react(g.fight.reactions,3)
   if(!g.reduced)await sleep(275)
  }
- if(g.fight.pans){
-  scene.weigh(g.fight.pans)
-  if(g.phase!=='play'&&!g.reduced){
-   $('#hint').textContent='天平倾覆　·　'+lead(margin(g.fight))
-   await sleep(670)
-  }else if(give||take)toast('天平　·　'+lead(margin(g.fight)),800)
- }else if(g.phase==='play'&&!g.fight.nail&&(give||take))toast('上轮交锋　敌方 '+(give?'−'+give:0)+'　我方 '+(take<0?'+'+(-take):take?'−'+take:0),950)
- busy=false;scene.release();render()
+ if(g.fight.pans)scene.weigh(g.fight.pans)
+ scene.release()
+ if(g.phase==='play'){
+  busy=false;render()
+  g.fight.theirs.forEach((c,i)=>{if(c&&queued[i]===c)scene.land(i,0,element(c))})
+ }
+ if(upkeepHits.length){
+  const hits=[]
+  for(const h of upkeepHits){
+   const prior=hits.find(x=>x.i===h.i)
+   if(prior)Object.assign(prior,h,{n:prior.n+h.n})
+   else hits.push(h)
+  }
+  scene.hits(hits,1,'impact')
+ }
  scene.react(g.fight.reactions)
+ if(g.phase!=='play'){
+  await sleep(g.reduced?260:670)
+  busy=false;render()
+ }
 }
 function site(i){
  if(g.contract)return
@@ -318,8 +363,20 @@ function events(){
  })
  document.addEventListener('visibilitychange',sync)
  screenEvents(()=>{if(active&&!busy)render()})
+ let origin
+ shell.addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'&&!drag)showTip(e)
+  if(origin&&Math.hypot(e.clientX-origin.x,e.clientY-origin.y)>10)hideTip()
+ })
+ shell.addEventListener('pointerleave',hideTip)
+ shell.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))showTip(e)})
+ shell.addEventListener('focusout',hideTip)
  shell.addEventListener('pointerdown',e=>{
-  audio()
+  hideTip();audio()
+  if(e.pointerType==='touch'&&!busy&&!menu&&view===-2){
+   origin={x:e.clientX,y:e.clientY}
+   hold=setTimeout(()=>{if(showTip(e)){held=true;drag=null}},380)
+  }
   const b=e.target.closest('.hand button')
   if(busy||menu||view!==-2||e.button!==0)return
   const slot=e.target===$('#stage')?scene.locate(e):-1
@@ -348,6 +405,8 @@ function events(){
   }
  })
  function release(e){
+  clearTimeout(hold);origin=null
+  if(held){held=false;ignore=performance.now()+450;hideTip();return}
   if(!drag||e.pointerId!==drag.id)return
   if(drag.ghost){
    drag.ghost.remove()
@@ -366,14 +425,8 @@ function events(){
   if(b)act(b.dataset.do)
   else if(e.target===overlay)close()
  },true)
- dom.addEventListener('pointerover',e=>{
-  const el=e.target.closest('.hand button')
-  if(el&&e.pointerType==='mouse'&&!busy&&!drag)$('#info').innerHTML=detail(stats(g.fight.hand[+el.dataset.do.split(':')[1]]),!!g.fight.pans)
- })
- dom.addEventListener('pointerout',e=>{
-  if(e.target.closest('.hand button')&&$('#info'))$('#info').innerHTML=info?detail(info,!!g.fight.pans):''
- })
  document.addEventListener('keydown',e=>{
+  hideTip()
   if(active&&screenKey(e)){e.preventDefault();toggleScreen(toast);return}
   if(!active||e.repeat||busy||e.altKey)return
   if(e.target.matches?.('[data-seed]')&&e.key!=='Escape')return

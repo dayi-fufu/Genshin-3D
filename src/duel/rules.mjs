@@ -1,5 +1,5 @@
 import {divines,divine,heal,hurt,bringGod,prepareGods,expireFields,summon,logEffect} from './divine.mjs'
-import {combat,inflict,clearMarks,copyField} from './elements.mjs'
+import {combat,element,inflict,clearMarks,copyField} from './elements.mjs'
 import {tactics,reserveChoice,respond} from './tactics.mjs'
 import {changes,limit,decided,margin} from './scale.mjs'
 import {rivalFor,draft} from './rivals.mjs'
@@ -288,7 +288,16 @@ export function restoreQueue(g){
  Object.assign(b,{rot:0,foeRot:0,purged:false,queue:Array(4).fill(null)})
  if(g.phase==='play')plan(g,b.turn+1)
 }
-function arrive(g){
+// Compare a single effect against its targets, after any lane rotation.
+// Keep feedback out of saved state and deterministic replay inputs.
+export function trackDamage(row){
+ const hp=row.map(c=>c?.hp||0)
+ return tag=>hp.flatMap((v,i)=>{
+  const n=v-(row[i]?.hp||0)
+  return n>0?[{i,n,tag,broken:!row[i]}]:[]
+ })
+}
+function arrive(g,hits){
  const {stage:s,fight:b}=g,t=b.turn,boss=opponent(g)
  if(t===1){
   b.queue=Array(4).fill(null)
@@ -305,14 +314,17 @@ function arrive(g){
   if(!c||b.theirs[i])return
   if(decided(b)||(!g.arena?.legacy&&arrived.length>=(b.pans?(t===1?3:2):1)))return
   arrived.push(i)
+  const damage=hits&&trackDamage(b.ours)
   b.queue[i]=null;deploy(b,false,i,c,g)
+  if(hits)hits.push(...damage(element(c)))
   names.push((i+1)+'路 '+c.name)
  })
  if(names.length)note(b,'敌方登场 · '+names.join('、'))
  if(finish(g))return
  const strategy=tactics(s,g.contract)
  if(strategy&&t>1){
-  b.orders=respond(b,strategy,arrived,!g.arena?.legacy&&s===8)
+  const damage=trackDamage(b.ours)
+  b.orders=respond(b,strategy,arrived,!g.arena?.legacy&&s===8,tag=>hits.push(...damage(tag)))
   for(const line of b.orders)note(b,line)
   if(finish(g))return
  }
@@ -428,7 +440,9 @@ export function pass(g){
  const size=b.hand.length
  draw(g,g.arena?.legacy?2:1)
  if(!g.arena?.legacy)note(b,b.hand.length>size?'抽牌 · '+cards[b.hand.at(-1).id].name:'手牌已满 · 未抽牌')
- arrive(g)
+ const hits=[]
+ arrive(g,hits)
+ if(hits.length)result.upkeepHits=hits
  return result
 }
 function finish(g){

@@ -220,10 +220,10 @@ export function table(canvas,images,press){
    // Wind up, lunge, hold contact briefly, then recover.
    const strike=s!==attacking||g.reduced||!strikes[i]?.[s?'x':'y']?0:
     dt<72?-.17*sin(pi*Math.max(0,dt)/72):dt<158?((dt-72)/86)**2:
-    dt<209?1:Math.max(0,1-(dt-209)/160)**2
+    dt<224?1:Math.max(0,1-(dt-224)/154)**2
    const recoil=g.reduced?0:Math.max(0,1-(t-hit)/208)
-   card.position.z=z+(s?1:-1)*(slide*.96-strike*1.36+recoil*.29)
-   card.position.y=.045+slide*.46+Math.max(0,strike)*.55+arc*(offset>0 ? .24 : .56)+recoil*.18
+   card.position.z=z+(s?1:-1)*(slide*1.12-strike*1.87+recoil*.44)
+   card.position.y=.045+slide*.62+Math.max(0,strike)*.70+arc*(offset>0 ? .24 : .56)+recoil*.18
    card.rotation.x=(s?1:-1)*(slide*.28-strike*.34+recoil*.22)
    card.rotation.z=recoil*sin((t-hit)*.067)*.08
   }
@@ -239,33 +239,44 @@ export function table(canvas,images,press){
   if(color)pulse.style.color=color
   pulse.textContent=text
   canvas.parentElement.append(pulse)
-  setTimeout(()=>pulse.remove(),cls==='reaction'?1550:720)
+  setTimeout(()=>pulse.remove(),cls==='reaction'?1250:g.reduced?510:720)
  }
  function react(events=[],step=0){
   for(const {side,i,tag,text,step:phase} of events)if(phase===step)
    float(slots[side*4+i],text,'reaction',elementInk[tag])
  }
- function burst(slot,color,broken=false,direct=false){
-  if(g.reduced)return
-  slot.hit=performance.now()
+ function land(i,side,tag){
+  burst(slots[side*4+i],elementInk[tag]||'#ffda92',false,false,true)
+ }
+ function burst(slot,color,broken=false,direct=false,landing=false){
+  if(!landing)slot.hit=performance.now()
   const pt=new T.Vector3(slot.x,.25,slot.z).project(camera)
   const fx=document.createElement('div')
-  fx.className='impactFx'
+  fx.className='impactFx'+(landing?' landing':broken?' shatter':direct?' direct':'')+(g.reduced?' quick':'')
   fx.style.cssText='left:'+(.5+.5*pt.x)*100+'%;top:'+(.5-.5*pt.y)*100+'%;color:'+color
   canvas.parentElement.append(fx)
   function piece(cls,a,z,ms){
    const node=document.createElement('i');node.className=cls;fx.append(node)
-   node.animate([{transform:'translate(-50%,-50%) '+a,opacity:1},{transform:'translate(-50%,-50%) '+z,opacity:0}],{duration:ms,easing:'cubic-bezier(.16,.68,.35,1)',fill:'forwards'})
+   const start='translate(-50%,-50%) '+a,end='translate(-50%,-50%) '+z
+   if(g.reduced){
+    node.style.transform=end
+    return
+   }
+   node.animate([{transform:start,opacity:1},{transform:end,opacity:0}],{duration:ms,delay:landing?115:0,easing:'cubic-bezier(.16,.68,.35,1)',fill:'both'})
   }
-  piece('ring','scale(.19)','scale('+(broken||direct?1.54:1)+')',340)
-  for(const d of [28,-46])piece('slash','rotate('+d+'deg) scaleX(.15)','rotate('+d+'deg) scaleX(1.2)',240)
-  const count=broken?17:10
+  if(landing)piece('seal','scale(.74)','scale(1.2)',420)
+  else{
+   piece('ring','scale(.19)','scale('+(broken||direct?1.54:1)+')',370)
+   for(const d of [28,-46])piece('slash','rotate('+d+'deg) scaleX(.15)','rotate('+d+'deg) scaleX(1)',275)
+  }
+  const count=broken?18:g.reduced?0:landing?8:11
   for(let k=0;k<count;k++){
-   const a='rotate('+(360*k/count+Math.random()*19)+'deg)'
+   const a='rotate('+(360*k/count+Math.random()*15)+'deg)'
    const fragment=broken&&k%2
-   piece(fragment?'fragment':'spark',a,a+' translateY('+(6+Math.random()*10)+'cqh) rotate('+(fragment?145:0)+'deg) scale(.48)',310+Math.random()*260)
+   const distance=landing?7+Math.random()*4:6+Math.random()*10
+   piece(fragment?'fragment':'spark',a+(landing?' translateY(5cqh)':''),a+' translateY('+distance+'cqh) rotate('+(fragment?145:0)+'deg) scale(.48)',300+Math.random()*230)
   }
-  setTimeout(()=>fx.remove(),640)
+  setTimeout(()=>fx.remove(),g.reduced?360:660)
  }
  function punch(force){
   if(g.reduced)return
@@ -284,11 +295,11 @@ export function table(canvas,images,press){
    if(h.n>max){max=h.n;tag=h.tag}
    broken||=h.broken;direct||=h.direct
    burst(slot,color,h.broken,h.direct)
-   if(!g.reduced&&!h.place)float(slot,h.heal?'治愈 +1':h.blocked?'护盾':(h.direct?'直击 ':'−')+h.n,side?'red':'',h.heal?'#85ffe3':color)
+   if(!h.place)float(slot,h.heal?'+1':h.blocked?'护盾':'−'+h.n,side?'red':'',h.heal?'#85ffe3':color)
   }
   if(!max&&kind!=='divine')return
   if(direct&&!g.reduced){
-   const bar=canvas.parentElement.querySelector(side?'.hero .health':'.enemy .health')
+   const bar=canvas.parentElement.querySelector(side?'.hero .avatar':'.enemy .avatar')
    bar?.animate([{filter:'brightness(2.8)',transform:'scale(1.11)'},{transform:'translateX(-.5cqh)'},{transform:'translateX(.4cqh)'},{filter:'none',transform:'none'}],{duration:275})
   }
   punch(kind==='divine'?6:max)
@@ -296,16 +307,16 @@ export function table(canvas,images,press){
  }
  function impact(lanes,side){
   hits(lanes.map((lane,i)=>({
-   i,n:side?(lane.enemyDirect&&lane.lost>0?lane.lost:lane.y):lane.x,tag:side?lane.enemyTag:lane.allyTag,
+   i,n:side?(lane.enemyDirect&&lane.lost>0?lane.lost:lane.y):(lane.allyDirect&&lane.out>0?lane.out:lane.x),tag:side?lane.enemyTag:lane.allyTag,
    broken:(side?lane.fell:lane.defeated)&&!!slots[side*4+i].unit&&!lane[side?'enemyDirect':'allyDirect'],
    direct:lane[side?'enemyDirect':'allyDirect'],
-   blocked:side&&lane.enemyDirect&&!lane.lost
+   blocked:side?lane.enemyDirect&&!lane.lost:lane.allyDirect&&!lane.out
   })),side,g.fight.reactions.some(r=>r.step===side+1)?'reaction':'impact')
  }
  function strike(side,lanes){
   if(!g.muted&&!g.reduced)clashSound('swing')
   attacking=side;strikes=lanes;hitAt=performance.now();locked=true
  }
- return {update,impact,hits,react,weigh(pans){scales.set(pans,g.reduced)},pause(value){paused=value;if(paused)scales.hide();else resize()},strike,release(){locked=false;attacking=-1},locate}
+ return {update,impact,hits,land,react,weigh(pans){scales.set(pans,g.reduced)},pause(value){paused=value;if(paused)scales.hide();else resize()},strike,release(){locked=false;attacking=-1},locate}
 
 }

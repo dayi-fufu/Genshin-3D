@@ -123,7 +123,8 @@ async function fight(id){
   if(g.phase==='lost'){assert(++losses<24);await duel('assist');await idle();continue}
   assert.equal(g.phase,'play');assert(++steps<500,'stalled')
   if(tactical&&g.fight.orders?.length){
-   const summary=await intent.innerText()
+   await intent.hover()
+   const summary=await page.locator('#info').innerText()
    for(const line of g.fight.orders)assert(summary.includes(line),line)
    if(!seenMove&&g.fight.orders.length===2){
     await shot('journey-move-'+id);seenMove=true

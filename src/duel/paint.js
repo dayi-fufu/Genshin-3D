@@ -137,8 +137,8 @@ export function face(c,board=false,resting=false){
    title(p,304,57,c.seed?'蕴种 '+c.seed:'战意 '+c.fury,36,c.seed?'#c4ff95':c.color,142)
   }
   if(resting){
-   path(p,'M117 18H283L303 48L283 78H117L97 48Z','#0b1925f5','#e7bf89',3)
-   title(p,200,51,'待 命',42,'#ffe0a6',145)
+   path(p,'M174 12H218L235 29V74L218 91H174L157 74V29Z','#0b1925f5','#e7bf89',4)
+   path(p,'M175 26H217L217 36L201 52L217 68V78H175V68L191 52L175 36Z','#ffdb96')
   }
   if(board&&c.aura){
    path(p,'M12 16H94V91L53 111L12 91Z','#091521',ink[c.aura],5)

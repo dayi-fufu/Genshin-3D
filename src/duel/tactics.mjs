@@ -91,7 +91,7 @@ function cast(b,i,tag){inflict(b,1,i,1,{id:sources[tag]})}
 // Resolve after the advertised arrivals, before the player acts. Only
 // veterans can redeploy, so arrivals stay on the promised lanes. Holding
 // position wins ties. No evaluation during the player's preparation.
-export function respond(b,plan,arrived,anticipate=false){
+export function respond(b,plan,arrived,anticipate=false,onCast){
  const tags=choices(plan,b.turn)
  let best=-Infinity,action
  function consider(a,z){
@@ -124,6 +124,7 @@ export function respond(b,plan,arrived,anticipate=false){
  if(tag){
   lines.push(plan.name+' · '+tag+'击我方 '+(i+1)+'路')
   cast(b,i,tag)
+  onCast?.(tag)
  }
  return lines
 }
