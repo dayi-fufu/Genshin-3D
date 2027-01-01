@@ -1195,7 +1195,7 @@ async function boot(){
  const textures=['capital','citizens','pavers','vault','ivy','dawn','girl','sanctum','fold','grove','moon','horizon','limestone','bronze']
  if(s.journey){
   Journey.restore(s)
-  textures.push('void24','void27','void28','void30')
+  textures.push('cardabyss')
  }
  // One step per texture, plus renderer, materials, scene and first frame.
  let completed=0

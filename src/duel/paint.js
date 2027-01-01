@@ -79,21 +79,15 @@ function heart(p){
  path(p,'M349 517C340 504 314 493 314 475C314 455 336 450 349 466C362 450 384 455 384 475C384 493 357 506 349 517Z','#dd4e45','#ffae84',2.5)
  path(p,'M320 480Q316 454 340 465Q327 465 320 480Z','#ffdbb2')
 }
-// Portrait windows in the unmodified video frames. Keep captions below
-// the painted area and frame each character at the same eye level.
-const crops=[
- [435,0,555],[380,0,660],[330,0,625],[292,0,698],
- [482,0,650],[316,0,654],[493,50,396],[350,0,645]
-]
-function godArt(p,c,gold){
- const [x,y,w]=crops[c.clip-1]
- p.drawImage(art['patron'+c.clip],x,y,w,w,12,12,376,376)
- const a=p.createLinearGradient(0,140,0,380)
- a.addColorStop(0,'#08121c00');a.addColorStop(1,c.color+'99')
- p.fillStyle=a;p.fillRect(12,12,376,370)
- p.strokeStyle=gold;p.lineWidth=4
- p.beginPath();p.moveTo(20,190);p.bezierCurveTo(20,8,380,8,380,190);p.stroke()
- for(let i=0;i<5;i++)star(p,140+i*30,309+(i-2)**2*3,10,'#ffedb1')
+// Place the divine crest on the outer rim, clear of the painted face.
+function divineTrim(p,c,gold){
+ const a=p.createLinearGradient(0,228,0,360)
+ a.addColorStop(0,'#07111f00');a.addColorStop(1,'#07111fc9')
+ p.fillStyle=a;p.fillRect(14,228,372,132)
+ p.save()
+ p.shadowBlur=9;p.shadowColor=c.color
+ for(let i=0;i<5;i++)star(p,148+i*26,33+Math.abs(2-i)*2,i===2?15:10,'#fff1bc',gold)
+ p.restore()
 }
 export function face(c,board=false){
  const key=[board,c.id,c.atk,c.hp,c.lv,c.frozen,c.aura,c.weakened,c.fury,c.seed].join('-')
@@ -106,8 +100,8 @@ export function face(c,board=false){
   p.fillStyle='#0a151b';p.fillRect(0,0,400,540)
   p.strokeStyle=gold;p.lineWidth=11;p.stroke()
   const god=divine(c.id)
-  if(god)godArt(p,god,gold)
-  else illustration(p,c.id,art)
+  illustration(p,c.id,art,13)
+  if(god)divineTrim(p,god,gold)
   p.fillStyle=gradient(p,400,'#07132355','#06132100','#06132100','#06132100','#06132100','#04111efc')
   p.fillRect(14,14,372,386)
   p.fillStyle=gradient(p,530,'#111723','#122334','#0a1b26','#0b141d')

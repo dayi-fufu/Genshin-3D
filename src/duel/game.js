@@ -9,7 +9,7 @@ import {face,initArt,prepareGlyphs} from './paint.js'
 import {fresh,start,play,move,pass,stats,legal,claim,advance,swap,discover,rewind,purge,restoreQueue,GOD_SLOT,cardAt} from './rules.mjs'
 import {initial,melody,turn} from './locks.mjs'
 import {hud,roomHud,panel,detail,drawFaces,button,icon} from './ui.js'
-import {illustration} from './illustration.js'
+import {illustration,atlasKeys,rivalPortrait} from './illustration.js'
 import {table} from './table.js'
 import {startAudio,mix,ding,clashSound} from '../sound.js'
 
@@ -385,7 +385,7 @@ function events(){
  })
 }
 export async function prepareArt(tex={}){
- await Promise.all(['dawn','horizon','moon','sanctum','grove','fold','hand','girl','table','capital','citizens','lumine','istaroth','asmoday','rhinedottir','ronova',...Object.keys(assets).filter(id=>id.startsWith('void')||id.startsWith('patron'))].map(async key=>{
+ await Promise.all(['horizon','moon','sanctum','fold','girl','table','capital','citizens','lumine','istaroth','asmoday','rhinedottir','ronova',...atlasKeys].map(async key=>{
   if(tex[key]){images[key]=tex[key].image;return}
   const img=new Image();img.src=assets[key];await img.decode()
   images[key]=img
@@ -399,7 +399,7 @@ function setup(){
  for(const name of ['girl','citizens','lumine','istaroth','asmoday','rhinedottir','ronova'])shell.style.setProperty('--'+name,'url("'+images[name].src+'")')
  for(const n of [9,11,23,24,25,26,27,28,29,30]){
   const cv=document.createElement('canvas')
-  cv.width=cv.height=400;illustration(cv.getContext('2d'),n,images)
+  cv.width=cv.height=400;illustration(cv.getContext('2d'),rivalPortrait(n),images)
   shell.style.setProperty('--mask'+n,'url("'+cv.toDataURL()+'")')
  }
  scene=table($('#stage'),images,press)

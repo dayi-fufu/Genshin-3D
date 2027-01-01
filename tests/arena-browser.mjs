@@ -35,12 +35,23 @@ try{
  },others)
  await init()
  assert(page.url().endsWith('?arena'))
+ const images=await page.evaluate(()=>Object.keys(window.art).filter(k=>/^(?:card|patron|void)/.test(k)))
+ assert.deepEqual(images.sort(),['cardabyss','cardcitizens','cardgods0','cardgods1','cardrelics','cardshades'])
  await shot('lobby')
  await click('a-deck:3')
  await click('a-tier:3')
  await click('a-foe:god3')
  await shot('boss')
  await click('a-edit')
+ // Check the actual paintings on the catalog cards, excluding labels/cost.
+ const collect=selector=>page.locator(selector).evaluateAll(items=>items.map(el=>{
+  const dst=document.createElement('canvas')
+  dst.width=dst.height=16
+  dst.getContext('2d').drawImage(el,46,94,302,209,0,0,16,16)
+  return dst.toDataURL()
+ }))
+ const artwork=await collect('.catalog canvas')
+ assert.equal(new Set(artwork).size,30)
  await click('a-remove:0')
  await click('a-filter:5')
  await click('a-add:13')
@@ -61,7 +72,11 @@ try{
  assert.equal(await page.locator('.mana b').innerText(),'5')
  assert.equal(await btn('room').count(),0)
  const god=async()=>{
-  await key('g');await click('inspect:34');await click('invoke:34');await key('2')
+  await key('g');await click('inspect:34')
+  const portraits=await collect('.godGrid canvas')
+  assert.equal(new Set([...artwork,...portraits]).size,38)
+  await shot('gods')
+  await click('invoke:34');await key('2')
   await page.waitForFunction(()=>document.querySelector('.altar em')?.textContent.includes('已登场'))
  }
  await god()

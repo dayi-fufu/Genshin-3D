@@ -2,7 +2,7 @@ import {divines,divine,heal,hurt,bringGod,prepareGods,expireFields,summon,logEff
 import {combat,inflict,clearMarks,copyField} from './elements.mjs'
 import {tactics,reserveLane,respond} from './tactics.mjs'
 export {combat}
-// Numeric ids correspond to the scene layers in illustration.js.
+// Numeric ids are stable save keys and map to painted tiles in illustration.js.
 export const cards = [
  // name, cost, power, life (0 = spell), ability, colour
  ['逐风旅人',1,2,1,'轻羽','#77dfca'],

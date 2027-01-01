@@ -66,7 +66,7 @@ async function main(){
   assert.equal(progress.at(-1),100)
   console.log('PASS loading progress',progress.join(' '))
   const files=await page.evaluate(async()=>{
-   const paths=[...Object.values(window.art).filter(x=>typeof x==='string'),...Object.values(art.voice).map(x=>x.url)]
+   const paths=[...Object.values(window.art).filter(x=>typeof x==='string'),...Object.values(art.voice).map(x=>x.url),...Object.values(art.cutins)]
    return await Promise.all(paths.map(async url=>{
     const result=await fetch(url)
     if(!result.ok)throw new Error(url+' '+result.status)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {portraitTile,rivalPortrait} from './duel/illustration.js'
 import {group,mesh,box,cyl,sphere,ring,diamond,rod,line,metal,gold,blue,dark,shadow,glow,bake,motes,mat,enamel,star,pi,tau,sin,cos} from './model.js'
 import {painted,figure,cast} from './residents.js'
 import {height} from './city-map.js'
@@ -34,8 +35,11 @@ export function invasion(v,s){
    diamond(gate,seam,0,0,.26,.15,1.12,.1)
    for(let i=0;i<3;i++)ring(gate,ink,0,.37,.29,.6+i*.12,.026).rotation.x=1.2
   }else{
-   const tex=v.tex['void'+r.face]
-   mesh(gate,new T.PlaneGeometry(1.87,1.87),new T.MeshBasicMaterial({map:tex,transparent:true,alphaTest:.1,depthWrite:false}),0,0,.05)
+   // The same painted portrait appears in the portal and on the table.
+   const {key,n,col,row}=portraitTile(rivalPortrait(r.face))
+   const disc=new T.CircleGeometry(.935,54),uv=disc.attributes.uv
+   for(let i=0;i<uv.count;i++)uv.setXY(i,(col+.02+.96*uv.getX(i))/n,(n-1-row+.02+.96*uv.getY(i))/n)
+   mesh(gate,disc,new T.MeshBasicMaterial({map:v.tex[key]}),0,0,.05)
   }
   pin('invite-'+id,group(base,0,.94,0),isNail?'迎战 · 判罚之钉':r.name,'mechanic',.6)
   portals.push({base,gate,seal,circle,id,control:v.pins.at(-1)})

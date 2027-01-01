@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto'
 import {voiceAssets} from './voice-assets.mjs'
 import {compressedArt} from './compress.mjs'
+import {cardArt} from './card-art.mjs'
 import {build} from 'esbuild'
 import {mkdirSync,existsSync,readFileSync as read,writeFileSync as write} from 'node:fs'
 // The integrated story keeps the city mounted while a table is open.
@@ -38,7 +39,7 @@ function packedImages(){
 const media=existsSync('art/horizon.png')?compressedArt():packedImages()
 media.voice=voiceAssets()
 media.garden='data:audio/mpeg;base64,'+read('art/garden.mp3').toString('base64')
-for(let i=23;i<=30;i++)media['void'+i]='data:image/webp;base64,'+read('src/duel/abyss/void'+i+'.webp').toString('base64')
+Object.assign(media,cardArt())
 media.table='data:image/jpeg;base64,'+read('src/duel/table.jpg').toString('base64')
 const template=read('src/duel/index.html','utf8').replace('/*STYLE*/',()=>read('src/duel/duel.css','utf8')+'\n'+read('src/duel/arena.css','utf8'))
 const license='\n<!--\n'+read('node_modules/three/LICENSE','utf8')+'\n-->'
@@ -48,8 +49,7 @@ function game(assets){
 // Use the same supplied chapters for Pages and the standalone document.
 const cuts={},urls={}
 for(let n=1;n<=8;n++){
- const poster='patron'+n,file='divine'+n+'.mp4'
- media[poster]='data:image/jpeg;base64,'+read('docs/assets/'+poster+'.jpg').toString('base64')
+ const file='divine'+n+'.mp4'
  const bytes=read('docs/assets/'+file)
  cuts[n]='data:video/mp4;base64,'+bytes.toString('base64')
  urls[n]='./assets/'+file+'?v='+createHash('sha256').update(bytes).digest('hex').slice(0,12)
@@ -70,7 +70,7 @@ for(const [key,value] of Object.entries(media)){
   for(const [id,clip] of Object.entries(value)){
    online.voice[id]={...clip,url:publish(id+'.mp3',clip.url)}
   }
- }else online[key]=publish(key+(key==='garden'?'.mp3':value.startsWith('data:image/jpeg')?'.jpg':value.startsWith('data:image/webp')?'.webp':'.avif'),value)
+ }else online[key]=publish(key+(key==='garden'?'.mp3':value.startsWith('data:image/jpeg')?'.jpg':'.avif'),value)
 }
 write('docs/.nojekyll','')
 write('docs/index.html',game(online).replace('<title>', '<link rel="preload" as="image" href="'+online.table+'">\n<title>'))
