@@ -85,12 +85,14 @@ export function seat(gem,i,count){
  const width=Math.max(3,Math.ceil(Math.sqrt(count))),r=.615/width
  let n=width,k=i
  while(k>=2*n-1){k-=2*n-1;n--}
- const back=k>=n,level=width-n
- if(back){k-=n;n--}
+ // Stack the taller row behind the shorter one so the close-up can
+ // still see the first five stones as the sixth and seventh land.
+ const front=k>=n,level=width-n
+ if(front){k-=n;n--}
  const offset=k%2?-(k+1):k
  const x=(offset+1-n%2)*r
  gem.userData.onTray=level===0
- gem.position.set(x,.023+(level+1)*r,back?-1.22*r:.75*r)
+ gem.position.set(x,.023+(level+1)*r,front?1.65*r:-.77*r)
  gem.rotation.set(.08*Math.cos(i),.16*Math.sin(i*2+.68),-x*.22)
  gem.scale.setScalar(r)
 }
