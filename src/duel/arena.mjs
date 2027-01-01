@@ -2,6 +2,7 @@ import {starters,guests,retainers,duelFoe} from '../journey.mjs'
 import {assaultIds,raidFoe} from '../exodus.mjs'
 import {cards,entry,fresh,start,play,move,purge,pass,GOD_SLOT} from './rules.mjs'
 import {divine} from './divine.mjs'
+import {lifeIds} from './life.mjs'
 
 export {starters}
 export const arenaKey='court.arena.1'
@@ -17,10 +18,16 @@ export const roster=Object.fromEntries(groups.flatMap(([kind,ids])=>ids.map((id,
  return [id,{id,kind,foe}]
 })))
 export const pool=cards.filter(c=>!divine(c.id))
+const playable=new Set(pool.map(c=>c.id))
+export function catalog(filter){
+ if(filter==='life')return pool.filter(c=>lifeIds.has(c.id))
+ if(filter===5)return pool.filter(c=>!c.hp)
+ return filter?pool.filter(c=>c.cost===filter):pool
+}
 export const preset=n=>starters[n].ids.map(id=>entry(id))
 export const deckName=n=>starters[n]?.name||'自选牌组'
 export function deckError(deck){
- if(!Array.isArray(deck)||deck.some(c=>!c||!Number.isInteger(c.id)||!pool[c.id]||!Number.isInteger(c.lv)||c.lv<0||c.lv>4))return '卡牌数据无效'
+ if(!Array.isArray(deck)||deck.some(c=>!c||!playable.has(c.id)||!Number.isInteger(c.lv)||c.lv<0||c.lv>4))return '卡牌数据无效'
  if(deck.length<10)return '还差 '+(10-deck.length)+' 张牌'
  if(deck.length>20)return '最多携带 20 张牌'
  if(pool.some(c=>deck.filter(v=>v.id===c.id).length>2))return '同名卡最多 2 张'

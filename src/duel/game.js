@@ -8,7 +8,7 @@ import {toggleScreen,screenEvents,screenKey} from '../controls.js'
 import {face,initArt,prepareGlyphs} from './paint.js'
 import {fresh,start,play,move,pass,forecast,stats,legal,claim,advance,swap,discover,rewind,purge,restoreQueue,GOD_SLOT,cardAt,trackDamage} from './rules.mjs'
 import {initial,melody,turn} from './locks.mjs'
-import {hud,roomHud,panel,inspect,drawFaces,button,icon} from './ui.js'
+import {hud,roomHud,panel,inspect,drawFaces,detail,button,icon} from './ui.js'
 import {illustration,atlasKeys,rivalPortrait} from './illustration.js'
 import {table} from './table.js'
 import {startAudio,mix,ding,clashSound} from '../sound.js'
@@ -353,6 +353,16 @@ function act(action){
  render()
 }
 function events(){
+ if(arena){
+  const preview=e=>{
+   const portrait=e.target.closest('.catalog button')?.querySelector('[data-portrait]')
+   if(!portrait)return
+   const [id,lv]=portrait.dataset.portrait.split(':').map(Number)
+   $('.cardRead').innerHTML=detail(stats({id,lv}))
+  }
+  overlay.addEventListener('pointerover',preview)
+  overlay.addEventListener('focusin',preview)
+ }
  if(arena)overlay.addEventListener('input',e=>{
   if(!e.target.matches('[data-seed]'))return
   e.target.value=e.target.value.replace(/[^0-9]/g,'')

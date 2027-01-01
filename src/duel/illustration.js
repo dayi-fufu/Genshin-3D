@@ -6,7 +6,12 @@ export const sheets={
  shades:[12,13,14,15],
  abyss:[23,24,25,26,27,28,29,'mage',10],
  gods0:[30,31,32,33],
- gods1:[34,35,36,37]
+ gods1:[34,35,36,37],
+ life0:[38,39,40,41,42,43,44,45,46],
+ life1:[47,48,49,50,51,52,53,54,55],
+ life2:[56,57,58,59,60,61,62,63,64],
+ life3:[65,66,67,68],
+ life4:[69,70,71,72]
 }
 export const atlasKeys=Object.keys(sheets).map(name=>'card'+name)
 const lookup=new Map()

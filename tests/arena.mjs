@@ -8,7 +8,7 @@ import {practiceAction} from '../src/duel/practice.js'
 
 const clone=p=>restoreProfile(JSON.parse(JSON.stringify(p)))
 assert.equal(Object.keys(roster).length,18)
-assert.equal(pool.length,30)
+assert.equal(pool.length,65)
 assert.equal(roster.law.foe.hp,27)
 for(const s of ['','-1',0,1.5,'1e3',4294967296])assert(!validSeed(s))
 for(const s of ['1',4294967295])assert(validSeed(s))

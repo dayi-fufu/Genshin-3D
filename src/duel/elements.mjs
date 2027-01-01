@@ -1,8 +1,10 @@
 import {divine,bonus,hurt,afterClash,logEffect,summon} from './divine.mjs'
 import {changes,decided} from './scale.mjs'
+import {life} from './life.mjs'
 // Only battlefield units carry an aura. Wind and rock consume a compatible
 // aura but never persist. Secondary damage cannot start another reaction.
 const tags={1:'火',9:'火',18:'火',27:'火',21:'水',28:'水',6:'冰',11:'冰',26:'冰',5:'雷',19:'雷',24:'雷'}
+for(const {id,tag} of life)tags[id]=tag
 export const element=c=>tags[c.id]||divine(c.id)?.tag||''
 export const ink={火:'#ff9767',水:'#75d7ff',冰:'#befffb',雷:'#d7a2ff',草:'#b9ed7d',岩:'#ffd582',风:'#76ead0'}
 export const powerOf=c=>Math.max(0,c.atk-(c.weakened?1:0))
@@ -128,7 +130,7 @@ export function combat(b,strikes){
    if(!base||b.pans&&c.arrived===b.turn)return
    const fury=target&&c.fury||0
    if(fury)c.fury=0
-   const direct=!target&&c.skill==='追猎'?1:0
+   const direct=!target&&(c.skill==='追猎'||c.skill==='涌浪')?1:0
    return {c,target,n:base+fury+direct}
   })
   attacks.forEach((attack,i)=>{

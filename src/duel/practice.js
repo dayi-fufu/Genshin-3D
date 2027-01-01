@@ -1,4 +1,5 @@
-import {arenaKey,restoreProfile,groups,preset,validSeed,deckError,roll,begin,replay,resumeAt,undo,preferences} from './arena.mjs'
+import {arenaKey,restoreProfile,groups,preset,catalog,validSeed,deckError,roll,begin,replay,resumeAt,undo,preferences} from './arena.mjs'
+import {lifeTrial} from './life.mjs'
 
 export function openPractice(){
  let raw
@@ -49,11 +50,17 @@ export function practiceAction(a,g,id,param){
   case 'motion':p.reduced=!p.reduced;break
   case 'video':p.skipVideo=!p.skipVideo;break
   case 'edit':
-   a.page='editor';a.filter=0;a.source=null
-   a.draft=p.deck===-1?p.custom.map(c=>({...c})):preset(p.deck)
+   a.page='editor';a.filter=param==='life'?'life':0;a.source=null
+   if(param==='life')a.draft=lifeTrial.map(id=>({id,lv:0}))
+   else a.draft=p.deck===-1?p.custom.map(c=>({...c})):preset(p.deck)
    a.selected=a.draft[0].id;a.focusIndex=0
    break
-  case 'filter':a.filter=n;break
+  case 'filter':{
+   a.filter=param==='life'?'life':n
+   const choices=catalog(a.filter)
+   if(!choices.some(c=>c.id===a.selected))a.selected=choices[0]?.id??a.selected
+   break
+  }
   case 'focus':a.focusIndex=n;a.selected=a.draft[n].id;break
   case 'clear':a.draft=[];break
   case 'add':

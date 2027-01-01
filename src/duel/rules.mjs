@@ -1,5 +1,6 @@
 import {divines,divine,heal,hurt,bringGod,prepareGods,expireFields,summon,logEffect} from './divine.mjs'
-import {combat,element,inflict,clearMarks,copyField} from './elements.mjs'
+import {combat,element,ink,inflict,clearMarks,copyField} from './elements.mjs'
+import {life,lifeEffects} from './life.mjs'
 import {tactics,reserveChoice,respond} from './tactics.mjs'
 import {changes,limit,decided,margin} from './scale.mjs'
 import {rivalFor,draft} from './rivals.mjs'
@@ -40,7 +41,12 @@ export const cards = [
 ].map(([name,cost,atk,hp,skill,color],id)=>({id,name,cost,atk,hp,skill,color}))
 
 cards.push(...divines)
+for(const {id,name,tag,cost,atk,hp,skill} of life){
+ if(id!==cards.length)throw Error('元素生命卡牌编号冲突 '+name)
+ cards.push({id,name,cost,atk,hp,skill,color:ink[tag]})
+}
 export const effects={
+ ...lifeEffects,
  ...Object.fromEntries(divines.map(c=>[c.skill,c.text])),
  轻羽:'只需 1 点星辉。适合突击空路。',
  突袭:'登场时，对正前方的敌军造成 1 点伤害。',
@@ -179,6 +185,14 @@ function deploy(b,ours,i,c,g){
  const strike=(j,n)=>inflict(b,ours?0:1,j,n,c)
  const key=ours?'rot':'foeRot'
  const consume=n=>{const k=Math.min(b[key],n);b[key]-=k;return k}
+ const shield=n=>{
+  const field=ours?'shield':'enemyShield'
+  b[field]=(b[field]||0)+n
+ }
+ const grow=(o,n)=>{
+  if(!o||o===c)return
+  o.maxHp=(o.maxHp??o.hp)+n;o.hp+=n
+ }
  if(ours&&divine(c.id))return bringGod(b,c,i,strike)
  switch(c.skill){
   case '蚀牙':b[key]++;break
@@ -197,7 +211,7 @@ function deploy(b,ours,i,c,g){
   case '霜缚':if(other[i])other[i].frozen=true;break
   case '回溯':if(ours){b.mana+=2;draw(g,1)}break
   case '引路':if(ours)draw(g,1);break
-  case '繁生':mine.forEach(o=>{if(o&&o!==c){o.atk++;o.maxHp=(o.maxHp??o.hp)+2;o.hp+=2}});break
+  case '繁生':mine.forEach(o=>{if(o&&o!==c){o.atk++;grow(o,2)}});break
   case '引渡':other[i]=null;break
   case '花信':heal(b,2,ours?1:0);break
   case '补给':draw(g,1);b.mana++;break
@@ -205,6 +219,26 @@ function deploy(b,ours,i,c,g){
   case '连锁':for(let j=i-1;j<=i+1;j++)strike(j,2);break
   case '顺风':for(const j of [i-1,i+1])if(mine[j])mine[j].atk++;break
   case '自由':for(const o of mine)if(o){delete o.frozen;o.atk++}break
+  case '清泉':heal(b,1,ours?1:0);break
+  case '萌芽':grow(mine[i-1],1);grow(mine[i+1],1);break
+  case '冰甲':if(other[i])other[i].frozen=true;shield(1);break
+  case '繁茂':mine.forEach(o=>grow(o,2));break
+  case '弧光':strike(i-1,1);strike(i+1,1);break
+  case '护岩':shield(2);break
+  case '熔爆':strike(i,3);break
+  case '潮生':heal(b,2,ours?1:0);if(ours)draw(g,1);break
+  case '寒潮':for(let j=i-1;j<=i+1;j++)if(other[j])other[j].frozen=true;break
+  case '风卷':
+   other.forEach((_,j)=>strike(j,1))
+   for(const j of [i-1,i+1])if(mine[j])mine[j].atk++
+   break
+  case '岩柱':strike(i,2);shield(2);break
+  case '共鸣':strike(i,mine.some(o=>o&&o!==c&&element(o)==='雷')?3:1);break
+  case '旋流':for(let j=i-1;j<=i+1;j++)strike(j,1);break
+  case '水镜':mine.forEach(o=>grow(o,1));if(ours)draw(g,1);break
+  case '雷暴':other.forEach((_,j)=>strike(j,1));strike(i,1);break
+  case '涌浪':strike(i,2);break
+  case '镜霜':strike(i,2);if(other[i])other[i].frozen=true;break
  }
 }
 // A scheduled unit spends the same deployment as the regular deck.

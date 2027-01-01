@@ -1,9 +1,10 @@
-import {roster,groups,starters,pool,deckName,deckError,preset} from './arena.mjs'
+import {roster,groups,starters,catalog,deckName,deckError,preset} from './arena.mjs'
 import {cards,stats,describe} from './rules.mjs'
 import {button,icon,avatar,detail} from './ui.js'
 import {rivalFor} from './rivals.mjs'
 import {tactics} from './tactics.mjs'
 import {fullLabel} from '../controls.js'
+import {lifeIds} from './life.mjs'
 
 const btn=(id,title,cls='',hint='')=>button('a-'+id,title,cls,hint)
 const check=(id,label,on)=>btn(id,'<i>'+(on?'✓':'')+'</i>'+label,'tick'+(on?' on':''))
@@ -30,7 +31,7 @@ function lobby(p){
   return btn('foe:'+id,avatar(f.face)+'<span>'+f.name+'</span>',id===p.foe?'chosen':'')
  }).join('')
  const resume=p.match?btn('resume',icon('cards')+(p.match.setup.pace===3?' 继续对局 · ':' 继续旧版 · ')+roster[p.match.setup.foe].foe.name,'resume'):''
- const extra=p.custom.length?btn('deck:-1','自选牌组 · '+p.custom.length+' 张',p.deck<0?'chosen':''):'<span>全卡池开放</span>'
+ const extra=p.custom.length?btn('deck:-1','自选 · '+p.custom.length+' 张',p.deck<0?'chosen':''):'<span>全卡池开放</span>'
  return `<header><h1>${icon('star')} 纯牌对战</h1>${resume}<div>
  ${btn('history',icon('log')+' 对战记录')}
  ${button('sound',icon(p.muted?'mute':'audio'),'round',p.muted?'开启声音':'静音')}
@@ -39,7 +40,7 @@ function lobby(p){
  <div class="setupGrid"><section class="deckBox">
  <h2>出战牌组<small>${deckName(p.deck)} · ${deck.length} 张</small></h2>
  <div class="presetGrid">${sets}</div>
- <div class="customLine">${extra}${btn('edit',icon('cards')+' 自由组牌　›')}</div></section>
+ <div class="customLine">${extra}${btn('edit:life','元素生命试组','lifeTrial','预览十张元素生命牌，保存后选用')}${btn('edit',icon('cards')+' 自由组牌　›')}</div></section>
  <section class="matchBox"><h2>选择对手<small>每轮抽 1 张　·　天平差 8 颗判负</small></h2>
  <div class="tabs">${tabs}</div><div class="players">${names}</div>
  ${rival(roster[p.foe])}
@@ -58,7 +59,7 @@ function editor(a){
  const error=deckError(draft)
  const count=id=>draft.filter(c=>c.id===id).length
  const show=id=>stats(draft.find(c=>c.id===id)||{id})
- const catalog=pool.filter(c=>!filter||(filter===5?!c.hp:c.cost===filter)).map(c=>{
+ const library=catalog(filter).map(c=>{
   const n=count(c.id)
   return btn('add:'+c.id,canvas(show(c.id))+'<span>'+(n?'× '+n:'＋')+'</span>',(n?'owned ':'')+(selected===c.id?'focused':''),c.name+' · '+describe(show(c.id)))
  }).join('')
@@ -67,9 +68,10 @@ function editor(a){
  ${btn('down:'+i,'−','','降低强化')}<span>+${lv}</span>${btn('up:'+i,'＋','','提升强化')}
  ${btn('remove:'+i,icon('cross'),'','移除'+cards[id].name)}</div>`).join('')
  const tabs=['全部','1 费','2 费','3 费','4 费','术法'].map((txt,i)=>btn('filter:'+i,txt,filter===i?'chosen':'')).join('')
+  +btn('filter:life','元素生命 · '+lifeIds.size,'lifeFilter'+(filter==='life'?' chosen':''))
  return `<header><h1>自由组牌</h1><small>10–20 张　·　同名至多 2 张　·　至少 2 张低费随从　·　神明使用独立神位</small>${btn('home','取消')}</header>
  <div class="editGrid"><section class="library">
- <div class="tabs">${tabs}</div><div class="catalog">${catalog}</div>
+ <div class="tabs">${tabs}</div><div class="catalog">${library}</div>
  <div class="cardRead">${detail(a.draft[a.focusIndex]?.id===selected?stats(a.draft[a.focusIndex]):show(selected))}</div></section>
  <section class="listBox"><h2>自选牌组 · ${draft.length}${btn('clear','清空')}</h2>
  <div class="deckList">${rows||'<p>点击左侧卡牌加入牌组</p>'}</div>

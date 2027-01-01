@@ -5,7 +5,8 @@ import {cards,entry,stats,combat,start,fresh,play,pass,move,forecast,rewind} fro
 const unit=(id=0,hp=9,aura='')=>({...stats(entry(id)),hp,...(aura?{aura}:{})})
 const field=()=>({ours:Array(4).fill(null),theirs:Array(4).fill(null),hp:15,enemy:18})
 const source={火:1,水:28,冰:6,雷:5}
-assert.deepEqual(cards.filter(element).map(c=>c.id),[1,5,6,9,11,18,19,21,24,26,27,28,30,31,32,33,34,35,36,37])
+assert.deepEqual(cards.filter(element).map(c=>c.id),[1,5,6,9,11,18,19,21,24,26,27,28,30,31,32,33,34,35,36,37,
+ ...Array.from({length:35},(_,i)=>38+i)])
 for(const [pair,name] of reactions.slice(0,6))for(const side of [0,1])for(const first of pair){
  const last=pair.replace(first,''),b=field(),row=side?b.ours:b.theirs
  row[0]=unit(0,9,'冰');row[1]=unit();row[2]=unit()
@@ -83,4 +84,4 @@ for(const [pair,name] of reactions.slice(0,6))for(const side of [0,1])for(const 
  assert.equal(b.turn,1);assert.deepEqual(b.saved,['girl'])
  assert(!b.ours[0].aura)
 }
-console.log('PASS 20 elemental cards, six classic reactions both ways, delayed effects, first strike, paid swaps and rescue on upkeep')
+console.log('PASS 55 elemental cards, six classic reactions both ways, delayed effects, first strike, paid swaps and rescue on upkeep')

@@ -29,8 +29,8 @@ for(const id of [...cards.map(c=>c.id),'mage']){
  }}
  illustration(ctx,id,images,13)
 }
-assert.equal(seen.size,39)
+assert.equal(seen.size,74)
 assert.equal(portraitTile(30).key,'cardgods0')
 assert.equal(portraitTile(rivalPortrait(30)).key,'cardabyss')
 for(const id of [24,27,28,30])assert.equal(portraitTile(rivalPortrait(id)).key,'cardabyss')
-console.log('PASS unique FFmpeg paintings for 38 cards and the water mage')
+console.log('PASS unique FFmpeg illustrations for 73 cards and the water mage')
