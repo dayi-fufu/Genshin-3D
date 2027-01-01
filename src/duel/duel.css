@@ -58,6 +58,9 @@ h2 small{margin-left:.42em;letter-spacing:.07em;font-size:1.71cqh;color:#d8bc89}
 .primary,.secondary{font-size:2.17cqh;font-weight:700;letter-spacing:.075em;padding:1.4cqh 2.45cqh;min-height:5.65cqh;box-shadow:inset 0 0 0 .27cqh #181719,0 .46cqh 1.6cqh #0007;border:var(--line);border-radius:.55cqh;white-space:nowrap}
 .primary{color:#422811;border:1px solid #ffda85;background:linear-gradient(115deg,#f3cd84,#ffeec5 44%,#e0ab58);box-shadow:inset 0 0 0 .25cqh #573d20,inset 0 0 0 .52cqh #ffe8a0,0 .4cqh 2cqh #0008,0 0 2.8cqh #ffae2b35}
 .action .primary{width:24cqh;height:7.8cqh;font-size:2.56cqh;gap:1.7cqh}
+.action .retire{display:flex;align-items:center;justify-content:center;gap:.6cqh;width:24cqh;min-height:4.8cqh;margin-bottom:1.1cqh;padding:1cqh 2cqh;font-size:1.9cqh;font-weight:700;letter-spacing:.04em;color:#ffd2c5;border:1px solid #c38a7d;border-radius:.55cqh;background:linear-gradient(115deg,#2c1d21,#1b1418);box-shadow:inset 0 0 0 .24cqh #130e11,0 .3cqh 1.2cqh #0007}
+.action .retire:hover{border-color:#ffe0d4;background:linear-gradient(115deg,#41262b,#26191d)}
+.action .retire svg{width:1.8cqh;height:1.8cqh}
 .secondary{color:#ffdfa1;background:#15232d}
 .primary:hover,.card:hover{transform:translateY(-.35cqh)}
 .hand{bottom:2.08%;height:23.8cqh;left:50%}
@@ -113,7 +116,7 @@ h2 small{margin-left:.42em;letter-spacing:.07em;font-size:1.71cqh;color:#d8bc89}
 .still *{transition:none!important}
 @media(max-aspect-ratio:3/2){
  .hero{left:1.3%}.hero .avatar{width:8cqh;height:8cqh}.hero .health{width:15cqh}
- .action{right:1.65%}.action .primary{width:20cqh}.mana{left:1.5%;bottom:17%}.mana span{font-size:1.75cqh}
+ .action{right:1.65%}.action .primary{width:20cqh}.action .retire{width:20cqh}.mana{left:1.5%;bottom:17%}.mana span{font-size:1.75cqh}
  .leaf{width:16cqh;left:calc(var(--step)*var(--spacing)*.92)}
  .site{max-width:22cqw}
 }

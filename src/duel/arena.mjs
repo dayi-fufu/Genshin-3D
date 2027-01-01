@@ -1,6 +1,6 @@
 import {starters,firstFaction,guests,retainers,duelFoe} from '../journey.mjs'
 import {assaultIds,raidFoe} from '../exodus.mjs'
-import {cards,entry,stats,fresh,start,play,move,purge,pass,GOD_SLOT} from './rules.mjs'
+import {cards,entry,stats,fresh,start,play,move,retire,purge,pass,GOD_SLOT} from './rules.mjs'
 import {divine} from './divine.mjs'
 import {lifeIds} from './life.mjs'
 import {element} from './elements.mjs'
@@ -71,7 +71,7 @@ export function restoreProfile(raw){
  if(raw.test&&validTest(raw.test))p.test={hp:raw.test.hp,atk:raw.test.atk}
  for(const k of ['muted','reduced','skipVideo','fullMana'])p[k]=raw[k]===true
  const valid=m=>validSetup(m?.setup)&&Array.isArray(m.actions)&&m.actions.length<1024&&m.actions.every(a=>
-  Array.isArray(a)&&['pass','play','purge','move'].includes(a[0])&&a.slice(1).every(Number.isInteger))
+  Array.isArray(a)&&['pass','play','purge','move','retire'].includes(a[0])&&a.slice(1).every(Number.isInteger))
   &&Number.isInteger(m.undos)&&(!m.patron||Number.isInteger(m.patron)&&divine(m.patron))
  const scored=r=>r&&(!r.crystals||Array.isArray(r.crystals)&&r.crystals.length===2&&r.crystals.every(Number.isInteger))&&[r.turn,r.hp,r.enemy,r.played,r.moved,r.reactions?.[0],r.reactions?.[1]].every(Number.isInteger)
  if(Array.isArray(raw.past))p.past=raw.past.filter(m=>valid(m)&&scored(m.result)).slice(0,20)
@@ -123,7 +123,8 @@ function apply(g,[kind,x,y,patron]){
  }else if(kind==='move'){
   ok=move(g,x,y)
   if(ok)g.arena.moved++
- }else if(kind==='purge')ok=purge(g)
+ }else if(kind==='retire')ok=retire(g,x)
+ else if(kind==='purge')ok=purge(g)
  else if(kind==='pass')ok=pass(g)
  if(ok&&(kind==='play'||kind==='pass')){
   for(const r of g.fight.reactions||[])g.arena.reactions[r.side]++

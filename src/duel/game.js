@@ -6,7 +6,7 @@ import {divine} from './divine.mjs'
 import {element} from './elements.mjs'
 import {toggleScreen,screenEvents,screenKey} from '../controls.js'
 import {face,initArt,prepareGlyphs} from './paint.js'
-import {fresh,start,play,move,pass,forecast,stats,legal,claim,advance,swap,discover,rewind,purge,restoreQueue,GOD_SLOT,cardAt,trackDamage} from './rules.mjs'
+import {fresh,start,play,move,retire,pass,forecast,stats,legal,claim,advance,swap,discover,rewind,purge,restoreQueue,GOD_SLOT,cardAt,trackDamage} from './rules.mjs'
 import {initial,melody,turn} from './locks.mjs'
 import {hud,roomHud,panel,inspect,drawFaces,detail,button,icon} from './ui.js'
 import {illustration,atlasKeys,rivalPortrait} from './illustration.js'
@@ -38,9 +38,10 @@ function audio(){
 }
 const tone=(freq=560,len=.18)=>{if(!g.muted)ding(freq,len,.12)}
 const resetPick=()=>{pick=-1;moving=-1}
+const canMove=()=>!!g.fight.moves&&(g.fight.wind||g.fight.mana>0)
 function targets(){
  if(pick>=0)return legal(g,pick).map(i=>stats(cardAt(g,pick)).hp?4+i:i)
- if(moving>=0)return g.fight.ours.flatMap((c,i)=>i===moving?[]:[4+i])
+ if(moving>=0&&canMove())return g.fight.ours.flatMap((c,i)=>i===moving?[]:[4+i])
  return []
 }
 let hovered='',hold,held=false
@@ -93,7 +94,7 @@ function render(){
  shell.classList.toggle('still',g.reduced)
  shell.dataset.view=view
  shell.dataset.phase=g.phase
- dom.innerHTML=view===-2?hud(g,pick):roomHud(g,view,hint,playing)
+ dom.innerHTML=view===-2?hud(g,pick,moving):roomHud(g,view,hint,playing)
  if(view===-2)for(const el of dom.querySelectorAll('[title]'))el.removeAttribute('title')
  drawFaces(dom)
  scene.update(g,view,targets(),flash)
@@ -133,7 +134,7 @@ function choose(k){
  else {pick=k;tone(470)}
  render()
 }
-const actions={play,move,pass,purge}
+const actions={play,move,retire,pass,purge}
 const perform=(kind,...args)=>arena?takeAction(arena.p,g,kind,...args):actions[kind](g,...args)
 async function putCard(k,i){
  const b=g.fight,c=stats(cardAt(g,k)),god=divine(c.id)
@@ -189,9 +190,9 @@ function press(i){
   else{
    resetPick()
    if(i>=4){
-    if(!b.moves)toast('本轮已调位')
-    else if(!b.wind&&!b.mana)toast('移动或交换需要 1 点星辉')
-    else moving=i-4
+    moving=i-4
+    if(!b.moves)toast('本轮已调位 · 可移出此牌')
+    else if(!b.wind&&!b.mana)toast('星辉不足 · 可移出此牌')
    }
   }
   render()
@@ -329,6 +330,12 @@ function act(action){
   case 'story':location.search='';return
   case 'pick':choose(i);return
   case 'pass':endTurn();return
+  case 'retire':{
+   const b=g.fight,c=moving>=0?b.ours[moving]:null
+   if(!c||!perform('retire',moving))return toast('请先选择一张我方场上的牌')
+   resetPick();save();toast(c.name+' 已移出本局 · 不回手牌')
+   break
+  }
   case 'room':setView(-1);return
   case 'site':site(i);return
   case 'hint':hint=!hint;break
@@ -400,7 +407,7 @@ function events(){
    let image
    if(drag.k<0){
     if(moving!==drag.from){resetPick();press(4+drag.from)}
-    if(moving<0){drag=null;return}
+    if(moving<0||!canMove()){drag=null;return}
     image=face(g.fight.ours[moving],true)
    }else{
     if(pick!==drag.k)choose(drag.k)

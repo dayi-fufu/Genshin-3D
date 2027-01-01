@@ -108,7 +108,7 @@ function pantheon(g,tab){
   '<small>'+(lock?'本局已召请'+divine(lock).name:b.mana>=5?(g.arena?.skipVideo?'选择己方空位即可登场':'选择己方空位后播放登场演出'):b.cap===5?'星辉不足，下回合恢复':'第 3 回合起星辉上限为 5')+'</small></article></div>'+
   (active.length?'<div class="statusStrip">'+active.map(s=>'<span>'+s.name+'　<b>'+s.text+'</b></span>').join('')+'</div>':'')
 }
-export function hud(g,pick){
+export function hud(g,pick,moving=-1){
  const b=g.fight,f=opponent(g),n=b.hand.length,hand=b.hand.map((v,i)=>{
   const c=stats(v),a=(i-(n-1)/2),rot=a*Math.min(4,18/n)
   return '<div class="leaf" style="--angle:'+rot+'deg;--step:'+a+';--drop:'+(rot*rot*.021)+'cqh">'+faceButton(c,'pick:'+i,(i===pick?'selected ':'')+(b.mana<c.cost?'low':''),!!b.pans)+'</div>'
@@ -122,7 +122,8 @@ export function hud(g,pick){
  const standby=button('forecast',icon('reserve')+'<b>'+b.queue.filter(Boolean).length+'</b>','round standby','敌方预备栏')
  const brand='<div class="brand">'+home+room+standby+'</div>'
  const nav='<nav>'+round('log','log','交锋记录')+round('rules','book','玩法说明')+round('sound',g.muted?'mute':'audio',g.muted?'开启声音':'静音')+round('full','full',fullLabel()+' · Alt + Enter')+round('options','settings','设置')+'</nav>'
- const action='<div class="action"><div class="turn"><i></i>'+icon('hour')+b.turn+(b.nail?' / '+b.convoy.length:'')+'<i></i></div>'+button('pass','结束回合 '+icon('arrow'),'primary','交锋预估 · 空格')+'</div>'
+ const retire=g.phase==='play'&&moving>=0&&b.ours[moving]?button('retire',icon('cross')+'移出此牌','retire',b.ours[moving].name+' · 直接移出本局，不回手牌'):''
+ const action='<div class="action">'+retire+'<div class="turn"><i></i>'+icon('hour')+b.turn+(b.nail?' / '+b.convoy.length:'')+'<i></i></div>'+button('pass','结束回合 '+icon('arrow'),'primary','交锋预估 · 空格')+'</div>'
  const deck=button('deck',icon('cards')+b.pile.length,'draw-pile','牌堆')
  const diff=b.pans?margin(b):0
  const weight=b.pans?button('balance',icon('scales')+'<b>'+Math.abs(diff)+'</b> / '+limit,'weighing '+(diff>0?'ahead':diff<0?'behind':''),g.contract?.id==='test'?'测试关卡 · 天平差不判负':'星衡天平 · '+lead(diff)):''
@@ -143,7 +144,7 @@ export function inspect(g,key,label=''){
   const lines=[hand?v.cost+' 星辉':queue?'预备 · '+(b.theirs[i-9]?'等待空位':'下轮进场'):ours?'我方':'敌方']
   if(v.hp)lines.push('攻击 '+v.atk,'生命 '+v.hp)
   if(!hand&&v.arrived===b.turn)lines.push('待命 · 下轮起普攻')
-  if(ours)lines.push(!b.moves?'本轮已调位':b.wind?'免费调位 ×'+b.moves:'调位或交换需 1 星辉')
+  if(ours)lines.push((!b.moves?'本轮已调位':b.wind?'免费调位 ×'+b.moves:'调位或交换需 1 星辉')+'　·　可移出此牌')
   return detail(v,!!b.pans).replace('</div>','<footer>'+lines.join('　')+'</footer></div>')
  }
  switch(kind){
@@ -232,7 +233,7 @@ export function panel(g,kind,tab=0){
    ${b.pans?'<h3>星衡天平</h3><p>'+weightRule+' 左盘是敌方，右盘是我方。点天平下方可查看明细。</p><p>双方普通随从登场时显示沙漏，表示待命，能立即守路并触发技能，下轮起普攻。神明可立即攻击。万叶能让相邻友军解除待命，魈在空路或面对冻结敌军时也能立即攻击。</p>':''}
    ${g.arena||g.contract?'<h3>四执权能</h3><p>火雷归死，水草归生，风冰归时，岩归空。不同派系可混搭。空之权能以第 1 路和第 4 路、第 2 路和第 3 路为两对镜位。调位后按当前站位结算。</p>':''}
    <h3>四路交锋</h3><p>选手牌，再点下排空位。左上蓝晶是星辉费用，剑是攻击，红心是生命。术法直接点上排敌军。悬停卡牌或图标可查看说明，触屏长按查看。</p>
-   <p>${b.pans?orderRule:'敌方预备栏按路线预告下一回合的援军。'}前排被占时原地等待。点击预备栏查看详情。每轮默认可花 1 点星辉调位一次。点己方随从，再点空位移动或点另一名己方随从交换，也可直接拖动。结束回合时，我方从左到右逐张先攻，存活敌军再从左到右反击。空路直击主将，击败敌方主将立即获胜。</p>
+   <p>${b.pans?orderRule:'敌方预备栏按路线预告下一回合的援军。'}前排被占时原地等待。点击预备栏查看详情。每轮默认可花 1 点星辉调位一次。点己方随从，再点空位移动或点另一名己方随从交换，也可直接拖动。点选己方场上的牌后，可用右下角「移出此牌」将它直接移出本局：不回手牌、不返还星辉、不占调位次数。结束回合时，我方从左到右逐张先攻，存活敌军再从左到右反击。空路直击主将，击败敌方主将立即获胜。</p>
    <p>从深渊魔物开始，敌方在第二回合起可于援军到场后调位一次，再对一名随从施放一次元素击。右侧图标预告下轮元素。悬停查看本轮行动，点击查看应对方法。居民不会调位或主动施放元素击。</p>
    <h3>八神降临</h3><p>点左侧神位或按 G，查看并选择神明。每局限打出一位，需 5 星辉与一个空位。登场演出可按 Esc 或空格跳过。召唤物驻守登场路线，不随神明移动，交锋后按剩余次数结算。点击神位查看完整状态。</p>
    <h3>元素反应</h3><p>牌名旁是伤害元素，场上左上角是附着。元素伤害击中存活随从时，同元素刷新，匹配的异元素反应并清除。无元素伤害不改变附着，侵蚀单独结算。</p>

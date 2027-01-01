@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {start,stats,fresh,entry,claim,advance,discover,pass,play,legal,foes,move,combat,prize,swap} from '../src/duel/rules.mjs'
+import {start,stats,fresh,entry,claim,advance,discover,pass,play,legal,foes,move,combat,prize,swap,retire,GOD_SLOT} from '../src/duel/rules.mjs'
 import {initial,turn,light} from '../src/duel/locks.mjs'
 import {hurt} from '../src/duel/divine.mjs'
 import {auto} from './balance.mjs'
@@ -34,6 +34,32 @@ assert.equal(g.fight.moves,1)
 assert(!discover(g,1))
 assert(discover(g,0))
 assert(!discover(g,0))
+{
+ const g=start(fresh(181)),b=g.fight
+ b.ours=[unit(0),unit(2),null,unit(5)]
+ b.theirs=[null,unit(3),null,null]
+ b.hand=[entry(6)];b.pile=[entry(0),entry(1)]
+ b.moves=0;b.mana=0
+ const hand=structuredClone(b.hand),pile=structuredClone(b.pile),theirs=structuredClone(b.theirs)
+ const hp=b.hp,enemy=b.enemy
+ assert(!retire(g,2));assert(!retire(g,4));assert(!retire(g,-1));assert(!retire(g,1.5))
+ assert(retire(g,1))
+ assert.equal(b.ours[1],null);assert(b.ours[0]);assert(b.ours[3])
+ assert.equal(g.phase,'play')
+ assert.deepEqual(b.hand,hand);assert.deepEqual(b.pile,pile);assert.deepEqual(b.theirs,theirs)
+ assert.equal(b.mana,0);assert.equal(b.moves,0);assert.equal(b.hp,hp);assert.equal(b.enemy,enemy)
+ assert.match(b.log[0][1],/2路 · 王城卫士 移出本局/)
+ assert(!retire(g,1))
+ g.phase='camp';assert(!retire(g,0));g.phase='play'
+}
+{
+ const g=start(fresh(182)),b=g.fight
+ g.patron=34;b.mana=5;b.ours.fill(null)
+ assert(play(g,GOD_SLOT,2))
+ assert.equal(b.divine,34);assert.equal(b.summons.length,1)
+ assert(retire(g,2))
+ assert.equal(b.ours[2],null);assert.equal(b.divine,34);assert.equal(b.summons.length,1)
+}
 const b=g.fight
 assert(play(g,b.hand.length-1,2))
 assert.equal(b.mana,4)

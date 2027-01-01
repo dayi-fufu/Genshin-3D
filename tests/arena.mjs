@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {starters,roster,profile,restoreProfile,preset,pool,deckError,validSeed,validTest,setupFor,begin,takeAction,undo,replay,resumeAt,TEST_DEFAULTS} from '../src/duel/arena.mjs'
-import {GOD_SLOT,fresh,start,legal,entry,forecast,play,pass} from '../src/duel/rules.mjs'
+import {GOD_SLOT,fresh,start,legal,entry,forecast,play,pass,stats} from '../src/duel/rules.mjs'
 import {decided} from '../src/duel/scale.mjs'
 import {divines} from '../src/duel/divine.mjs'
 import {tactics} from '../src/duel/tactics.mjs'
@@ -62,6 +62,25 @@ if(i>=0){
  assert(takeAction(p,g,'play',i,legal(g,i)[0]))
  assert(takeAction(p,g,'purge'))
  assert.deepEqual(replay(p,p.match),g)
+}
+{
+ const p=profile();p.foe='girl';p.deck=0;p.seed='618'
+ const g=begin(p),b=g.fight
+ const k=b.hand.findIndex(v=>stats(v).hp)
+ const lane=legal(g,k).find(i=>!b.ours[i])
+ assert(k>=0&&lane!==undefined)
+ assert(takeAction(p,g,'play',k,lane))
+ const card=b.ours[lane],hand=b.hand.length,mana=b.mana,moves=b.moves
+ assert.equal(g.arena.moved,0)
+ assert(!takeAction(p,g,'retire',(lane+1)%4))
+ assert(takeAction(p,g,'retire',lane))
+ assert.equal(b.ours[lane],null);assert.equal(b.hand.length,hand)
+ assert.equal(b.mana,mana);assert.equal(b.moves,moves);assert.equal(g.arena.moved,0)
+ assert.deepEqual(p.match.actions.map(a=>a[0]),['play','retire'])
+ assert.deepEqual(replay(p,p.match),g)
+ assert.equal(p.match.result,undefined)
+ assert.equal(undo(p).fight.ours[lane]?.id,card.id)
+ assert.deepEqual(p.match.actions.map(a=>a[0]),['play'])
 }
 const snapshot=structuredClone(p.match.setup)
 p.custom[0].lv=4

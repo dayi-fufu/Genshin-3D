@@ -496,6 +496,18 @@ export function move(g,a,z){
  note(b,(other?'换位':'移动')+' · '+(a+1)+'路 '+(other?'↔':'→')+' '+(z+1)+'路 · '+(b.wind?'风域免费':'星辉 −1'))
  return true
 }
+// Removing an own unit does not return it to hand or trigger a defeat. Field
+// effects already created (for example a god's summons) remain in play.
+export function retire(g,i){
+ if(g.phase!=='play')return false
+ const b=g.fight
+ if(!Number.isInteger(i)||i<0||i>=4||!b.ours[i])return false
+ const c=b.ours[i]
+ b.ours[i]=null
+ note(b,(i+1)+'路 · '+c.name+' 移出本局')
+ finish(g)
+ return true
+}
 export function forecast(g,strikes){
  const sim={...g.fight,...copyField(g.fight)}
  return {...settle(sim,g.stage,strikes),reactions:sim.reactions}
