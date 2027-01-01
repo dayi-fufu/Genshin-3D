@@ -51,7 +51,7 @@ try{
   await video.waitFor()
   await page.waitForFunction(()=>document.querySelector('video')?.currentTime>.12)
   const info=await video.evaluate(v=>[v.videoWidth,v.videoHeight,v.duration,v.src.slice(0,70),v.src.length])
-  assert.deepEqual(info.slice(0,2),[1280,720])
+  assert.deepEqual(info.slice(0,2),[1920,1080])
   if(web)assert(info[3].includes('divine'+c.clip+'.mp4'))
   else assert.equal(info[4],22+readFileSync(new URL('assets/divine'+c.clip+'.mp4',dir)).toString('base64').length)
   if(c.id===35)assert(await video.evaluate(v=>v.muted))

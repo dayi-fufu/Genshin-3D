@@ -54,7 +54,10 @@ for(let n=1;n<=8;n++){
  cuts[n]='data:video/mp4;base64,'+bytes.toString('base64')
  urls[n]='./assets/'+file+'?v='+createHash('sha256').update(bytes).digest('hex').slice(0,12)
 }
-write('四执之庭.html',game({...media,cutins:cuts}))
+const offline=game({...media,cutins:cuts})
+const offlineBytes=Buffer.byteLength(offline)
+if(offlineBytes>100*1024*1024)throw Error('离线单文件超过 GitHub 100 MB 限制：'+(offlineBytes/1048576).toFixed(1)+' MB')
+write('四执之庭.html',offline)
 
 // GitHub Pages serves the project under /Genshin-3D/. Keep all URLs relative.
 mkdirSync('docs/assets',{recursive:true})
