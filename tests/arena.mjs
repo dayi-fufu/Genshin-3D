@@ -53,6 +53,21 @@ for(const god of divines){
  assert.deepEqual(replay(saved,saved.match),g)
  assert.deepEqual(undo(p),b)
 }
+// A saved game from before single draws addresses the fifth card on turn two.
+{
+ const p=profile(),old={setup:{foe:'girl',deck:0,cards:preset(0),seed:618,fullMana:false},
+  actions:[['play',1,0],['play',2,1],['pass'],['play',4,3],['pass'],['pass']],undos:0}
+ const end=replay(p,old)
+ assert.equal(end.phase,'victory')
+ assert.deepEqual([end.fight.turn,end.fight.hp,end.fight.enemy],[3,13,-2])
+ const fresh=begin(p,old.setup)
+ assert(!fresh.arena.legacy)
+ assert.equal(old.setup.pace,undefined)
+ assert(takeAction(p,fresh,'play',1,0))
+ assert(takeAction(p,fresh,'play',2,1))
+ assert(takeAction(p,fresh,'pass'))
+ assert.equal(fresh.fight.hand.length,4)
+}
 let won=0,lost=0,actions=0,purges=0
 const a=profile()
 for(const [id,c] of Object.entries(roster)){
@@ -61,6 +76,9 @@ for(const [id,c] of Object.entries(roster)){
   Object.assign(a,{foe:id,deck,seed:String(10705+deck)})
   const state=begin(a),opening=structuredClone(state)
   assert.equal(state.fight.cap,3)
+  assert.equal(state.fight.hand.length,5)
+  assert.equal(state.fight.theirs.filter(Boolean).length,1)
+  assert.equal(state.fight.queue.filter(Boolean).length,1)
   assert.equal(state.fight.target,c.foe.hp)
   assert.deepEqual(replay(a,a.match),opening)
   while(state.phase==='play'){
@@ -72,6 +90,14 @@ for(const [id,c] of Object.entries(roster)){
    actions++
    if(action[0]==='purge')purges++
    assert.equal(state.fight.cap,Math.min(5,state.fight.turn+2))
+   const b=state.fight
+   assert(b.queue.filter(Boolean).length<=1)
+   if(action[0]==='pass'&&state.phase==='play'){
+    assert.equal(b.hand.length,Math.min(7,prev.fight.hand.length+1))
+    assert(b.theirs.filter(Boolean).length<=prev.fight.theirs.filter(Boolean).length+1)
+    const arrivals=b.log.filter(([t,s])=>t===b.turn&&s.startsWith('敌方登场'))
+    assert(arrivals.length<=1&&!arrivals.some(([,s])=>s.includes('、')))
+   }
    if(state.phase==='play'){
     assert(a.match.actions.length<120)
     const saved=clone(a)

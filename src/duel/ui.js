@@ -103,7 +103,7 @@ export function hud(g,pick,moving,info){
  const deck=button('deck',icon('cards')+' 牌堆　'+b.pile.length,'draw-pile','查看牌组 · 本轮牌堆剩余 '+b.pile.length+' 张')
  const orders=pick<0&&moving<0&&b.ours.some(Boolean)?'<small class="orders">'+(b.moves?b.wind?'风域 · 免费调位 ×'+b.moves:'调位 ◆1 · 点击己方随从':'本轮已调位')+'</small>':''
  const combo=preview.length&&moving<0&&pick<0?'<div class="preview">'+preview.map(r=>(r.side?'我':'敌')+(r.i+1)+'路 '+r.text.split(' · ')[0]).join('　')+'</div>':''
- const standby=button('forecast','预备栏　↓<small>下一回合</small>','standby')
+ const standby=button('forecast','预备栏　↓<small>'+(g.arena?.legacy?'下一回合':'每轮至多 1 张')+'</small>','standby')
  const polluted=g.deck.some(c=>c.id>=23&&c.id<=29)||b.rot||b.foeRot||f.abyss
  const rot=polluted?'<aside class="taint">'+button('rot','侵蚀　我 '+b.rot+' · 敌 '+b.foeRot+'<small>反噬　−'+burn(b.rot)+' / −'+(b.nail?0:burn(b.foeRot))+'</small>','rot')+(b.rot?button('purge',b.purged?'本轮已净化':b.nail?'净化回血　◆1':'净化 −2　◆1','clean'):'')+'</aside>':''
  return brand+nav+foe+hero+mana+room+standby+altar(g)+rot+intent(tactics(g.stage,g.contract),b)+deck+action+orders+combo+'<div id="hint">✦　'+prompt+'　✦</div><div class="hand" style="--spacing:'+Math.min(15.25,79/n)+'cqh">'+hand+'</div><aside id="info">'+(info?detail(info):'')+'</aside>'
@@ -143,7 +143,7 @@ export function panel(g,kind,tab=0){
   }
   case 'forecast':return head('前排空出时进场','敌方预备栏')+
    (plan?'<p><b>'+plan.name+'</b>　'+colors(choices(plan,b.turn+1))+'　援军就位后，旧部可调位并由对手施放一次元素击。</p>':'')+
-   '<p>每回合开始，预备牌沿原路进入空位。前排仍有守军时，预备牌留在原位等待。无法直接攻击预备牌。</p><div class="reserveList">'+b.queue.map((c,i)=>'<div><b>第 '+(i+1)+' 路</b>'+(c?'<canvas width="400" height="540" data-portrait="'+[c.id,c.lv||0,c.atk,c.hp].join(':')+'"></canvas><strong>'+c.name+'　'+c.atk+' / '+c.hp+'</strong><p>'+(b.theirs[i]?'等待空位':'下回合进场')+'</p>':'<p>空位</p>')+'</div>').join('')+'</div>'+go('close','返回牌桌')
+   '<p>'+(g.arena?.legacy?'':'敌方开局只上一张，之后每轮最多一张。普通牌和特殊增援共用这个名额。')+'每回合开始，预备牌沿原路进入空位。前排仍有守军时，预备牌留在原位等待。无法直接攻击预备牌。</p><div class="reserveList">'+b.queue.map((c,i)=>'<div><b>第 '+(i+1)+' 路</b>'+(c?'<canvas width="400" height="540" data-portrait="'+[c.id,c.lv||0,c.atk,c.hp].join(':')+'"></canvas><strong>'+c.name+'　'+c.atk+' / '+c.hp+'</strong><p>'+(b.theirs[i]?'等待空位':'下回合进场')+'</p>':'<p>空位</p>')+'</div>').join('')+'</div>'+go('close','返回牌桌')
   case 'rot':if(g.arena)return head('深渊牌组','侵蚀')+'<p>交锋结束时，超过 2 层的每层侵蚀令对应主将失去 1 点生命。侵蚀会保留。每回合可花 1 点星辉净化 2 层，或用空壳旗令、霜落使徒和浸礼者消耗侵蚀。</p>'+(f.abyss?'<p>本场每 3 回合我方额外获得 1 层侵蚀。</p>':'')+go('close','返回牌桌')
   return head('侵蚀在对局结束后清零','深渊侵蚀')+'<p>深渊随从和术法会积攒侵蚀。交锋后，超过 2 层的部分每层令己方主将失去 1 点生命。反噬后层数保留。判罚之钉无视生命损失。坚守战中，撤离车队会送来药品，每主动净化一层还可恢复 2 点生命。</p><p>每回合可花 1 点星辉净化 2 层。也可以把侵蚀交给空壳旗令回血、霜落使徒强化或浸礼者清场。灾中征讨与坚守战每 3 回合额外侵蚀你 1 层。</p>'+go('close','明白了')
   case 'ruin':return head('坚守 '+b.saved.length+' 回合　·　救下 '+b.saved.length+' 人','最后一班车')+'<p>王桥之后，再没有灯火了。离开王城的车上，仍有人在一个个地念着名字。</p><p class="savedNames">'+b.saved.map(id=>people[id][0]).join('　·　')+'</p>'+go('receive','回望故国')
@@ -153,14 +153,14 @@ export function panel(g,kind,tab=0){
   case 'leave':return head(f.name,'暂时离席？')+'<p>本场对局将结束，下次从第一回合重新挑战。已获得的卡牌和道具保留。</p><div class="row">'+item('close','继续对局')+go('withdraw','返回场景')+'</div>'
   case 'rules':return head('星夜牌局','玩法说明')+`<article>
    <h3>四路交锋</h3><p>选手牌，再点下排空位。左上蓝晶是星辉费用，剑是攻击，红心是生命。术法直接点上排敌军。点场上的牌可读技能。</p>
-   <p>敌方预备栏按路线预告下一回合的援军，前排被占时原地等待。点击预备栏查看详情。准备时每回合可花 1 点星辉调位一次。点己方随从，再点空位移动或点另一名己方随从交换，也可直接拖动。结束回合时，我方四路先攻，存活敌军再反击。空路直击主将，击败敌方主将立即获胜。</p>
+   <p>${g.arena?.legacy?'敌方预备栏按路线预告下一回合的援军。':'敌方开局只上一张，之后每轮最多进场一张。预备栏显示下一张牌及其路线。'}前排被占时原地等待。点击预备栏查看详情。准备时每回合可花 1 点星辉调位一次。点己方随从，再点空位移动或点另一名己方随从交换，也可直接拖动。结束回合时，我方四路先攻，存活敌军再反击。空路直击主将，击败敌方主将立即获胜。</p>
    <p>从深渊魔物开始，敌方在第二回合起可于援军到场后调位一次，再对一名随从施放一次元素击。右侧显示下轮可用元素与本轮行动，点击查看应对方法。居民不会调位或主动施放元素击。</p>
    <h3>八神降临</h3><p>点左侧神位或按 G，查看并选择神明。每局限打出一位，需 5 星辉与一个空位。登场演出可按 Esc 或空格跳过。召唤物驻守登场路线，不随神明移动，交锋后按剩余次数结算。点击神位查看完整状态。</p>
    <h3>元素反应</h3><p>牌名旁是伤害元素，场上左上角是附着。元素伤害击中存活随从时，同元素刷新，匹配的异元素反应并清除。无元素伤害不改变附着，侵蚀单独结算。</p>
    <div class="elements">${reactions.map(([pair,name,,rule])=>'<p>'+elementIcon(pair[0])+' + '+elementIcon(pair[1])+'　<strong>'+name+'</strong>　'+rule+'</p>').join('')}</div>
    <p>风、岩不附着。命中带火、水、冰或雷的随从时，风触发扩散，对相邻随从造成 1 点伤害并向无附着者传播该元素。岩触发结晶，己方主将获得 1 点护盾。月之领域把感电改为 4 点月感电伤害。</p>
    <p>出牌时立即结算。交锋只响应开始时的附着，每个目标至多反应一次。交锋中新产生的冻结与超导在下一次交锋生效。反应伤害不连锁。</p>
-   <h3>星辉与抽牌</h3><p>每回合恢复全部星辉，${g.arena?.fullMana?'本局上限固定为 5':'上限从 3 增至 5'}。每回合抽 2 张，手牌上限 7 张。抽完牌堆自动重洗整套牌。第 13 回合起，双方每轮失去 1、2、3… 点生命。预估包括交锋、召唤物和反噬，不含下一轮的增援与回合开始效果。</p>
+   <h3>星辉与抽牌</h3><p>每回合恢复全部星辉，${g.arena?.fullMana?'本局上限固定为 5':'上限从 3 增至 5'}。${g.arena?.legacy?'旧版对局每轮抽 2 张。':'起手 5 张，从第 2 回合起每轮抽 1 张。卡牌技能可额外抽牌，星辉足够时可以连续出牌。'}手牌上限 7 张。抽完牌堆自动重洗整套牌。第 13 回合起，双方每轮失去 1、2、3… 点生命。预估包括交锋、召唤物和反噬，不含下一轮的增援与回合开始效果。</p>
    <h3>${g.arena?'测试对局':'旅途'}</h3><p>${g.arena?'按 Ctrl / ⌘ + Z 撤销一步，包括刚结束的回合。点击左上角暂存，结算后可以逐步复盘或同局重打。':g.contract?'战胜牌手可收取对应的卡牌，战胜眷属还会获得开启机关的道具。离席后可在场景中整理牌组。':'点左侧「探索星室」解谜，秘牌立即加入手牌及永久牌组，可暂时突破手牌上限。战后选新牌或强化。'}点击对手头像可读能力。每次强化使随从交替增加生命和攻击，术法增加伤害，最高 +4。</p>
    <p>数字键选牌，再按 1–4 选路。空格结束回合，Esc 返回。点击或拖放均可出牌。</p></article>`
   case 'road':return head('第 '+g.cycle+' 周目 · 累计获胜 '+g.wins+' 场','挑战路线')+'<div class="route">'+foes.map((o,i)=>'<div class="'+(i===g.stage?'now':'')+'"><b>'+numeral[i]+'　'+o.name+'</b><span>'+o.place+'</span><small>'+(i<g.stage||i===g.stage&&camp?'胜利':i===g.stage?'当前':'◇')+'</small></div>').join('')+'</div>'

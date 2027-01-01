@@ -13,6 +13,7 @@
     "compress": "node compress.mjs",
     "compress:cards": "node card-art.mjs",
     "balance": "node tests/balance.mjs",
+    "balance:arena": "node tests/pace.mjs",
     "balance:journey": "node tests/journey.mjs"
   },
   "dependencies": {

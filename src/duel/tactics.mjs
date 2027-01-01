@@ -16,7 +16,7 @@ const plans={
  god1:  ['错界',3,['火雷'],'先轮转，再从{火}{雷}中择一。错开站位可减少超载的波及。'],
  god2:  ['生灭',3,['水雷'],'用感电绕过前排，并让幸存者恢复。集中清掉残血敌人。'],
  god3:  ['终焰',3,['冰火雷','火水冰'],'借融化击破高生命随从，用超载威胁邻路。留意挽歌。'],
- law:   ['裁律',3,['水火冰雷'],'择取四元素中最有利的一种。每四回合先轮转，留好调位费用。']
+ law:   ['裁律',3,['水火冰雷'],'会预判你的一次调位，再从四元素中择一。每四回合先轮转，留好调位费用。']
 }
 export function tactics(stage,contract){
  // Several citizens and monsters share a stage but never a tactical kit.
@@ -49,23 +49,40 @@ function score(b){
  return b.enemy-b.hp+strength(b.theirs)-strength(b.ours)-Math.max(0,b.foeRot-2)
 }
 
-// Rate only vacant reserve slots. A unit already shown in the forecast is
-// never retargeted or re-rolled. Resolve entry skills in actual lane order.
-export function reserveLane(b,free,card,rotate,deploy){
+// The final opponent can anticipate one publicly available player move.
+function counterScore(b){
+ const current=score(board(b))
+ if(current<=-1e4||b.hp<=0)return current
+ let worst=current
+ for(let a=0;a<4;a++)for(let z=a+1;z<4;z++)if(b.ours[a]||b.ours[z]){
+  const sim=board(b)
+  shift(sim.ours,a,z)
+  worst=Math.min(worst,score(sim))
+ }
+ return .3*current+.7*worst
+}
+
+// Pick a single card and lane using only the public board. An existing
+// forecast never changes. Older journals pass one candidate at a time.
+export function reserveChoice(b,free,candidates,rotate,deploy,plan=null){
  const next=board(b)
  combat(next)
  if(rotate)next.ours.unshift(next.ours.pop())
- let best=-Infinity,lane=free[0]
- for(const i of free){
+ let best=-Infinity,choice
+ for(const card of candidates)for(const i of free){
   const sim=board(next)
   for(let j=0;j<4;j++){
    const c=i===j?card:b.queue[j]
    if(c&&!sim.theirs[j])deploy(sim,false,j,clone(c))
   }
-  const n=score(sim)-(next.theirs[i]?12:0)
-  if(n>best){best=n;lane=i}
+  if(plan){
+   sim.turn++
+   respond(sim,plan,[i],true)
+  }
+  const n=(plan?counterScore(sim):score(sim))-(next.theirs[i]?12:0)
+  if(n>best){best=n;choice={lane:i,card}}
  }
- return lane
+ return choice
 }
 function shift(row,a,z){[row[a],row[z]]=[row[z],row[a]]}
 function cast(b,i,tag){inflict(b,1,i,1,{id:sources[tag]})}
@@ -73,14 +90,14 @@ function cast(b,i,tag){inflict(b,1,i,1,{id:sources[tag]})}
 // Resolve after the advertised arrivals, before the player acts. Only
 // veterans can redeploy, so arrivals stay on the promised lanes. Holding
 // position wins ties. No evaluation during the player's preparation.
-export function respond(b,plan,arrived){
+export function respond(b,plan,arrived,anticipate=false){
  const tags=choices(plan,b.turn)
  let best=-Infinity,action
  function consider(a,z){
   const sim=board(b)
   if(a!=null)shift(sim.theirs,a,z)
   function rate(position,i,tag){
-   const value=score(position)-(a==null?0:.3)
+   const value=(anticipate?counterScore(position):score(position))-(a==null?0:.3)
    if(value>best){best=value;action={a,z,i,tag}}
   }
   rate(board(sim))

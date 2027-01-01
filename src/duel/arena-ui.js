@@ -8,7 +8,7 @@ const btn=(id,title,cls='',hint='')=>button('a-'+id,title,cls,hint)
 const check=(id,label,on)=>btn(id,'<i>'+(on?'✓':'')+'</i>'+label,'tick'+(on?' on':''))
 const canvas=({id,lv=0})=>`<canvas width="400" height="540" data-portrait="${id}:${lv}" aria-label="${cards[id].name}"></canvas>`
 const forDeck=p=>p.deck<0?p.custom:preset(p.deck)
-const label=s=>deckName(s.deck)+'　·　'+(s.fullMana?'满星辉':'标准')+'　·　种子 '+s.seed
+const label=s=>(s.pace?'':'旧版 · ')+deckName(s.deck)+'　·　'+(s.fullMana?'满星辉':'标准')+'　·　种子 '+s.seed
 const heading=(small,title)=>`<small class="kicker">✦　${small}　✦</small><h2>${title}</h2>`
 const manaText=s=>s.fullMana?'每轮 5 星辉':'星辉 3 → 4 → 5'
 function rival(contract){
@@ -28,7 +28,7 @@ function lobby(p){
   const f=roster[id].foe
   return btn('foe:'+id,avatar(f.face)+'<span>'+f.name+'</span>',id===p.foe?'chosen':'')
  }).join('')
- const resume=p.match?btn('resume',icon('cards')+' 继续对局 · '+roster[p.match.setup.foe].foe.name,'resume'):''
+ const resume=p.match?btn('resume',icon('cards')+(p.match.setup.pace?' 继续对局 · ':' 继续旧版 · ')+roster[p.match.setup.foe].foe.name,'resume'):''
  const extra=p.custom.length?btn('deck:-1','自选牌组 · '+p.custom.length+' 张',p.deck<0?'chosen':''):'<span>全卡池开放</span>'
  return `<header><h1>${icon('star')} 纯牌对战</h1>${resume}<div>
  ${btn('history',icon('log')+' 对战记录')}
@@ -39,7 +39,7 @@ function lobby(p){
  <h2>出战牌组<small>${deckName(p.deck)} · ${deck.length} 张</small></h2>
  <div class="presetGrid">${sets}</div>
  <div class="customLine">${extra}${btn('edit',icon('cards')+' 自由组牌　›')}</div></section>
- <section class="matchBox"><h2>选择对手<small>我方先攻　·　四路交锋</small></h2>
+ <section class="matchBox"><h2>选择对手<small>每轮抽 1 张　·　敌方至多上 1 张</small></h2>
  <div class="tabs">${tabs}</div><div class="players">${names}</div>
  ${rival(roster[p.foe])}
  <div class="testing">

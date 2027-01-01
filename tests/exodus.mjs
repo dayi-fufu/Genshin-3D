@@ -16,13 +16,15 @@ function reload(s){
  b.theirs[i]=stats(entry(2))
  const waiting=structuredClone(b.queue[i])
  pass(g)
- assert.deepEqual(b.queue[i],waiting)
+ assert.deepEqual(b.queue.filter(Boolean),[waiting])
+ assert.equal(b.hand.length,6)
  const copy=JSON.parse(JSON.stringify(g))
  restoreQueue(copy)
  for(const side of [copy,g]){
   side.fight.theirs[i]=null
   pass(side)
   assert.deepEqual(side.fight.theirs[i],waiting)
+  assert.equal(side.fight.queue.filter(Boolean).length,1)
  }
  assert.deepEqual(copy,g)
  delete copy.fight.queue

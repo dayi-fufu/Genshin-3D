@@ -34,7 +34,7 @@ export function profile(){
 export const validSeed=v=>/^[0-9]{1,10}$/.test(v)&&Number(v)>=1&&Number(v)<=4294967295
 export const roll=()=>1+Math.floor(Math.random()*4294967295)
 export function setupFor(p){
- return {foe:p.foe,deck:p.deck,cards:p.deck===-1?p.custom.map(c=>({...c})):preset(p.deck),
+ return {pace:2,foe:p.foe,deck:p.deck,cards:p.deck===-1?p.custom.map(c=>({...c})):preset(p.deck),
   seed:p.seed?Number(p.seed):roll(),fullMana:p.fullMana}
 }
 const validSetup=s=>s&&typeof s.foe==='string'&&Object.hasOwn(roster,s.foe)&&Number.isInteger(s.deck)&&s.deck>=-1&&s.deck<starters.length
@@ -61,12 +61,15 @@ export function preferences(p,g){
 }
 function opening(p,s){
  const g=fresh(s.seed)
- g.arena={fullMana:s.fullMana,seed:s.seed,deck:s.deck,played:0,moved:0,reactions:[0,0]}
+ // Old journals contain hand indices, so their original draw and arrival
+ // rates are part of the save format. All new starts use the current rules.
+ g.arena={legacy:s.pace==null,fullMana:s.fullMana,seed:s.seed,deck:s.deck,played:0,moved:0,reactions:[0,0]}
  g.deck=s.cards.map(c=>({...c}));g.contract=roster[s.foe];g.stage=g.contract.foe.stage
  return preferences(p,start(g))
 }
 export function begin(p,s=setupFor(p)){
  if(!validSetup(s))throw Error('请检查对战设置')
+ if(s.pace!==2)s={...s,pace:2}
  const g=opening(p,s)
  p.match={setup:s,actions:[],undos:0}
  return g

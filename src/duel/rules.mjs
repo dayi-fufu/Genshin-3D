@@ -1,6 +1,6 @@
 import {divines,divine,heal,hurt,bringGod,prepareGods,expireFields,summon,logEffect} from './divine.mjs'
 import {combat,inflict,clearMarks,copyField} from './elements.mjs'
-import {tactics,reserveLane,respond} from './tactics.mjs'
+import {tactics,reserveChoice,respond} from './tactics.mjs'
 export {combat}
 // Numeric ids are stable save keys and map to painted tiles in illustration.js.
 export const cards = [
@@ -81,19 +81,19 @@ export function stats({id,lv=0}){
 const lawCycle=story=>[5,9,story?11:0,8]
 export function lawRule(story){
  const names=lawCycle(story).map(id=>cards[id].name).join('、')
- return '从第 2 回合起，依次循环增援'+names+'。每 4 回合轮转你的阵列并对主将造成 2 点伤害。'+(story?'':'借灯可拦下第 2 回合的司雷使。')
+ return '第 2 回合起，'+names+'轮流备选。有守军可选黄金之种。每 4 回合轮转你的阵列，主将受 2 点伤害。'+(story?'':'借灯可拦下第 2 回合的司雷使。')
 }
 
 // The foe's formation is already visible before the player spends energy.
 export const foes=[
- ['布兰琪','蒙德百货','蒙德城','citizens',15,[7,0,2,1,0,7],'开市','每回合派出一名随从。','货架上多了一副会自己洗牌的牌。赢了我，它就归你。'],
- ['瓦格纳','铁匠铺','蒙德城','smith',17,[2,0,1,2,10,1],'锻造','偶数回合，新登场的随从生命 +1。每 3 回合增援逐风旅人。','这花纹可不是打上去的。看，铜片背后还藏着一道星轨。'],
- ['水深渊法师','深渊教团','风龙废墟',11,19,[8,11,5,11,1,8],'水幕','偶数回合，额外派出裂隙刃。','你在找那四枚印记？水面之下，倒映着早已沉没的国度。'],
- ['深渊咏者','渊火','层岩巨渊',9,20,[8,1,5,9,11,1],'渊火','第 3 回合起，每个奇数回合灼烧你的主将 2 点。偶数回合增援铸火匠。','牌上记录的是旧世界的名字。只要烧干净，就没有人再记得。'],
- ['伊斯塔露','时之执政','千风神殿','istaroth',22,[11,9,19,11,5,4],'回响','第 2、5、8… 回合增援逐风旅人，第 3、6、9… 回合增援铸火匠。','我把坎瑞亚最后一夜折成了牌。再走一次，你会留下谁？'],
- ['阿斯莫代','空之执政','悬星之门','asmoday',24,[11,9,19,3,5,9],'移界','每轮开始时，你的阵列右移一格。第 2、5、8… 回合增援司雷使，第 4、7、10… 回合增援赤焰面具。','国境可以封闭，记忆却总在缝隙间流动。守好你的每条路。'],
- ['莱茵多特','生之执政','黄金苗圃','rhinedottir',24,[9,4,19,5,8,3],'蔓生','每回合开始时，存活的敌军生命 +1。偶数回合增援裂隙刃。','我从一张空白的牌里培育出了春天。你想带它去哪里？'],
- ['若娜瓦','死之执政','无名陵','ronova',25,[11,9,18,3,9,5],'挽歌','每次交锋后，若有你的随从阵亡，你的主将失去 1 点生命。偶数回合增援司雷使。','死去的人不必永远守城。让他们走，也是一种回答。'],
+ ['布兰琪','蒙德百货','蒙德城','citizens',15,[7,0,2,1,0,7],'开市','每回合最多派出一名随从。','货架上多了一副会自己洗牌的牌。赢了我，它就归你。'],
+ ['瓦格纳','铁匠铺','蒙德城','smith',17,[2,0,1,2,10,1],'锻造','偶数回合，新登场的随从生命 +1。每 3 回合改派逐风旅人。','这花纹可不是打上去的。看，铜片背后还藏着一道星轨。'],
+ ['水深渊法师','深渊教团','风龙废墟',11,19,[8,11,5,11,1,8],'水幕','偶数回合可选裂隙刃。','你在找那四枚印记？水面之下，倒映着早已沉没的国度。'],
+ ['深渊咏者','渊火','层岩巨渊',9,20,[8,1,5,9,11,1],'渊火','第 3 回合起，每个奇数回合灼烧你的主将 2 点。偶数回合可选铸火匠。','牌上记录的是旧世界的名字。只要烧干净，就没有人再记得。'],
+ ['伊斯塔露','时之执政','千风神殿','istaroth',22,[11,9,19,11,5,4],'回响','第 2、5、8… 回合可选逐风旅人，第 3、6、9… 回合可选铸火匠。','我把坎瑞亚最后一夜折成了牌。再走一次，你会留下谁？'],
+ ['阿斯莫代','空之执政','悬星之门','asmoday',24,[11,9,19,3,5,9],'移界','每轮开始时，你的阵列右移一格。第 2、5、8… 回合可选司雷使，第 4、7、10… 回合可选赤焰面具。','国境可以封闭，记忆却总在缝隙间流动。守好你的每条路。'],
+ ['莱茵多特','生之执政','黄金苗圃','rhinedottir',24,[9,4,19,5,8,3],'蔓生','每回合开始时，存活的敌军生命 +1。有守军可选黄金之种，偶数回合可选裂隙刃。','我从一张空白的牌里培育出了春天。你想带它去哪里？'],
+ ['若娜瓦','死之执政','无名陵','ronova',25,[11,9,18,3,9,5],'挽歌','每次交锋后，若有你的随从阵亡，你的主将失去 1 点生命。偶数回合可选司雷使。','死去的人不必永远守城。让他们走，也是一种回答。'],
  ['天理','至高法则','天空岛','law',27,[9,11,19,3,11,5],'裁定',lawRule(false),'用九场胜利换回一座城的名字。旅行者，落下最后一张牌吧。']
 ].map(([name,title,place,face,hp,order,skill,rule,line],id)=>({id,name,title,place,face,hp,order,skill,rule,line}))
 
@@ -196,39 +196,56 @@ function deploy(b,ours,i,c,g){
   case '自由':for(const o of mine)if(o){delete o.frozen;o.atk++}break
  }
 }
-// Each full reserve slot belongs to a lane. Obstructed cards keep their
-// position, including their rolled stats, until that lane is free at upkeep.
-function plan(g,t){
+// A scheduled unit spends the same deployment as the regular deck.
+function special(g,t){
  const b=g.fight,boss=opponent(g),s=g.stage
+ if(t===1)return
+ if(boss.nail)return t>=9?24:t%2===0?23:undefined
+ if(s===1&&t%3===0)return 0
+ if(s===3&&!(t%2))return boss.abyss?23:1
+ if(s===5&&t%3!==0)return !g.contract||boss.elite?(t%3===2?5:9):8
+ if(s===7&&!(t%2))return !g.contract||boss.elite?5:8
+ if(g.contract?.id==='font'&&t%4===2)return 11
+ if([2,6].includes(s)&&!(t%2))return boss.abyss?23:8
+ if(s===4&&t%3!==1)return t%3?0:1
+ if(s===8&&(g.contract||!b.aid||t!==2))return lawCycle(g.contract)[(t-2)%4]
+}
+function recruit(id,g,t){
+ const c=stats(entry(id)),level=Math.min(4,g.cycle-1)
+ c.hp+=(g.stage===1&&!(t%2)||opponent(g).elite?1:0)+Math.ceil(level/2)
+ c.atk+=Math.floor(level/3)
+ return c
+}
+// Only pre-update arena journals can request the old multi-card wave.
+function reinforcements(g,t){
+ const scheduled=special(g,t)
+ if(!g.arena?.legacy)return [scheduled]
+ const wave=[null]
+ if(t===1||scheduled!=null)wave.push(scheduled)
+ if(opponent(g).elite>1&&t>=5&&t%2)wave.push(1)
+ return wave
+}
+function plan(g,t){
+ const b=g.fight,boss=opponent(g),s=g.stage,legacy=g.arena?.legacy
+ // A blocked reserve keeps its original lane. No backlog builds behind it.
+ if(!legacy&&b.queue.some(Boolean))return
  const strategy=tactics(s,g.contract)
  const lanes=(!s&&t===1)?[1,3,2,0]:shuffle(g,[0,1,2,3])
  const free=lanes.filter(i=>!b.queue[i])
  free.sort((a,z)=>Number(!!b.theirs[a])-Number(!!b.theirs[z]))
- const ruler=!g.contract||boss.elite
- const wave=[null]
- if(t===1)wave.push(null)
- else if(boss.nail){
-  if(t%2===0)wave.push(23)
-  if(t>=9)wave.push(24)
- }else if(s===1&&t%3===0)wave.push(0)
- else if(s===3&&!(t%2))wave.push(boss.abyss?23:1)
- else if(s===5&&t%3!==0)wave.push(ruler?(t%3===2?5:9):8)
- else if(s===7&&!(t%2))wave.push(ruler?5:8)
- else if(g.contract?.id==='font'&&t%4===2)wave.push(11)
- else if([2,6].includes(s)&&!(t%2))wave.push(boss.abyss?23:8)
- else if(s===4&&t%3!==1)wave.push(t%3?0:1)
- else if(s===8&&(g.contract||!b.aid||t!==2))wave.push(lawCycle(g.contract)[(t-2)%4])
- if(boss.elite>1&&t>=5&&t%2)wave.push(1)
- for(const bonus of wave){
+ for(const bonus of reinforcements(g,t)){
   if(!free.length)break
-  const id=bonus??boss.order[b.wave++%boss.order.length]
-  const c=stats(entry(id)),level=Math.min(4,g.cycle-1)
-  c.hp+=(s===1&&!(t%2)||boss.elite?1:0)+Math.ceil(level/2)
-  c.atk+=Math.floor(level/3)
+  const options=new Set()
+  if(bonus!=null)options.add(bonus)
+  if(bonus==null||strategy&&!legacy)options.add(boss.order[b.wave++%boss.order.length])
+  // Golden Seed can protect surviving allies instead of adding a second unit.
+  if(!legacy&&(s===6||s===8&&bonus!=null)&&b.theirs.some(Boolean))options.add(14)
+  const candidates=Array.from(options,id=>recruit(id,g,t))
   const rotate=s===5||s===8&&t%4===0
-  const i=strategy&&t>1?reserveLane(b,free,c,rotate,deploy):free[0]
-  free.splice(free.indexOf(i),1)
-  b.queue[i]=c
+  const lookAhead=!legacy&&s===8?strategy:null
+  const {lane,card}=strategy&&t>1?reserveChoice(b,free,candidates,rotate,deploy,lookAhead):{lane:free[0],card:candidates[0]}
+  free.splice(free.indexOf(lane),1)
+  b.queue[lane]=card
  }
 }
 export function restoreQueue(g){
@@ -255,6 +272,7 @@ function arrive(g){
  const names=[],arrived=[]
  b.queue.forEach((c,i)=>{
   if(!c||b.theirs[i])return
+  if(!g.arena?.legacy&&arrived.length)return
   arrived.push(i)
   b.queue[i]=null;deploy(b,false,i,c,g)
   names.push((i+1)+'路 '+c.name)
@@ -263,7 +281,7 @@ function arrive(g){
  if(finish(g))return
  const strategy=tactics(s,g.contract)
  if(strategy&&t>1){
-  b.orders=respond(b,strategy,arrived)
+  b.orders=respond(b,strategy,arrived,!g.arena?.legacy&&s===8)
   for(const line of b.orders)note(b,line)
   if(finish(g))return
  }
@@ -370,7 +388,9 @@ export function pass(g){
  }
  b.cap=g.arena?.fullMana?5:Math.min(5,2+b.turn);b.mana=b.cap;b.moves=1
  prepareGods(b)
- draw(g,2)
+ const size=b.hand.length
+ draw(g,g.arena?.legacy?2:1)
+ if(!g.arena?.legacy)note(b,b.hand.length>size?'抽牌 · '+cards[b.hand.at(-1).id].name:'手牌已满 · 未抽牌')
  arrive(g)
  return result
 }

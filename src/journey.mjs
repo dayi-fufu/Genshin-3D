@@ -80,13 +80,11 @@ export function duelFoe(id,i,data=opponentData(id,i)){
  if(id==='scholar')foe.skill='雷幕'
  if(id==='mother')foe.skill='风佑'
  if(id==='guard'+i)foe.skill=['暴风','激流','裂境','渊火'][i]
- if(foe.elite){
-  foe.rule+='随从生命 +1。'+(foe.elite>1?'从第 5 回合起，奇数回合再增援一名铸火匠。':'')
- }
- if(id==='guard2')foe.rule='每轮开始时，你的阵列右移一格。从第 2 回合起，除 3 的倍数回合外，每轮增援裂隙刃。'
- if(id==='guard3')foe.rule='每次交锋后，若有你的随从阵亡，你的主将失去 1 点生命。偶数回合增援裂隙刃。'
+ if(foe.elite)foe.rule+='随从生命 +1。'
+ if(id==='guard2')foe.rule='每轮开始时，你的阵列右移一格。从第 2 回合起，除 3 的倍数回合外，每轮可选裂隙刃。'
+ if(id==='guard3')foe.rule='每次交锋后，若有你的随从阵亡，你的主将失去 1 点生命。偶数回合可选裂隙刃。'
  if(id==='guard1'){
-  foe.rule='第 3 回合起，奇数回合对你的主将造成 2 点伤害。偶数回合增援铸火匠。'
+  foe.rule='第 3 回合起，奇数回合对你的主将造成 2 点伤害。偶数回合可选铸火匠。'
  }
  return foe
 }
