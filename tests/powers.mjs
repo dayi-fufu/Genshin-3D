@@ -121,6 +121,17 @@ assert.equal(effect(86).hand.length,0)
  assert.deepEqual([b.ours[0].atk,b.ours[0].hp,b.ours[0].maxHp],[2,3,3])
  assert.equal(b.ours[1].atk,2)
 }
+// A 5-mana mixed deck can detonate a core and earn the spell's on-kill bonus.
+{
+ const g=board(),b=g.fight
+ put(g,84)
+ put(g,91)
+ assert.deepEqual(b.theirs[1].cores,[2])
+ assert.deepEqual(lives(b),[8,4,8,8])
+ put(g,82)
+ assert.equal(b.mana,0)
+ assert.deepEqual(lives(b),[7,0,7,8])
+}
 assert.deepEqual(lives(effect(88,8,83)),[7,6,7,8])
 assert.deepEqual(lives(effect(88)),[8,6,8,8])
 {

@@ -51,7 +51,7 @@ export const factions=[
  {key:'death',name:'死之权能',tags:'火雷',art:'fold',hue:'#ff9d90',fan:[76,77,79],
   motto:'火雷 · 击破追击',text:'用火雷超载削弱邻路，再让胡桃击破残敌，提升攻击。'},
  {key:'life',name:'生之权能',tags:'水草',art:'horizon',hue:'#adeb9c',fan:[84,87,89],
-  motto:'水草 · 绽放生长',text:'水草绽放留下草原核，再用雷或火引爆。留住草元素友军，让妮露强化队友。'},
+  motto:'水草 · 绽放生长',text:'先上柯莱，再让妮露为队友加攻，心海负责治疗。'},
  {key:'time',name:'时之权能',tags:'风冰',art:'moon',hue:'#8ee6ff',fan:[98,96,100],
   motto:'风冰 · 冻结抢先',text:'用冰封住敌军，让万叶带动相邻新兵提前出击。'},
  {key:'space',name:'空之权能',tags:'岩',art:'sanctum',hue:'#ffce85',fan:[106,110,109],
